@@ -6,15 +6,29 @@ object NativeCore {
         System.loadLibrary("dialer_core")
     }
 
-    /** Avvia la registrazione cifrata. Restituisce null se ok, altrimenti l'errore. */
+    /**
+     * Avvia la registrazione. `key` null = file in chiaro.
+     * `codec`: 0 WAV, 1 MP3, 2 AAC, 3 Opus, 4 AMR-NB, 5 AMR-WB. `bitrate` in bit/s, `quality` 0-9 (MP3).
+     * Restituisce null se ok, altrimenti l'errore.
+     */
     @JvmStatic external fun startRecording(
         path: String,
-        key: ByteArray,
+        key: ByteArray?,
         sampleRate: Int,
         channels: Int,
         useAaudio: Boolean,
         preset: Int,
+        codec: Int,
+        bitrate: Int,
+        quality: Int,
     ): String?
+
+    @JvmStatic external fun effectiveSampleRate(codec: Int, wanted: Int): Int
+
+    /** Codec di un file .rdrec cifrato, -1 se non valido. */
+    @JvmStatic external fun recordingCodec(path: String): Int
+
+    @JvmStatic external fun codecExtension(codec: Int): String
 
     /** Modalità root: invia a Rust i campioni letti da AudioRecord(VOICE_CALL). */
     @JvmStatic external fun pushPcm(data: ShortArray, len: Int)
@@ -24,7 +38,7 @@ object NativeCore {
 
     @JvmStatic external fun isRecording(): Boolean
 
-    /** Decifra un file .rdrec in un WAV temporaneo. null se ok. */
+    /** Decifra un file .rdrec in un file audio (wav/mp3/aac/opus/amr). null se ok. */
     @JvmStatic external fun decryptToWav(input: String, output: String, key: ByteArray): String?
 
     @JvmStatic external fun normalize(raw: String): String
@@ -35,4 +49,19 @@ object NativeCore {
     @JvmStatic external fun t9Score(query: String, name: String, number: String): Int
 
     @JvmStatic external fun recordingFileName(number: String, unixMs: Long, incoming: Boolean): String
+
+    /** Filtro spam locale: 0 consenti, 1 nascosto, 2 sconosciuto, 3 in elenco, 4 estero. */
+    @JvmStatic external fun spamVerdict(
+        number: String,
+        inContacts: Boolean,
+        hidden: Boolean,
+        blockHidden: Boolean,
+        blockUnknown: Boolean,
+        blockForeign: Boolean,
+        homeCc: String,
+        blockList: String,
+        allowList: String,
+    ): Int
+
+    @JvmStatic external fun matchesPattern(pattern: String, number: String): Boolean
 }

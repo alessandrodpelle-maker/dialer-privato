@@ -1,52 +1,125 @@
 package org.privatedialer
 
 import android.Manifest
-import android.app.Activity
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Build
 import android.os.Bundle
 import android.provider.CallLog
-import android.telecom.TelecomManager
+import android.text.Editable
+import android.text.TextWatcher
 import android.text.format.DateUtils
-import android.widget.ArrayAdapter
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.inputmethod.InputMethodManager
+import android.widget.AbsListView
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.GridLayout
+import android.widget.GridView
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ListView
-import android.widget.Toast
+import android.widget.PopupMenu
+import android.widget.TextView
 
-/** Tastierino con ricerca smart-dial (T9 in Rust) e chiamate recenti. */
-class MainActivity : Activity() {
+/**
+ * Schermata principale sul modello del dialer AOSP: barra di ricerca,
+ * schede Preferiti / Recenti / Contatti, pulsante del tastierino e
+ * tastierino a scomparsa con ricerca smart-dial (T9 in Rust).
+ */
+class MainActivity : BaseActivity() {
 
-    private data class Row(val label: String, val number: String)
+    private lateinit var search: EditText
+    private lateinit var pages: List<View>
+    private lateinit var tabs: List<LinearLayout>
+    private lateinit var bottomNav: LinearLayout
+    private lateinit var dialFab: View
+    private lateinit var dialpad: LinearLayout
+    private lateinit var digits: TextView
+    private lateinit var results: ListView
+    private lateinit var recentsAdapter: RowAdapter<RecentCall>
+    private lateinit var contactsAdapter: RowAdapter<Contact>
+    private lateinit var resultsAdapter: RowAdapter<Contact>
+    private lateinit var favAdapter: FavAdapter
+    private lateinit var emptyFav: TextView
+    private lateinit var emptyRecents: TextView
 
-    private val display by lazy { label(size = 32f) }
-    private val list by lazy { ListView(this) }
-    private var number = StringBuilder()
-    private var contacts: List<Contact> = emptyList()
-    private var rows: List<Row> = emptyList()
+    private var all: List<Contact> = emptyList()
+    private var currentTab = 1
+    private var tone: ToneGenerator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val top = hbox(
-            button("Registrazioni") { startActivity(Intent(this, RecordingsActivity::class.java)) },
-            button("Impostazioni") { startActivity(Intent(this, SettingsActivity::class.java)) },
-        )
-        list.setOnItemClickListener { _, _, pos, _ -> rows.getOrNull(pos)?.let { setNumber(it.number) } }
-        list.setOnItemLongClickListener { _, _, pos, _ -> rows.getOrNull(pos)?.let { call(it.number) }; true }
+        val root = FrameLayout(this)
+        val column = vbox()
+        column.addView(searchBar(), lp(MATCH, WRAP).apply { setMargins(dp(16), dp(12), dp(16), dp(8)) })
 
-        val root = vbox().apply { setPadding(dp(8), dp(8), dp(8), dp(8)) }
-        root.addView(top)
-        root.weighted(list, 1f)
-        root.addView(display)
-        root.addView(dialpad())
-        root.addView(hbox(
-            button("⌫") { if (number.isNotEmpty()) { number.deleteCharAt(number.length - 1); refresh() } }
-                .apply { setOnLongClickListener { number.clear(); refresh(); true } },
-            button("Chiama") { call(number.toString()) },
-        ))
+        val content = FrameLayout(this)
+        recentsAdapter = RowAdapter(this, pal, emptyList(), ::bindRecent)
+        contactsAdapter = RowAdapter(this, pal, emptyList(), ::bindContact)
+        resultsAdapter = RowAdapter(this, pal, emptyList(), ::bindContact)
+        favAdapter = FavAdapter()
+
+        val favGrid = GridView(this).apply {
+            numColumns = 3
+            adapter = favAdapter
+            verticalSpacing = dp(8)
+            setPadding(dp(8), dp(8), dp(8), dp(88))
+            clipToPadding = false
+            setOnItemClickListener { _, _, pos, _ -> Telephony.placeCall(this@MainActivity, favAdapter.items[pos].number) }
+            setOnItemLongClickListener { _, _, pos, _ ->
+                favAdapter.items[pos].let { NumberActions.show(this@MainActivity, it.number, it.name, ::reload) }; true
+            }
+        }
+        emptyFav = emptyText("Nessun preferito.\nAggiungi una stella ai contatti nella rubrica.")
+        val favPage = FrameLayout(this).apply { addView(favGrid); addView(emptyFav) }
+
+        val recentsList = list(recentsAdapter).apply {
+            setOnItemClickListener { _, _, pos, _ ->
+                recentsAdapter.items[pos].let { NumberActions.show(this@MainActivity, it.number, it.name, ::reload) }
+            }
+        }
+        emptyRecents = emptyText("Nessuna chiamata recente")
+        val recentsPage = FrameLayout(this).apply { addView(recentsList); addView(emptyRecents) }
+
+        val contactsList = list(contactsAdapter).apply {
+            isFastScrollEnabled = true
+            setOnItemClickListener { _, _, pos, _ -> pickNumber(contactsAdapter.items[pos]) }
+        }
+        results = list(resultsAdapter).apply {
+            setOnItemClickListener { _, _, pos, _ ->
+                val c = resultsAdapter.items[pos]
+                if (c.id < 0) createContact(c.number) else Telephony.placeCall(this@MainActivity, c.number)
+            }
+            visibility = View.GONE
+        }
+        pages = listOf(favPage, recentsPage, contactsList)
+        pages.forEach { content.addView(it) }
+        content.addView(results)
+        column.addView(content, lp(MATCH, 0, 1f))
+
+        bottomNav = bottomNavigation()
+        column.addView(bottomNav)
+        root.addView(column)
+
+        dialFab = fab(R.drawable.ic_dialpad, pal.primary, pal.onPrimary) { showDialpad(true) }.apply {
+            layoutParams = FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.END).apply {
+                setMargins(0, 0, dp(16), dp(88))
+            }
+        }
+        root.addView(dialFab)
+
+        dialpad = buildDialpad()
+        root.addView(dialpad, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM))
+        dialpad.visibility = View.GONE
+
         setContentView(root)
+        selectTab(1)
         handleIntent(intent)
     }
 
@@ -58,81 +131,352 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         ensureRoleAndPermissions()
-        contacts = Contacts.all(this)
-        refresh()
+        tone = if (Prefs(this).dialpadTones) runCatching { ToneGenerator(AudioManager.STREAM_DTMF, 70) }.getOrNull() else null
+        reload()
+    }
+
+    override fun onPause() {
+        tone?.release(); tone = null
+        super.onPause()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        when {
+            dialpad.visibility == View.VISIBLE -> showDialpad(false)
+            search.text.isNotEmpty() -> search.setText("")
+            else -> @Suppress("DEPRECATION") super.onBackPressed()
+        }
     }
 
     private fun handleIntent(i: Intent?) {
-        val data = i?.data ?: return
-        if (data.scheme == "tel") setNumber(data.schemeSpecificPart)
-    }
-
-    private fun dialpad(): GridLayout {
-        val keys = listOf("1", "2\nABC", "3\nDEF", "4\nGHI", "5\nJKL", "6\nMNO",
-            "7\nPQRS", "8\nTUV", "9\nWXYZ", "*", "0\n+", "#")
-        return GridLayout(this).apply {
-            columnCount = 3
-            keys.forEach { k ->
-                val digit = k.first()
-                addView(button(k) { number.append(digit); refresh() }.apply {
-                    if (digit == '0') setOnLongClickListener { number.append('+'); refresh(); true }
-                }, GridLayout.LayoutParams(
-                    GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f),
-                ).apply { width = 0; height = dp(64) })
-            }
+        val data = i?.data
+        if (data?.scheme == "tel") {
+            showDialpad(true)
+            digits.text = NativeCore.normalize(data.schemeSpecificPart)
+            onQuery(digits.text.toString())
+        } else if (i?.action == Intent.ACTION_DIAL) {
+            showDialpad(true)
         }
     }
 
-    private fun setNumber(n: String) {
-        number = StringBuilder(NativeCore.normalize(n))
-        refresh()
+    private fun reload() {
+        all = Contacts.all(this)
+        contactsAdapter.update(Contacts.people(all))
+        favAdapter.items = Contacts.favorites(all); favAdapter.notifyDataSetChanged()
+        emptyFav.visibility = if (favAdapter.items.isEmpty()) View.VISIBLE else View.GONE
+        recentsAdapter.update(Contacts.recents(this))
+        emptyRecents.visibility = if (recentsAdapter.items.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    private fun refresh() {
-        display.text = number
-        val q = number.toString()
-        rows = if (q.isEmpty()) {
-            Contacts.recents(this).map {
-                val arrow = when (it.type) {
-                    CallLog.Calls.INCOMING_TYPE -> "↙"
-                    CallLog.Calls.OUTGOING_TYPE -> "↗"
-                    CallLog.Calls.MISSED_TYPE -> "✗"
-                    CallLog.Calls.BLOCKED_TYPE, CallLog.Calls.REJECTED_TYPE -> "⊘"
-                    else -> "•"
+    // ---------- barra di ricerca ----------
+
+    private fun searchBar(): View {
+        search = EditText(this).apply {
+            hint = "Cerca contatti"
+            setHintTextColor(pal.textSecondary)
+            setTextColor(pal.text)
+            textSize = 16f
+            background = null
+            isSingleLine = true
+            setPadding(dp(12), 0, dp(4), 0)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) = onQuery(s?.toString() ?: "")
+            })
+        }
+        val more = icon(R.drawable.ic_more_vert, pal.textSecondary).apply {
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))
+            setOnClickListener { v -> overflow(v) }
+        }
+        return hbox(icon(R.drawable.ic_search, pal.textSecondary), search, more).apply {
+            search.layoutParams = lp(0, WRAP, 1f)
+            setPadding(dp(16), 0, dp(4), 0)
+            minimumHeight = dp(48)
+            background = roundRect(pal.surface, dpf(24f))
+        }
+    }
+
+    private fun overflow(anchor: View) {
+        PopupMenu(this, anchor).apply {
+            menu.add(0, 1, 0, "Registrazioni")
+            menu.add(0, 2, 1, "Cancella cronologia chiamate")
+            menu.add(0, 3, 2, "Impostazioni")
+            setOnMenuItemClickListener {
+                when (it.itemId) {
+                    1 -> startActivity(Intent(this@MainActivity, RecordingsActivity::class.java))
+                    2 -> android.app.AlertDialog.Builder(this@MainActivity)
+                        .setMessage("Eliminare tutta la cronologia delle chiamate?")
+                        .setPositiveButton("Elimina") { _, _ -> Contacts.clearCallLog(this@MainActivity); reload() }
+                        .setNegativeButton("Annulla", null).show()
+                    3 -> startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
                 }
-                val whenTxt = DateUtils.getRelativeTimeSpanString(it.date)
-                Row("$arrow  ${it.name ?: it.number}   ·  $whenTxt", it.number)
+                true
             }
-        } else {
-            Contacts.search(contacts, q).map { Row("${it.name}\n${it.number}", it.number) }
+            show()
         }
-        list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, rows.map { it.label })
     }
 
-    private fun call(raw: String) {
-        val n = NativeCore.normalize(raw)
-        if (n.isEmpty()) return
-        if (checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
-            ensureRoleAndPermissions(); return
+    private fun onQuery(q: String) {
+        val searching = q.isNotEmpty()
+        results.visibility = if (searching) View.VISIBLE else View.GONE
+        pages.forEachIndexed { i, v -> v.visibility = if (!searching && i == currentTab) View.VISIBLE else View.GONE }
+        if (!searching) return
+        val found = Contacts.search(all, q).toMutableList()
+        val digitsQuery = q.all { it.isDigit() || it in "+*#" }
+        if (digitsQuery) found += Contact(-1, "Crea nuovo contatto", q, "", null, false)
+        resultsAdapter.update(found)
+    }
+
+    // ---------- schede ----------
+
+    private fun bottomNavigation(): LinearLayout {
+        val items = listOf(R.drawable.ic_star to "Preferiti", R.drawable.ic_history to "Recenti", R.drawable.ic_person to "Contatti")
+        tabs = items.mapIndexed { i, (ic, label) ->
+            vbox(
+                icon(ic, pal.textSecondary).apply { (layoutParams as LinearLayout.LayoutParams).gravity = Gravity.CENTER_HORIZONTAL },
+                text(label, 12f, pal.textSecondary, medium = true, gravity = Gravity.CENTER),
+            ).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(10), 0, dp(10))
+                background = ripple(pal.ripple, null, android.graphics.drawable.ColorDrawable(0xFFFFFFFF.toInt()))
+                setOnClickListener { selectTab(i) }
+            }
         }
-        try {
-            getSystemService(TelecomManager::class.java)!!.placeCall(Uri.fromParts("tel", n, null), Bundle())
-            number.clear()
-            refresh()
-        } catch (e: SecurityException) {
-            Toast.makeText(this, "Permesso negato: ${e.message}", Toast.LENGTH_LONG).show()
+        return hbox().apply {
+            tabs.forEach { addView(it, lp(0, WRAP, 1f)) }
+            setBackgroundColor(pal.bg)
+            elevation = dpf(8f)
         }
     }
+
+    private fun selectTab(i: Int) {
+        currentTab = i
+        tabs.forEachIndexed { idx, tab ->
+            val color = if (idx == i) pal.primary else pal.textSecondary
+            (tab.getChildAt(0) as ImageView).imageTintList = android.content.res.ColorStateList.valueOf(color)
+            (tab.getChildAt(1) as TextView).setTextColor(color)
+        }
+        if (search.text.isEmpty()) pages.forEachIndexed { idx, v -> v.visibility = if (idx == i) View.VISIBLE else View.GONE }
+    }
+
+    // ---------- elenchi ----------
+
+    private fun list(a: android.widget.ListAdapter) = ListView(this).apply {
+        adapter = a
+        divider = null
+        selector = android.graphics.drawable.ColorDrawable(0)
+        setPadding(0, 0, 0, dp(88))
+        clipToPadding = false
+        setOnScrollListener(object : AbsListView.OnScrollListener {
+            override fun onScrollStateChanged(view: AbsListView?, state: Int) {
+                if (state != AbsListView.OnScrollListener.SCROLL_STATE_IDLE) hideKeyboard()
+            }
+            override fun onScroll(v: AbsListView?, a: Int, b: Int, c: Int) {}
+        })
+    }
+
+    private fun emptyText(s: String) = text(s, 16f, pal.textSecondary, gravity = Gravity.CENTER).apply {
+        layoutParams = FrameLayout.LayoutParams(MATCH, MATCH)
+        setPadding(dp(32), 0, dp(32), dp(80))
+    }
+
+    private fun bindRecent(row: ListRow, c: RecentCall) {
+        val name = c.name?.takeIf { it.isNotBlank() }
+        row.avatar.setAvatar(name, c.number, c.photo)
+        val missed = c.type == CallLog.Calls.MISSED_TYPE || c.type == CallLog.Calls.REJECTED_TYPE
+        val title = (name ?: c.number.ifEmpty { "Numero privato" }) + if (c.count > 1) " (${c.count})" else ""
+        row.title.text = title
+        row.title.setTextColor(if (missed) pal.missed else pal.text)
+        val (ic, tint) = when (c.type) {
+            CallLog.Calls.OUTGOING_TYPE -> R.drawable.ic_call_made to pal.green
+            CallLog.Calls.MISSED_TYPE -> R.drawable.ic_call_missed to pal.missed
+            CallLog.Calls.BLOCKED_TYPE, CallLog.Calls.REJECTED_TYPE -> R.drawable.ic_block to pal.textSecondary
+            CallLog.Calls.VOICEMAIL_TYPE -> R.drawable.ic_voicemail to pal.textSecondary
+            else -> R.drawable.ic_call_received to pal.primary
+        }
+        row.subIcon.visibility = View.VISIBLE
+        row.subIcon.setImageResource(ic)
+        row.subIcon.imageTintList = android.content.res.ColorStateList.valueOf(tint)
+        val whenTxt = DateUtils.getRelativeTimeSpanString(c.date, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+        row.subtitle.text = listOf(c.typeLabel, whenTxt.toString())
+            .filter { it.isNotEmpty() }.joinToString(" · ")
+        row.action.visibility = if (c.number.isEmpty()) View.INVISIBLE else View.VISIBLE
+        row.action.setImageResource(R.drawable.ic_call)
+        row.action.setOnClickListener { Telephony.placeCall(this, c.number) }
+    }
+
+    private fun bindContact(row: ListRow, c: Contact) {
+        if (c.id < 0) {
+            row.avatar.setImageResource(R.drawable.ic_person)
+            row.avatar.imageTintList = android.content.res.ColorStateList.valueOf(pal.primary)
+            row.title.text = c.name
+            row.title.setTextColor(pal.primary)
+            row.subIcon.visibility = View.GONE
+            row.subtitle.text = c.number
+            row.action.visibility = View.INVISIBLE
+            return
+        }
+        row.avatar.setAvatar(c.name, c.id.toString(), c.photo)
+        row.title.text = c.name
+        row.title.setTextColor(pal.text)
+        row.subIcon.visibility = View.GONE
+        row.subtitle.text = if (c.typeLabel.isNotEmpty()) "${c.typeLabel} · ${c.number}" else c.number
+        row.action.visibility = View.VISIBLE
+        row.action.setImageResource(R.drawable.ic_call)
+        row.action.setOnClickListener { Telephony.placeCall(this, c.number) }
+    }
+
+    private fun pickNumber(c: Contact) {
+        val nums = Contacts.numbersOf(all, c.id)
+        if (nums.size <= 1) { NumberActions.show(this, c.number, c.name, ::reload); return }
+        android.app.AlertDialog.Builder(this)
+            .setTitle(c.name)
+            .setItems(nums.map { "${it.typeLabel}: ${it.number}" }.toTypedArray()) { _, i ->
+                NumberActions.show(this, nums[i].number, c.name, ::reload)
+            }.show()
+    }
+
+    private fun createContact(number: String) {
+        startActivity(
+            Intent(Intent.ACTION_INSERT_OR_EDIT).setType(android.provider.ContactsContract.Contacts.CONTENT_ITEM_TYPE)
+                .putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, number)
+        )
+    }
+
+    private inner class FavAdapter : android.widget.BaseAdapter() {
+        var items: List<Contact> = emptyList()
+        override fun getCount() = items.size
+        override fun getItem(p: Int) = items[p]
+        override fun getItemId(p: Int) = p.toLong()
+        override fun getView(p: Int, convertView: View?, parent: android.view.ViewGroup?): View {
+            val c = items[p]
+            val img = ImageView(this@MainActivity).apply { setAvatar(c.name, c.id.toString(), c.photo) }
+            val name = text(c.name, 14f, pal.text, gravity = Gravity.CENTER).apply { maxLines = 1 }
+            return vbox().apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(4), dp(8), dp(4), dp(8))
+                addView(img, LinearLayout.LayoutParams(dp(72), dp(72)))
+                addView(name, lp(MATCH, WRAP).apply { topMargin = dp(8) })
+            }
+        }
+    }
+
+    // ---------- tastierino ----------
+
+    private fun buildDialpad(): LinearLayout {
+        digits = text("", 32f, pal.text, gravity = Gravity.CENTER).apply { maxLines = 1 }
+        val back = icon(R.drawable.ic_backspace, pal.textSecondary).apply {
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))
+            setOnClickListener {
+                val t = digits.text
+                if (t.isNotEmpty()) setDigits(t.subSequence(0, t.length - 1).toString())
+            }
+            setOnLongClickListener { setDigits(""); true }
+        }
+        val header = hbox(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)) }, digits, back).apply {
+            digits.layoutParams = lp(0, WRAP, 1f)
+            setPadding(dp(16), dp(12), dp(8), dp(4))
+        }
+        val keys = listOf(
+            "1" to "", "2" to "ABC", "3" to "DEF", "4" to "GHI", "5" to "JKL", "6" to "MNO",
+            "7" to "PQRS", "8" to "TUV", "9" to "WXYZ", "*" to "", "0" to "+", "#" to "",
+        )
+        val grid = GridLayout(this).apply {
+            columnCount = 3
+            keys.forEach { (d, letters) ->
+                val key = vbox(
+                    text(d, 30f, pal.text, gravity = Gravity.CENTER),
+                    text(letters.ifEmpty { if (d == "1") "∞" else " " }, 11f, pal.textSecondary, medium = true, gravity = Gravity.CENTER),
+                ).apply {
+                    gravity = Gravity.CENTER
+                    background = ripple(pal.ripple, null, android.graphics.drawable.ColorDrawable(0xFFFFFFFF.toInt()))
+                    setOnClickListener { v -> pressKey(v, d[0]) }
+                    when (d) {
+                        "0" -> setOnLongClickListener { pressKey(it, '+'); true }
+                        "1" -> setOnLongClickListener { Telephony.callVoicemail(this@MainActivity); true }
+                    }
+                }
+                addView(key, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply {
+                    width = 0; height = dp(68)
+                })
+            }
+        }
+        val call = fab(R.drawable.ic_call, pal.green, 0xFFFFFFFF.toInt(), 64, 28) {
+            val n = digits.text.toString()
+            if (n.isEmpty()) {
+                // come AOSP: il tasto verde a vuoto richiama l'ultimo numero composto
+                Contacts.recents(this).firstOrNull { it.type == CallLog.Calls.OUTGOING_TYPE }?.let { setDigits(it.number) }
+            } else {
+                Telephony.placeCall(this, n)
+                setDigits("")
+                showDialpad(false)
+            }
+        }
+        return vbox(header, grid).apply {
+            addView(call, lp(dp(64), dp(64)).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, dp(8), 0, dp(20)) })
+            setBackgroundColor(pal.bg)
+            elevation = dpf(12f)
+            isClickable = true
+        }
+    }
+
+    private fun pressKey(v: View, c: Char) {
+        val p = Prefs(this)
+        if (p.dialpadHaptics) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        tone?.let { t ->
+            val id = when (c) {
+                in '0'..'9' -> ToneGenerator.TONE_DTMF_0 + (c - '0')
+                '*' -> ToneGenerator.TONE_DTMF_S
+                '#' -> ToneGenerator.TONE_DTMF_P
+                else -> -1
+            }
+            if (id >= 0) t.startTone(id, 120)
+        }
+        setDigits(digits.text.toString() + c)
+    }
+
+    private fun setDigits(s: String) {
+        digits.text = s
+        onQuery(s)
+    }
+
+    private fun showDialpad(show: Boolean) {
+        dialpad.visibility = if (show) View.VISIBLE else View.GONE
+        dialFab.visibility = if (show) View.GONE else View.VISIBLE
+        bottomNav.visibility = if (show) View.GONE else View.VISIBLE
+        if (show) {
+            hideKeyboard()
+            search.setText("")
+            dialpad.translationY = dpf(400f)
+            dialpad.animate().translationY(0f).setDuration(200).start()
+        } else {
+            setDigits("")
+        }
+    }
+
+    private fun hideKeyboard() {
+        getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(search.windowToken, 0)
+    }
+
+    // ---------- ruolo e permessi ----------
 
     private fun ensureRoleAndPermissions() {
         val rm = getSystemService(RoleManager::class.java)!!
         if (rm.isRoleAvailable(RoleManager.ROLE_DIALER) && !rm.isRoleHeld(RoleManager.ROLE_DIALER)) {
+            @Suppress("DEPRECATION")
             startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER), REQ_ROLE)
             return
         }
         val wanted = mutableListOf(
             Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE,
-            Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG,
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG,
             Manifest.permission.RECORD_AUDIO,
         )
         if (Build.VERSION.SDK_INT >= 33) wanted += Manifest.permission.POST_NOTIFICATIONS
@@ -142,8 +486,7 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        contacts = Contacts.all(this)
-        refresh()
+        reload()
     }
 
     companion object {

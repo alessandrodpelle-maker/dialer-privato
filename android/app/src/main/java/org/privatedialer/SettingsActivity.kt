@@ -1,84 +1,355 @@
 package org.privatedialer
 
-import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.os.Bundle
-import android.widget.RadioButton
-import android.widget.RadioGroup
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 
-class SettingsActivity : Activity() {
+/**
+ * Impostazioni sul modello del dialer AOSP. Una sola activity: ogni pagina
+ * è indicata dall'extra "page" e costruita da codice.
+ */
+class SettingsActivity : BaseActivity() {
+
+    private lateinit var body: LinearLayout
+    private lateinit var prefs: Prefs
+    private val page by lazy { intent.getStringExtra(EXTRA_PAGE) ?: "main" }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val prefs = Prefs(this)
-        val root = vbox().apply { setPadding(dp(16), dp(16), dp(16), dp(16)) }
-
-        root.addView(label("Impostazioni", 22f, bold = true))
-
-        root.addView(Switch(this).apply {
-            text = "Registra automaticamente tutte le chiamate"
-            isChecked = prefs.autoRecord
-            setOnCheckedChangeListener { _, v -> prefs.autoRecord = v }
+        prefs = Prefs(this)
+        body = vbox()
+        val back = icon(R.drawable.ic_arrow_back, pal.text).apply {
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))
+            setOnClickListener { finish() }
+        }
+        val toolbar = hbox(back, text(TITLES[page] ?: "Impostazioni", 20f, pal.text).apply {
+            setPadding(dp(16), 0, 0, 0)
+        }).apply { setPadding(dp(4), dp(8), dp(16), dp(8)) }
+        setContentView(vbox(toolbar, ScrollView(this).apply { addView(body) }).apply {
+            (getChildAt(1).layoutParams as LinearLayout.LayoutParams).apply { height = 0; weight = 1f }
         })
+    }
 
-        val full = Prefs.canCaptureCallAudio(this)
-        root.addView(TextView(this).apply {
-            text = if (full) "✓ App privilegiata: audio completo della chiamata disponibile (modalità root)."
-            else "Modalità stock: viene registrato solo il microfono. Per entrambe le voci installa il modulo Magisk."
-            setPadding(0, dp(16), 0, dp(8))
-        })
+    override fun onResume() {
+        super.onResume()
+        build()
+    }
 
-        root.addView(label("Modalità di registrazione", 16f, bold = true))
-        val modes = listOf(
-            RecMode.AUTO to "Automatica (root se disponibile)",
-            RecMode.STOCK to "Stock: microfono",
-            RecMode.ROOT to "Root: audio della chiamata",
-        )
-        root.addView(RadioGroup(this).apply {
-            modes.forEachIndexed { i, (m, t) ->
-                addView(RadioButton(context).apply {
-                    id = 100 + i; text = t; isEnabled = m != RecMode.ROOT || full
-                })
+    private fun build() {
+        body.removeAllViews()
+        when (page) {
+            "display" -> display()
+            "sounds" -> sounds()
+            "quick" -> quick()
+            "calls" -> calls()
+            "blocked" -> blocked()
+            "spam" -> spam()
+            "recording" -> recording()
+            "about" -> about()
+            else -> main()
+        }
+    }
+
+    // ---------- elementi ----------
+
+    private fun header(t: String) {
+        body.addView(text(t, 14f, pal.primary, medium = true).apply { setPadding(dp(72), dp(24), dp(16), dp(8)) })
+    }
+
+    private fun note(t: String) {
+        body.addView(text(t, 14f, pal.textSecondary).apply { setPadding(dp(72), dp(8), dp(16), dp(12)) })
+    }
+
+    private fun row(title: String, summary: String? = null, iconRes: Int? = null, onClick: (() -> Unit)?) {
+        val col = vbox(text(title, 16f, pal.text)).apply {
+            if (!summary.isNullOrEmpty()) addView(text(summary, 14f, pal.textSecondary))
+        }
+        val r = hbox().apply {
+            minimumHeight = dp(64)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            val ic = if (iconRes != null) icon(iconRes, pal.textSecondary) else View(this@SettingsActivity)
+            addView(ic, LinearLayout.LayoutParams(dp(24), dp(24)).apply { rightMargin = dp(32) })
+            addView(col, lp(0, WRAP, 1f))
+            if (onClick != null) {
+                background = ripple(pal.ripple, null, android.graphics.drawable.ColorDrawable(0xFFFFFFFF.toInt()))
+                setOnClickListener { onClick() }
+            } else alpha = 0.6f
+        }
+        body.addView(r)
+    }
+
+    private fun switchRow(title: String, summary: String?, get: () -> Boolean, enabled: Boolean = true, set: (Boolean) -> Unit) {
+        val sw = Switch(this).apply { isChecked = get(); isEnabled = enabled; isClickable = false }
+        val col = vbox(text(title, 16f, pal.text)).apply {
+            if (!summary.isNullOrEmpty()) addView(text(summary, 14f, pal.textSecondary))
+        }
+        body.addView(hbox().apply {
+            minimumHeight = dp(64)
+            setPadding(dp(72), dp(12), dp(16), dp(12))
+            addView(col, lp(0, WRAP, 1f))
+            addView(sw)
+            alpha = if (enabled) 1f else 0.5f
+            if (enabled) {
+                background = ripple(pal.ripple, null, android.graphics.drawable.ColorDrawable(0xFFFFFFFF.toInt()))
+                setOnClickListener { sw.isChecked = !sw.isChecked; set(sw.isChecked); build() }
             }
-            check(100 + modes.indexOfFirst { it.first == prefs.mode })
-            setOnCheckedChangeListener { _, id -> prefs.mode = modes[id - 100].first }
         })
+    }
 
-        root.addView(Switch(this).apply {
-            text = "Stock: attiva il vivavoce quando registro (cattura anche l'altra persona)"
-            isChecked = prefs.autoSpeaker
-            setOnCheckedChangeListener { _, v -> prefs.autoSpeaker = v }
-        })
+    private fun <T> choice(title: String, options: List<Pair<T, String>>, current: T, set: (T) -> Unit) {
+        val idx = options.indexOfFirst { it.first == current }.coerceAtLeast(0)
+        row(title, options.getOrNull(idx)?.second, null) {
+            AlertDialog.Builder(this).setTitle(title)
+                .setSingleChoiceItems(options.map { it.second }.toTypedArray(), idx) { d, i ->
+                    set(options[i].first); d.dismiss(); build()
+                }.setNegativeButton("Annulla", null).show()
+        }
+    }
 
-        root.addView(label("Sorgente microfono (stock)", 16f, bold = true))
-        val presets = listOf("Riconoscimento vocale", "Comunicazione", "Non elaborato", "Generico")
-        root.addView(RadioGroup(this).apply {
-            presets.forEachIndexed { i, t -> addView(RadioButton(context).apply { id = 200 + i; text = t }) }
-            check(200 + prefs.preset)
-            setOnCheckedChangeListener { _, id -> prefs.preset = id - 200 }
-        })
+    private fun editText(title: String, current: String, multiline: Boolean, hint: String = "", save: (String) -> Unit) {
+        val input = EditText(this).apply {
+            setText(current)
+            this.hint = hint
+            if (multiline) {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                minLines = 5
+                gravity = Gravity.TOP
+            }
+        }
+        AlertDialog.Builder(this).setTitle(title)
+            .setView(LinearLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(input, lp()) })
+            .setPositiveButton("Salva") { _, _ -> save(input.text.toString()); build() }
+            .setNegativeButton("Annulla", null).show()
+    }
 
-        root.addView(button("Mostra chiave di decifratura (per PC)") {
-            AlertDialog.Builder(this)
-                .setTitle("Chiave registrazioni")
-                .setMessage(
-                    "Chi possiede questa chiave può ascoltare tutte le registrazioni. " +
-                        "Usala con lo strumento dialer-decrypt.\n\n" + KeyVault.exportHex(this)
-                )
-                .setPositiveButton("Chiudi", null)
-                .show()
-                .findViewById<TextView>(android.R.id.message)?.setTextIsSelectable(true)
-        })
+    private fun open(p: String) = startActivity(Intent(this, SettingsActivity::class.java).putExtra(EXTRA_PAGE, p))
 
-        root.addView(TextView(this).apply {
-            text = "Nessuna connessione a Internet, nessuna telemetria, nessun servizio Google. " +
-                "Registrare una conversazione senza avvisare l'interlocutore può essere illegale in alcuni Paesi."
-            setPadding(0, dp(24), 0, 0)
-        })
+    // ---------- pagine ----------
 
-        setContentView(ScrollView(this).apply { addView(root) })
+    private fun main() {
+        row("Opzioni di visualizzazione", "Tema, ordinamento e formato dei nomi", R.drawable.ic_person) { open("display") }
+        row("Suoni e vibrazione", "Suoneria, toni del tastierino", R.drawable.ic_volume_up) { open("sounds") }
+        row("Risposte rapide", "Messaggi per rifiutare una chiamata", R.drawable.ic_message) { open("quick") }
+        row("Chiamate", "Account, VoIP, VoLTE, chiamate Wi-Fi, deviazioni", R.drawable.ic_call) { open("calls") }
+        row("Numeri bloccati", null, R.drawable.ic_block) { open("blocked") }
+        row("Filtro spam e ID chiamante", if (prefs.spamEnabled) "Attivo" else "Disattivato", R.drawable.ic_block) { open("spam") }
+        row("Registrazione chiamate", "${prefs.format.label} · " + if (prefs.encrypt) "cifrate" else "in chiaro", R.drawable.ic_record) { open("recording") }
+        row("Segreteria", Telephony.voicemailNumber(this), R.drawable.ic_voicemail) { Telephony.openVoicemail(this) }
+        row("Accessibilità", "Modalità TTY, apparecchi acustici", R.drawable.ic_person) { Telephony.openAccessibility(this) }
+        row("Informazioni", "Versione, licenza, privacy", R.drawable.ic_history) { open("about") }
+    }
+
+    private fun display() {
+        choice("Tema", listOf(0 to "Predefinito di sistema", 1 to "Chiaro", 2 to "Scuro"), prefs.theme) {
+            prefs.theme = it; recreate()
+        }
+        choice("Ordina per", listOf(false to "Nome", true to "Cognome"), prefs.sortByLastName) { prefs.sortByLastName = it }
+        choice("Formato nome", listOf(false to "Prima il nome", true to "Prima il cognome"), prefs.nameLastFirst) { prefs.nameLastFirst = it }
+    }
+
+    private fun sounds() {
+        row("Suoneria e vibrazione del telefono", "Si cambiano nelle impostazioni audio di sistema") { Telephony.openSounds(this) }
+        switchRow("Toni del tastierino", "Suono alla pressione dei tasti (disattivato per discrezione)", { prefs.dialpadTones }) { prefs.dialpadTones = it }
+        switchRow("Vibrazione del tastierino", null, { prefs.dialpadHaptics }) { prefs.dialpadHaptics = it }
+        choice("Durata toni DTMF in chiamata", listOf(false to "Normale", true to "Lunghi (finché tieni premuto)"), prefs.longDtmf) { prefs.longDtmf = it }
+    }
+
+    private fun quick() {
+        note("Messaggi inviati quando rifiuti una chiamata con \"Messaggio\". Li invia l'app SMS predefinita.")
+        prefs.quickResponses().forEachIndexed { i, r ->
+            row(r, null, R.drawable.ic_message) { editText("Risposta rapida", r, false) { prefs.setQuickResponse(i, it) } }
+        }
+        row("Ripristina predefinite", null) { Prefs.DEFAULT_QR.forEachIndexed { i, s -> prefs.setQuickResponse(i, s) }; build() }
+    }
+
+    private fun calls() {
+        header("Account di chiamata")
+        val accounts = Telephony.accounts(this)
+        val opts = listOf("" to "Chiedi ogni volta") + accounts.map { Telephony.serialize(it.handle) to it.label }
+        choice("Effettua chiamate con", opts, prefs.callAccount) { prefs.callAccount = it }
+        accounts.forEach { a ->
+            row(a.label, if (a.isSim) "SIM" else "VoIP / app esterna", R.drawable.ic_call, null)
+        }
+        row("Gestisci account di chiamata", "Attiva o disattiva SIM e account VoIP") { Telephony.openCallingAccounts(this) }
+
+        header("VoIP")
+        note(
+            "Il dialer non ha accesso a Internet. Per le chiamate VoIP/SIP installa un'app open source " +
+                "che si registra come account di chiamata di Android (per esempio Linphone o Baresip): " +
+                "comparirà qui sopra e potrai sceglierla per chiamare. Le sue chiamate in arrivo appariranno in questo dialer."
+        )
+
+        header("Rete")
+        val privileged = Prefs.isPrivileged(this)
+        val volte = Telephony.volteEnabled()
+        if (privileged && volte != null) {
+            switchRow("Chiamate LTE avanzate (VoLTE)", "Migliore qualità audio e dati durante le chiamate", { volte }) {
+                if (!Telephony.setVolte(it)) Toast.makeText(this, "Il telefono non permette di cambiarlo da qui", Toast.LENGTH_LONG).show()
+            }
+        } else {
+            row("Chiamate LTE avanzate (VoLTE)", stateText(volte) + " · apre le impostazioni di rete") { Telephony.openMobileNetwork(this) }
+        }
+        val wfc = Telephony.wifiCallingEnabled()
+        if (privileged && wfc != null) {
+            switchRow("Chiamate Wi-Fi", "Chiama tramite Wi-Fi quando la rete mobile è debole", { wfc }) {
+                if (!Telephony.setWifiCalling(it)) Toast.makeText(this, "Il telefono non permette di cambiarlo da qui", Toast.LENGTH_LONG).show()
+            }
+        } else {
+            row("Chiamate Wi-Fi", stateText(wfc) + " · apre le impostazioni di sistema") { Telephony.openWifiCalling(this) }
+        }
+        if (!privileged) note("Con il modulo Magisk (modalità root) VoLTE e chiamate Wi-Fi si attivano direttamente da qui.")
+        row("Rete mobile", "Modalità di rete preferita, roaming") { Telephony.openMobileNetwork(this) }
+
+        header("Operatore")
+        row("Deviazione, avviso di chiamata, ID chiamante", "Impostazioni di chiamata dell'operatore") { Telephony.openCarrierCallSettings(this) }
+    }
+
+    private fun stateText(v: Boolean?) = when (v) { true -> "Attive"; false -> "Disattivate"; null -> "Stato non leggibile" }
+
+    private fun blocked() {
+        if (!Blocked.available(this)) {
+            note("Per gestire i numeri bloccati il dialer deve essere l'app Telefono predefinita.")
+            return
+        }
+        note("Non riceverai chiamate né messaggi da questi numeri. L'elenco è quello di sistema, condiviso con l'app SMS.")
+        row("Aggiungi un numero", null, R.drawable.ic_block) {
+            editText("Blocca numero", "", false, "Numero di telefono") { if (it.isNotBlank()) Blocked.add(this, it.trim()) }
+        }
+        Blocked.list(this).forEach { e ->
+            row(e.number, "Tocca per sbloccare", null) {
+                AlertDialog.Builder(this).setMessage("Sbloccare ${e.number}?")
+                    .setPositiveButton("Sblocca") { _, _ -> Blocked.remove(this, e.id); build() }
+                    .setNegativeButton("Annulla", null).show()
+            }
+        }
+    }
+
+    private fun spam() {
+        note("Il filtro funziona solo sul telefono: nessun numero viene inviato a servizi esterni.")
+        switchRow("Filtra chiamate spam", null, { prefs.spamEnabled }) { prefs.spamEnabled = it }
+        val on = prefs.spamEnabled
+        header("Regole")
+        switchRow("Blocca numeri nascosti", "Chiamate con ID chiamante privato", { prefs.blockHidden }, on) { prefs.blockHidden = it }
+        switchRow("Blocca numeri non in rubrica", "Passano solo i tuoi contatti", { prefs.blockUnknown }, on) { prefs.blockUnknown = it }
+        switchRow("Blocca numeri esteri", "Numeri con prefisso diverso da +${prefs.countryCode}", { prefs.blockForeign }, on) { prefs.blockForeign = it }
+        row("Prefisso di casa", "+${prefs.countryCode}") {
+            editText("Prefisso internazionale", prefs.countryCode, false, "39") { prefs.countryCode = it.trim().trimStart('+').ifEmpty { "39" } }
+        }
+        val listCount = prefs.spamList.lines().count { it.substringBefore('#').isNotBlank() }
+        row("Elenco spam", "$listCount schemi · es. +39899* blocca i numeri a sovrapprezzo") {
+            editText("Elenco spam (uno per riga)", prefs.spamList, true) { prefs.spamList = it }
+        }
+        val allowCount = prefs.spamAllow.lines().count { it.substringBefore('#').isNotBlank() }
+        row("Eccezioni", "$allowCount numeri sempre consentiti") {
+            editText("Sempre consentiti (uno per riga)", prefs.spamAllow, true) { prefs.spamAllow = it }
+        }
+        header("Azione")
+        choice("Cosa fare con lo spam", listOf(0 to "Rifiuta la chiamata", 1 to "Lascia squillare in silenzio"), prefs.spamAction) { prefs.spamAction = it }
+        switchRow("Non registrare nella cronologia", "Le chiamate rifiutate non compaiono nei Recenti", { prefs.spamSkipLog }, on && prefs.spamAction == 0) { prefs.spamSkipLog = it }
+        switchRow("Avvisa delle chiamate bloccate", "Notifica silenziosa", { prefs.spamNotify }, on) { prefs.spamNotify = it }
+    }
+
+    private fun recording() {
+        val full = Prefs.canCaptureCallAudio(this)
+        note(
+            if (full) "App privilegiata: viene registrato l'audio completo della chiamata (modalità root)."
+            else "Modalità stock: viene registrato il microfono. Per entrambe le voci installa il modulo Magisk o attiva il vivavoce."
+        )
+        switchRow("Registra automaticamente", "Tutte le chiamate, senza alcun segnale acustico", { prefs.autoRecord }) { prefs.autoRecord = it }
+        choice(
+            "Modalità", listOf(
+                RecMode.AUTO to "Automatica (root se disponibile)",
+                RecMode.STOCK to "Stock: microfono",
+                RecMode.ROOT to "Root: audio della chiamata",
+            ), prefs.mode,
+        ) { if (it == RecMode.ROOT && !full) Toast.makeText(this, "Serve il modulo Magisk", Toast.LENGTH_LONG).show(); prefs.mode = it }
+        switchRow("Vivavoce automatico (stock)", "Cattura anche la voce dell'altra persona", { prefs.autoSpeaker }) { prefs.autoSpeaker = it }
+        choice(
+            "Sorgente microfono (stock)",
+            listOf(0 to "Riconoscimento vocale", 1 to "Comunicazione", 2 to "Non elaborato", 3 to "Generico"), prefs.preset,
+        ) { prefs.preset = it }
+
+        header("Formato e qualità")
+        val f = prefs.format
+        choice("Formato", RecFormat.entries.map { it to it.label }, f) {
+            prefs.format = it
+            if (prefs.sampleRate !in it.rates) prefs.sampleRate = it.rates.minByOrNull { r -> kotlin.math.abs(r - 16000) }!!
+        }
+        if (f.rates.size > 1) {
+            choice("Frequenza di campionamento", f.rates.map { it to "%.1f kHz".format(it / 1000.0).replace(".0 ", " ") }, prefs.sampleRate) { prefs.sampleRate = it }
+        } else {
+            row("Frequenza di campionamento", "${f.rates[0] / 1000} kHz (fissa per questo formato)", null, null)
+        }
+        if (f.bitrates.isNotEmpty()) {
+            val labels = f.bitrates.map { kb -> kb to (if (f == RecFormat.AMR_NB || f == RecFormat.AMR_WB) "%.2f kbps".format(f.bps(kb) / 1000.0) else "$kb kbps") }
+            choice("Bitrate", labels, prefs.bitrateKbps) { prefs.bitrateKbps = it }
+        }
+        if (f == RecFormat.MP3) {
+            choice("Qualità encoder MP3", (0..9).map { it to listOf("Massima", "Ottima", "Molto alta", "Alta", "Buona", "Standard", "Discreta", "Veloce", "Molto veloce", "Minima")[it] }, prefs.mp3Quality) { prefs.mp3Quality = it }
+        }
+        if (f != RecFormat.AMR_NB && f != RecFormat.AMR_WB) {
+            switchRow("Stereo", "Solo modalità stock e microfoni stereo; raddoppia lo spazio", { prefs.stereo }) { prefs.stereo = it }
+        }
+        note(estimate())
+
+        header("Crittografia")
+        switchRow("Cifra le registrazioni", "XChaCha20-Poly1305 durante la registrazione; chiave nel chip sicuro del telefono", { prefs.encrypt }) {
+            prefs.encrypt = it
+            if (!it) Toast.makeText(this, "Le nuove registrazioni saranno file audio in chiaro", Toast.LENGTH_LONG).show()
+        }
+        switchRow("Chiedi lo sblocco per ascoltare", "PIN, sequenza o impronta prima di aprire una registrazione", { prefs.unlockToPlay }, prefs.encrypt) { prefs.unlockToPlay = it }
+        row("Mostra chiave di decifratura (per PC)", "Per lo strumento dialer-decrypt") {
+            Security.requireUnlock(this, "Mostra chiave") {
+                AlertDialog.Builder(this)
+                    .setTitle("Chiave registrazioni")
+                    .setMessage("Chi possiede questa chiave può ascoltare tutte le registrazioni cifrate.\n\n" + KeyVault.exportHex(this))
+                    .setPositiveButton("Chiudi", null)
+                    .show()
+                    .findViewById<TextView>(android.R.id.message)?.setTextIsSelectable(true)
+            }
+        }
+
+        header("Archivio")
+        choice("Elimina automaticamente", listOf(0 to "Mai", 7 to "Dopo 7 giorni", 30 to "Dopo 30 giorni", 90 to "Dopo 90 giorni", 365 to "Dopo un anno"), prefs.retentionDays) {
+            prefs.retentionDays = it; RecordingService.applyRetention(this)
+        }
+        row("Apri le registrazioni", null, R.drawable.ic_record) { startActivity(Intent(this, RecordingsActivity::class.java)) }
+        note("Registrare una conversazione senza avvisare l'interlocutore può essere illegale in alcuni Paesi.")
+    }
+
+    private fun estimate(): String {
+        val f = prefs.format
+        val ch = if (prefs.stereo && f != RecFormat.AMR_NB && f != RecFormat.AMR_WB) 2 else 1
+        val bps = if (f == RecFormat.WAV) NativeCore.effectiveSampleRate(f.id, prefs.sampleRate) * 16 * ch else f.bps(prefs.bitrateKbps) * ch
+        val mbPerHour = bps / 8.0 * 3600 / 1_000_000
+        return "Spazio stimato: circa %.0f MB per ora di chiamata.".format(mbPerHour)
+    }
+
+    private fun about() {
+        val v = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
+        row("Versione", "${v?.versionName} (build ${v?.longVersionCode})", null, null)
+        row("Licenza", "GNU GPL v3 o successiva. Software libero, senza alcuna garanzia.", null, null)
+        row("Privacy", "Nessun permesso Internet, nessuna telemetria, nessun servizio Google. Tutto resta sul telefono.", null, null)
+        row("Componenti", "Logica in Rust (dialer_core), encoder MP3 LAME (LGPL), encoder AAC/Opus/AMR di Android.", null, null)
+    }
+
+    companion object {
+        const val EXTRA_PAGE = "page"
+        private val TITLES = mapOf(
+            "main" to "Impostazioni", "display" to "Opzioni di visualizzazione", "sounds" to "Suoni e vibrazione",
+            "quick" to "Risposte rapide", "calls" to "Chiamate", "blocked" to "Numeri bloccati",
+            "spam" to "Filtro spam e ID chiamante", "recording" to "Registrazione chiamate", "about" to "Informazioni",
+        )
     }
 }

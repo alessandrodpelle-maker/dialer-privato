@@ -14,6 +14,10 @@ class App : Application() {
                 .apply { setSound(null, null); enableVibration(false) }
         )
         nm.createNotificationChannel(
+            NotificationChannel(CH_SPAM, "Chiamate bloccate", NotificationManager.IMPORTANCE_LOW)
+                .apply { setSound(null, null); enableVibration(false) }
+        )
+        nm.createNotificationChannel(
             NotificationChannel(CH_ONGOING, "Chiamata in corso", NotificationManager.IMPORTANCE_LOW)
                 .apply { setSound(null, null); enableVibration(false); setShowBadge(false) }
         )
@@ -22,5 +26,6 @@ class App : Application() {
     companion object {
         const val CH_INCOMING = "incoming"
         const val CH_ONGOING = "ongoing"
+        const val CH_SPAM = "spam"
     }
 }

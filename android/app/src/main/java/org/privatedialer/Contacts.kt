@@ -1,73 +1,177 @@
 package org.privatedialer
 
 import android.Manifest
+import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.BlockedNumberContract
 import android.provider.CallLog
 import android.provider.ContactsContract
+import android.provider.ContactsContract.CommonDataKinds.Phone
 
-data class Contact(val name: String, val number: String)
+data class Contact(
+    val id: Long,
+    val name: String,
+    val number: String,
+    val typeLabel: String,
+    val photo: String?,
+    val starred: Boolean,
+)
 
-data class RecentCall(val number: String, val name: String?, val type: Int, val date: Long, val duration: Long)
+data class RecentCall(
+    val id: Long,
+    val number: String,
+    val name: String?,
+    val type: Int,
+    val date: Long,
+    val duration: Long,
+    val photo: String?,
+    val typeLabel: String,
+    var count: Int = 1,
+)
 
-/** Accesso locale a rubrica e registro chiamate di sistema. */
+/** Accesso locale a rubrica, registro chiamate e numeri bloccati di sistema. */
 object Contacts {
     private fun can(ctx: Context, perm: String) = ctx.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED
 
+    /** Tutti i numeri della rubrica, ordinati come scelto nelle impostazioni. */
     fun all(ctx: Context): List<Contact> {
         if (!can(ctx, Manifest.permission.READ_CONTACTS)) return emptyList()
+        val prefs = Prefs(ctx)
+        val nameCol = if (prefs.nameLastFirst) Phone.DISPLAY_NAME_ALTERNATIVE else Phone.DISPLAY_NAME_PRIMARY
+        val sortCol = if (prefs.sortByLastName) Phone.SORT_KEY_ALTERNATIVE else Phone.SORT_KEY_PRIMARY
         val out = ArrayList<Contact>()
         ctx.contentResolver.query(
-            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-            arrayOf(
-                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                ContactsContract.CommonDataKinds.Phone.NUMBER,
-            ),
-            null, null, null,
+            Phone.CONTENT_URI,
+            arrayOf(Phone.CONTACT_ID, nameCol, Phone.NUMBER, Phone.TYPE, Phone.LABEL, Phone.PHOTO_THUMBNAIL_URI, Phone.STARRED),
+            null, null, "$sortCol COLLATE LOCALIZED ASC",
         )?.use { c ->
             while (c.moveToNext()) {
-                out += Contact(c.getString(0) ?: "", c.getString(1) ?: "")
+                val label = Phone.getTypeLabel(ctx.resources, c.getInt(3), c.getString(4)).toString()
+                out += Contact(c.getLong(0), c.getString(1) ?: "", c.getString(2) ?: "", label, c.getString(5), c.getInt(6) == 1)
             }
         }
         return out
     }
 
-    fun nameFor(ctx: Context, number: String): String? {
+    /** Un contatto per persona (per la scheda Contatti). */
+    fun people(all: List<Contact>): List<Contact> = all.distinctBy { it.id }
+
+    fun favorites(all: List<Contact>): List<Contact> = all.filter { it.starred }.distinctBy { it.id }
+
+    fun numbersOf(all: List<Contact>, id: Long): List<Contact> =
+        all.filter { it.id == id }.distinctBy { NativeCore.normalize(it.number) }
+
+    fun nameFor(ctx: Context, number: String): String? = lookup(ctx, number)?.first
+
+    /** (nome, foto) dal numero. */
+    fun lookup(ctx: Context, number: String): Pair<String, String?>? {
         if (number.isBlank() || !can(ctx, Manifest.permission.READ_CONTACTS)) return null
         val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
         return runCatching {
-            ctx.contentResolver.query(uri, arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)
-                ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            ctx.contentResolver.query(
+                uri, arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME, ContactsContract.PhoneLookup.PHOTO_THUMBNAIL_URI),
+                null, null, null,
+            )?.use { c -> if (c.moveToFirst()) (c.getString(0) ?: "") to c.getString(1) else null }
         }.getOrNull()
     }
 
-    fun recents(ctx: Context, limit: Int = 100): List<RecentCall> {
+    /** Cronologia, con le chiamate consecutive dello stesso numero raggruppate come in AOSP. */
+    fun recents(ctx: Context, limit: Int = 300): List<RecentCall> {
         if (!can(ctx, Manifest.permission.READ_CALL_LOG)) return emptyList()
         val out = ArrayList<RecentCall>()
         ctx.contentResolver.query(
             CallLog.Calls.CONTENT_URI,
             arrayOf(
-                CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE,
-                CallLog.Calls.DATE, CallLog.Calls.DURATION,
+                CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE,
+                CallLog.Calls.DATE, CallLog.Calls.DURATION, CallLog.Calls.CACHED_PHOTO_URI,
+                CallLog.Calls.CACHED_NUMBER_TYPE, CallLog.Calls.CACHED_NUMBER_LABEL,
             ),
             null, null, "${CallLog.Calls.DATE} DESC",
         )?.use { c ->
             while (c.moveToNext() && out.size < limit) {
-                out += RecentCall(c.getString(0) ?: "", c.getString(1), c.getInt(2), c.getLong(3), c.getLong(4))
+                val number = c.getString(1) ?: ""
+                val type = c.getInt(3)
+                val last = out.lastOrNull()
+                if (last != null && last.type == type && NativeCore.sameNumber(last.number, number)) {
+                    last.count++
+                    continue
+                }
+                val label = if (c.isNull(7)) "" else Phone.getTypeLabel(ctx.resources, c.getInt(7), c.getString(8)).toString()
+                out += RecentCall(c.getLong(0), number, c.getString(2), type, c.getLong(4), c.getLong(5), c.getString(6), label)
             }
         }
         return out
     }
 
-    /** Ricerca smart-dial: il punteggio T9 è calcolato in Rust. */
-    fun search(contacts: List<Contact>, query: String, limit: Int = 30): List<Contact> =
-        contacts.asSequence()
-            .map { it to NativeCore.t9Score(query, it.name, it.number) }
-            .filter { it.second >= 0 }
+    fun deleteCallsFrom(ctx: Context, number: String) {
+        if (!can(ctx, Manifest.permission.WRITE_CALL_LOG)) return
+        ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI, "${CallLog.Calls.NUMBER} = ?", arrayOf(number))
+    }
+
+    fun clearCallLog(ctx: Context) {
+        if (!can(ctx, Manifest.permission.WRITE_CALL_LOG)) return
+        ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI, null, null)
+    }
+
+    /** Ricerca smart-dial: cifre → T9 in Rust; testo → nome o numero. */
+    fun search(contacts: List<Contact>, query: String, limit: Int = 50): List<Contact> {
+        val q = query.trim()
+        if (q.isEmpty()) return emptyList()
+        val digitsOnly = q.all { it.isDigit() || it == '+' || it == '*' || it == '#' }
+        val scored = if (digitsOnly) {
+            contacts.asSequence().map { it to NativeCore.t9Score(q, it.name, it.number) }
+        } else {
+            val low = q.lowercase()
+            contacts.asSequence().map {
+                it to when {
+                    it.name.lowercase().startsWith(low) -> 3
+                    it.name.lowercase().split(' ').any { w -> w.startsWith(low) } -> 2
+                    it.name.lowercase().contains(low) -> 1
+                    else -> -1
+                }
+            }
+        }
+        return scored.filter { it.second >= 0 }
             .sortedWith(compareByDescending<Pair<Contact, Int>> { it.second }.thenBy { it.first.name })
             .map { it.first }
             .distinctBy { NativeCore.normalize(it.number) }
             .take(limit)
             .toList()
+    }
+}
+
+/** Numeri bloccati di sistema (BlockedNumberContract): accessibili al dialer predefinito. */
+object Blocked {
+    data class Entry(val id: Long, val number: String)
+
+    fun available(ctx: Context) = runCatching { BlockedNumberContract.canCurrentUserBlockNumbers(ctx) }.getOrDefault(false)
+
+    fun list(ctx: Context): List<Entry> = runCatching {
+        val out = ArrayList<Entry>()
+        ctx.contentResolver.query(
+            BlockedNumberContract.BlockedNumbers.CONTENT_URI,
+            arrayOf(BlockedNumberContract.BlockedNumbers.COLUMN_ID, BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER),
+            null, null, null,
+        )?.use { c -> while (c.moveToNext()) out += Entry(c.getLong(0), c.getString(1) ?: "") }
+        out
+    }.getOrDefault(emptyList())
+
+    fun add(ctx: Context, number: String): Boolean = runCatching {
+        val v = ContentValues().apply { put(BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER, number) }
+        ctx.contentResolver.insert(BlockedNumberContract.BlockedNumbers.CONTENT_URI, v) != null
+    }.getOrDefault(false)
+
+    fun remove(ctx: Context, id: Long) {
+        runCatching {
+            ctx.contentResolver.delete(
+                BlockedNumberContract.BlockedNumbers.CONTENT_URI,
+                "${BlockedNumberContract.BlockedNumbers.COLUMN_ID} = ?", arrayOf(id.toString()),
+            )
+        }
+    }
+
+    fun isBlocked(ctx: Context, number: String) =
+        runCatching { BlockedNumberContract.isBlocked(ctx, number) }.getOrDefault(false)
 }

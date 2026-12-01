@@ -5,37 +5,108 @@ import android.content.pm.PackageManager
 
 enum class RecMode { AUTO, STOCK, ROOT }
 
+/** Formati di registrazione: id = codec Rust. */
+enum class RecFormat(val id: Int, val label: String, val bitrates: List<Int>, val rates: List<Int>, val defBitrate: Int) {
+    WAV(0, "WAV (senza perdita)", emptyList(), listOf(8000, 16000, 22050, 32000, 44100, 48000), 0),
+    MP3(1, "MP3", listOf(32, 48, 64, 96, 128, 160, 192, 256, 320), listOf(8000, 16000, 22050, 32000, 44100, 48000), 64),
+    AAC(2, "AAC (M4A/ADTS)", listOf(24, 32, 48, 64, 96, 128, 192, 256), listOf(8000, 16000, 22050, 32000, 44100, 48000), 64),
+    OPUS(3, "Opus (OGG)", listOf(12, 16, 24, 32, 48, 64, 96, 128), listOf(8000, 12000, 16000, 24000, 48000), 24),
+    AMR_NB(4, "AMR-NB (molto leggero)", listOf(5, 7, 10, 12), listOf(8000), 12),
+    AMR_WB(5, "AMR-WB", listOf(7, 9, 12, 16, 19, 24), listOf(16000), 24);
+
+    /** Bitrate reale in bit/s (AMR usa i valori standard). */
+    fun bps(kbps: Int): Int = when (this) {
+        AMR_NB -> mapOf(5 to 4750, 7 to 7400, 10 to 10200, 12 to 12200)[kbps] ?: 12200
+        AMR_WB -> mapOf(7 to 6600, 9 to 8850, 12 to 12650, 16 to 15850, 19 to 19850, 24 to 23850)[kbps] ?: 23850
+        else -> kbps * 1000
+    }
+
+    companion object {
+        fun of(id: Int) = entries.firstOrNull { it.id == id } ?: AAC
+    }
+}
+
 /** Impostazioni locali (nessuna sincronizzazione, nessun backup). */
 class Prefs(ctx: Context) {
     private val p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    var autoRecord: Boolean
-        get() = p.getBoolean("auto_record", true)
-        set(v) = p.edit().putBoolean("auto_record", v).apply()
+    private fun bool(key: String, def: Boolean) = p.getBoolean(key, def)
+    private fun setBool(key: String, v: Boolean) = p.edit().putBoolean(key, v).apply()
+    private fun int(key: String, def: Int) = p.getInt(key, def)
+    private fun setInt(key: String, v: Int) = p.edit().putInt(key, v).apply()
+    private fun str(key: String, def: String) = p.getString(key, def) ?: def
+    private fun setStr(key: String, v: String) = p.edit().putString(key, v).apply()
 
-    /** Solo modalità stock: attiva il vivavoce per catturare anche l'altra persona. */
-    var autoSpeaker: Boolean
-        get() = p.getBoolean("auto_speaker", false)
-        set(v) = p.edit().putBoolean("auto_speaker", v).apply()
+    // --- Visualizzazione ---
+    /** 0 sistema, 1 chiaro, 2 scuro */
+    var theme get() = int("theme", 0); set(v) = setInt("theme", v)
+    /** true = ordina per cognome */
+    var sortByLastName get() = bool("sort_last", false); set(v) = setBool("sort_last", v)
+    /** true = mostra "Cognome, Nome" */
+    var nameLastFirst get() = bool("name_last_first", false); set(v) = setBool("name_last_first", v)
 
+    // --- Suoni ---
+    var dialpadTones get() = bool("dialpad_tones", false); set(v) = setBool("dialpad_tones", v)
+    var dialpadHaptics get() = bool("dialpad_haptics", true); set(v) = setBool("dialpad_haptics", v)
+    var longDtmf get() = bool("long_dtmf", false); set(v) = setBool("long_dtmf", v)
+
+    // --- Risposte rapide ---
+    fun quickResponses(): List<String> = (0 until 4).map { str("qr_$it", DEFAULT_QR[it]) }
+    fun setQuickResponse(i: Int, v: String) = setStr("qr_$i", v)
+
+    // --- Account di chiamata ---
+    /** "" = chiedi ogni volta, altrimenti PhoneAccountHandle serializzato */
+    var callAccount get() = str("call_account", ""); set(v) = setStr("call_account", v)
+
+    // --- Filtro spam ---
+    var spamEnabled get() = bool("spam_on", true); set(v) = setBool("spam_on", v)
+    var blockHidden get() = bool("spam_hidden", false); set(v) = setBool("spam_hidden", v)
+    var blockUnknown get() = bool("spam_unknown", false); set(v) = setBool("spam_unknown", v)
+    var blockForeign get() = bool("spam_foreign", false); set(v) = setBool("spam_foreign", v)
+    /** 0 rifiuta, 1 silenzia */
+    var spamAction get() = int("spam_action", 0); set(v) = setInt("spam_action", v)
+    var spamSkipLog get() = bool("spam_skip_log", false); set(v) = setBool("spam_skip_log", v)
+    var spamNotify get() = bool("spam_notify", true); set(v) = setBool("spam_notify", v)
+    var spamList get() = str("spam_list", DEFAULT_SPAM); set(v) = setStr("spam_list", v)
+    var spamAllow get() = str("spam_allow", ""); set(v) = setStr("spam_allow", v)
+    var countryCode get() = str("cc", "39"); set(v) = setStr("cc", v)
+
+    // --- Registrazione ---
+    var autoRecord get() = bool("auto_record", true); set(v) = setBool("auto_record", v)
+    var autoSpeaker get() = bool("auto_speaker", false); set(v) = setBool("auto_speaker", v)
     var mode: RecMode
-        get() = runCatching { RecMode.valueOf(p.getString("mode", "AUTO")!!) }.getOrDefault(RecMode.AUTO)
-        set(v) = p.edit().putString("mode", v.name).apply()
-
+        get() = runCatching { RecMode.valueOf(str("mode", "AUTO")) }.getOrDefault(RecMode.AUTO)
+        set(v) = setStr("mode", v.name)
     /** Preset AAudio in modalità stock: 0 riconoscimento vocale, 1 comunicazione, 2 non elaborato, 3 generico. */
-    var preset: Int
-        get() = p.getInt("preset", 0)
-        set(v) = p.edit().putInt("preset", v).apply()
-
-    var countryCode: String
-        get() = p.getString("cc", "39")!!
-        set(v) = p.edit().putString("cc", v).apply()
+    var preset get() = int("preset", 0); set(v) = setInt("preset", v)
+    var format: RecFormat get() = RecFormat.of(int("rec_format", RecFormat.AAC.id)); set(v) = setInt("rec_format", v.id)
+    var sampleRate get() = int("rec_rate", 16000); set(v) = setInt("rec_rate", v)
+    var bitrateKbps get() = int("rec_kbps_${format.id}", format.defBitrate); set(v) = setInt("rec_kbps_${format.id}", v)
+    /** MP3: 0 migliore … 9 peggiore */
+    var mp3Quality get() = int("mp3_q", 5); set(v) = setInt("mp3_q", v)
+    var stereo get() = bool("rec_stereo", false); set(v) = setBool("rec_stereo", v)
+    var encrypt get() = bool("rec_encrypt", true); set(v) = setBool("rec_encrypt", v)
+    var unlockToPlay get() = bool("rec_unlock", false); set(v) = setBool("rec_unlock", v)
+    /** giorni dopo cui eliminare le registrazioni, 0 = mai */
+    var retentionDays get() = int("rec_retention", 0); set(v) = setInt("rec_retention", v)
 
     companion object {
+        val DEFAULT_QR = listOf(
+            "Non posso parlare ora. Che succede?",
+            "Ti richiamo subito.",
+            "Ti richiamo più tardi.",
+            "Non posso parlare ora. Mi chiami più tardi?",
+        )
+        const val DEFAULT_SPAM = "# Uno schema per riga. * = qualsiasi seguito, ? = una cifra\n" +
+            "+39899*   # numeri a sovrapprezzo\n+39895*\n+39892*\n+39893*\n+39894*\n"
+
         /** true se l'app è installata come privilegiata (modulo Magisk / ROM custom). */
         fun canCaptureCallAudio(ctx: Context): Boolean =
             ctx.checkSelfPermission("android.permission.CAPTURE_AUDIO_OUTPUT") ==
                 PackageManager.PERMISSION_GRANTED
+
+        fun isPrivileged(ctx: Context): Boolean =
+            ctx.checkSelfPermission("android.permission.MODIFY_PHONE_STATE") == PackageManager.PERMISSION_GRANTED
 
         fun effectiveMode(ctx: Context): RecMode = when (Prefs(ctx).mode) {
             RecMode.STOCK -> RecMode.STOCK

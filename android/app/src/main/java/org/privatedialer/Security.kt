@@ -1,0 +1,29 @@
+package org.privatedialer
+
+import android.app.Activity
+import android.app.KeyguardManager
+import android.os.CancellationSignal
+import android.hardware.biometrics.BiometricPrompt
+
+/** Conferma dell'identità (PIN, sequenza, impronta) prima di azioni sensibili. */
+object Security {
+    fun requireUnlock(a: Activity, title: String, onOk: () -> Unit) {
+        val km = a.getSystemService(KeyguardManager::class.java)
+        if (km == null || !km.isDeviceSecure) { onOk(); return }
+        val b = BiometricPrompt.Builder(a).setTitle(title)
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            b.setAllowedAuthenticators(
+                android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                    android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            b.setDeviceCredentialAllowed(true)
+        }
+        val prompt = b.build()
+        @Suppress("DEPRECATION")
+        prompt.authenticate(CancellationSignal(), a.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) = onOk()
+        })
+    }
+}

@@ -40,8 +40,10 @@ android {
         applicationId = "org.privatedialer"
         minSdk = 29 // Android 10: ruolo dialer (RoleManager) e preset AAudio
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // Numero di build crescente (GitHub Actions) così Obtainium riconosce gli aggiornamenti.
+        val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "0.2.0"
         ndk { abiFilters += "arm64-v8a" }
     }
 

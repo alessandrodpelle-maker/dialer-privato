@@ -35,6 +35,27 @@ interne alla piattaforma: questo progetto ne riprende la struttura
 ma la riscrive in modo compatto, con UI costruita da codice e **zero
 dipendenze** oltre alla libreria standard Kotlin (niente AndroidX).
 
+## Funzioni
+
+- **Interfaccia stile dialer AOSP**: schede Preferiti / Recenti / Contatti, barra di
+  ricerca, tastierino a scomparsa con ricerca T9, schermata di chiamata scura con
+  muto, tastiera DTMF, vivavoce, attesa, aggiungi chiamata, registrazione; tema
+  chiaro/scuro.
+- **Impostazioni come in AOSP**: visualizzazione (tema, ordinamento, formato nomi),
+  suoni e vibrazione, risposte rapide, account di chiamata, numeri bloccati,
+  segreteria, accessibilità, impostazioni dell'operatore (deviazioni, avviso di chiamata).
+- **Filtro spam locale** (`CallScreeningService` + regole in Rust): numeri nascosti,
+  non in rubrica, esteri, elenco di schemi (`+39899*`, `?` = una cifra), eccezioni;
+  rifiuta o silenzia. Nessun numero viene inviato a servizi esterni.
+- **VoLTE e chiamate Wi-Fi**: in modalità stock apre le pagine di sistema; con il
+  modulo Magisk (permessi `MODIFY_PHONE_STATE`/`READ_PRECISE_PHONE_STATE`) si
+  attivano direttamente dall'app.
+- **VoIP**: tramite gli account di chiamata di app SIP esterne (es. Linphone,
+  Baresip) registrate in Android. Il dialer resta senza permesso Internet.
+- **Registrazione**: WAV, MP3 (LAME), AAC (ADTS), Opus (Ogg), AMR-NB/WB; frequenza,
+  bitrate, qualità MP3, stereo; cifratura attivabile, sblocco per l'ascolto,
+  eliminazione automatica.
+
 ## Modalità di registrazione
 
 | | Stock (senza root) | Root (modulo Magisk) |
@@ -53,12 +74,16 @@ un'altra "Sorgente microfono" nelle impostazioni.
 
 ## Registrazioni
 
-- Salvate in `files/recordings/` (memoria privata dell'app), formato `.rdrec`.
+- Salvate in `files/recordings/` (memoria privata dell'app): `.rdrec` se cifrate,
+  altrimenti `.wav`/`.mp3`/`.aac`/`.opus`/`.amr`.
+- La codifica avviene in Rust: PCM e MP3 (LAME) direttamente, AAC/Opus/AMR con
+  gli encoder di Android via NDK `AMediaCodec`; i contenitori (ADTS, Ogg, AMR)
+  sono scritti in Rust, quindi il file decifrato è riproducibile ovunque.
 - Cifrate con una chiave casuale di 32 byte, a sua volta cifrata con una
   chiave AES dell'Android Keystore che non lascia mai il telefono.
 - Ascolto dall'app: decifra in un WAV temporaneo, cancellato a fine ascolto.
-- Ascolto su PC: Impostazioni → "Mostra chiave", poi
-  `cargo run --release --bin dialer-decrypt -- <chiave-hex> file.rdrec uscita.wav`.
+- Ascolto su PC: Impostazioni → Registrazione → "Mostra chiave", poi
+  `cargo run --release --bin dialer-decrypt -- <chiave-hex> file.rdrec uscita.<wav|mp3|aac|opus|amr>`.
 - Backup Android disattivato (`allowBackup=false`).
 
 ## Compilare
@@ -107,6 +132,22 @@ Installa lo zip da Magisk → Moduli, riavvia, poi apri l'app e accetta di
 renderla dialer predefinito. Se avevi già installato l'APK normale,
 disinstallalo prima di riavviare.
 
+## Aggiornamenti senza store (Obtainium)
+
+Ogni compilazione sul ramo `main` pubblica APK e modulo Magisk nella pagina
+Releases, con un numero di versione crescente.
+
+1. Installa [Obtainium](https://github.com/ImranR98/Obtainium) (open source, anche su F-Droid).
+2. Su GitHub crea un token *fine-grained* di sola lettura limitato a questo
+   repository (Settings → Developer settings → Fine-grained tokens; permesso
+   "Contents: Read-only").
+3. In Obtainium: Impostazioni → GitHub → incolla il token.
+4. Aggiungi app → URL del repository; filtro APK: `PrivateDialer-.*\.apk$`.
+
+Obtainium controlla le Releases e aggiorna l'app; il dialer non ha bisogno di
+Internet. Anche installata come app di sistema (modulo Magisk) l'aggiornamento
+funziona, perché la firma è la stessa.
+
 ## Primo avvio
 
 1. Apri "Dialer Privato" e accetta di impostarlo come app Telefono predefinita.
@@ -135,7 +176,5 @@ compatibile con la GPLv3), ma non ne copia il codice.
 
 ## Prossimi passi possibili
 
-- Compressione Opus (oggi PCM 16 kHz mono, circa 115 MB/ora).
-- Blocco numeri tramite `BlockedNumberContract` e filtro chiamate (`CallScreeningService`).
-- Tastierino DTMF durante la chiamata, gestione conferenze e chiamate in attesa.
+- Conferenze (unisci chiamate) e dettagli della chiamata.
 - Registrazione automatica solo per alcuni contatti.

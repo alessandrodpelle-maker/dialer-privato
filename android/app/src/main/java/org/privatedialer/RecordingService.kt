@@ -48,40 +48,49 @@ class RecordingService : Service() {
     }
 
     private fun begin(number: String, incoming: Boolean): String? {
-        val dir = recordingsDir(this).apply { mkdirs() }
-        val file = File(dir, NativeCore.recordingFileName(number, System.currentTimeMillis(), incoming))
-        val key = KeyVault.dataKey(this)
         val prefs = Prefs(this)
+        val fmt = prefs.format
+        val dir = recordingsDir(this).apply { mkdirs() }
+        val base = NativeCore.recordingFileName(number, System.currentTimeMillis(), incoming)
+        // cifrato: .rdrec; in chiaro: estensione del formato, apribile da qualunque lettore
+        val name = if (prefs.encrypt) base else base.removeSuffix(".rdrec") + "." + NativeCore.codecExtension(fmt.id)
+        val file = File(dir, name)
+        val rate = NativeCore.effectiveSampleRate(fmt.id, prefs.sampleRate)
+        val channels = if (prefs.stereo && fmt != RecFormat.AMR_NB && fmt != RecFormat.AMR_WB) 2 else 1
+        val bitrate = fmt.bps(prefs.bitrateKbps)
+        val key = if (prefs.encrypt) KeyVault.dataKey(this) else null
         try {
             return when (Prefs.effectiveMode(this)) {
-                RecMode.ROOT -> NativeCore.startRecording(file.path, key, RATE, 1, false, 0)
-                    ?: startRootCapture()?.also { NativeCore.stopRecording(); file.delete() }
-                else -> NativeCore.startRecording(file.path, key, RATE, 1, true, prefs.preset)
-                    .also { if (it == null && prefs.autoSpeaker) CallManager.setSpeaker(true) }
+                RecMode.ROOT -> NativeCore.startRecording(
+                    file.path, key, rate, 1, false, 0, fmt.id, bitrate, prefs.mp3Quality,
+                ) ?: startRootCapture(rate)?.also { NativeCore.stopRecording(); file.delete() }
+                else -> NativeCore.startRecording(
+                    file.path, key, rate, channels, true, prefs.preset, fmt.id, bitrate, prefs.mp3Quality,
+                ).also { if (it == null && prefs.autoSpeaker) CallManager.setSpeaker(true) }
             }
         } finally {
-            key.fill(0)
+            key?.fill(0)
         }
     }
 
     @SuppressLint("MissingPermission")
-    private fun startRootCapture(): String? {
-        val minBuf = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+    private fun startRootCapture(rate: Int): String? {
+        val minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val rec = try {
             AudioRecord(
-                MediaRecorder.AudioSource.VOICE_CALL, RATE, AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, RATE),
+                MediaRecorder.AudioSource.VOICE_CALL, rate, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, rate),
             )
         } catch (e: Exception) {
             return "AudioRecord VOICE_CALL: ${e.message}"
         }
         if (rec.state != AudioRecord.STATE_INITIALIZED) {
             rec.release()
-            return "VOICE_CALL non disponibile su questo dispositivo"
+            return "VOICE_CALL a $rate Hz non disponibile su questo dispositivo: prova 16000 o 8000 Hz"
         }
         capturing = true
         rootThread = Thread({
-            val buf = ShortArray(RATE / 10) // blocchi da 100 ms
+            val buf = ShortArray(rate / 10) // blocchi da 100 ms
             try {
                 rec.startRecording()
                 while (capturing) {
@@ -121,13 +130,13 @@ class RecordingService : Service() {
         rootThread?.join(2000)
         if (NativeCore.isRecording()) NativeCore.stopRecording()
         running = false
+        applyRetention(this)
         CallManager.notifyChanged()
         super.onDestroy()
     }
 
     companion object {
         private const val TAG = "RecordingService"
-        private const val RATE = 16_000
         private const val NOTIF_ID = 20
         private const val EXTRA_NUMBER = "number"
         private const val EXTRA_INCOMING = "incoming"
@@ -138,6 +147,16 @@ class RecordingService : Service() {
             private set
 
         fun recordingsDir(ctx: Context) = File(ctx.filesDir, "recordings")
+
+        val AUDIO_EXT = setOf("rdrec", "wav", "mp3", "aac", "opus", "amr")
+
+        /** Elimina le registrazioni più vecchie della conservazione scelta. */
+        fun applyRetention(ctx: Context) {
+            val days = Prefs(ctx).retentionDays
+            if (days <= 0) return
+            val limit = System.currentTimeMillis() - days * 86_400_000L
+            recordingsDir(ctx).listFiles()?.filter { it.lastModified() < limit }?.forEach { it.delete() }
+        }
 
         fun start(ctx: Context, call: Call) {
             val i = Intent(ctx, RecordingService::class.java)

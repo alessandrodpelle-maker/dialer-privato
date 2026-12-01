@@ -28,8 +28,30 @@ object CallManager {
         if (call.st() == Call.STATE_RINGING) call.reject(false, null) else call.disconnect()
     }
 
+    fun rejectWithMessage(call: Call, msg: String) = call.reject(true, msg)
+
+    fun toggleHold(call: Call) {
+        if (call.st() == Call.STATE_HOLDING) call.unhold() else call.hold()
+    }
+
+    /** Chiamata in attesa diversa da quella principale (avviso di chiamata). */
+    fun secondary(): Call? {
+        val p = primary()
+        return calls.firstOrNull { it != p && it.st() != Call.STATE_DISCONNECTED }
+    }
+
+    fun swap() {
+        val active = calls.firstOrNull { it.st() == Call.STATE_ACTIVE }
+        val held = calls.firstOrNull { it.st() == Call.STATE_HOLDING }
+        if (held != null) {
+            active?.hold()
+            held.unhold()
+        }
+    }
+
     fun setMuted(on: Boolean) { service?.setMuted(on) }
 
+    @Suppress("DEPRECATION")
     fun setSpeaker(on: Boolean) {
         service?.setAudioRoute(if (on) CallAudioState.ROUTE_SPEAKER else CallAudioState.ROUTE_WIRED_OR_EARPIECE)
     }

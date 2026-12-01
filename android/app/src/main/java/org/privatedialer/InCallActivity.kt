@@ -1,27 +1,48 @@
 package org.privatedialer
 
-import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.telecom.Call
+import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
-import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.GridLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 
-/** Schermata di chiamata: risposta, chiusura, muto, vivavoce, registrazione. */
-class InCallActivity : Activity() {
+/**
+ * Schermata di chiamata in stile AOSP: sfondo scuro, avatar grande,
+ * griglia di pulsanti tondi e pulsante rosso per chiudere.
+ */
+class InCallActivity : BaseActivity() {
 
-    private val name by lazy { label(size = 28f, bold = true) }
-    private val state by lazy { label(size = 18f) }
-    private val recInfo by lazy { label(size = 14f) }
-    private lateinit var answerBtn: Button
-    private lateinit var hangupBtn: Button
-    private lateinit var muteBtn: Button
-    private lateinit var speakerBtn: Button
-    private lateinit var recBtn: Button
+    private val bg = 0xFF202124.toInt()
+    private val fg = 0xFFE8EAED.toInt()
+    private val fg2 = 0xFF9AA0A6.toInt()
+
+    private lateinit var status: TextView
+    private lateinit var name: TextView
+    private lateinit var number: TextView
+    private lateinit var timer: TextView
+    private lateinit var avatar: ImageView
+    private lateinit var recBadge: TextView
+    private lateinit var secondaryBar: TextView
+    private lateinit var controls: GridLayout
+    private lateinit var dtmfPad: LinearLayout
+    private lateinit var dtmfDigits: TextView
+    private lateinit var incoming: LinearLayout
+    private lateinit var endBtn: View
+    private val toggles = mutableMapOf<String, Pair<FrameLayout, ImageView>>()
+
     private var activeSince = 0L
+    private var shownKey: String? = null
     private val ui = Handler(Looper.getMainLooper())
     private val listener: () -> Unit = { ui.post { refresh() } }
     private val ticker = object : Runnable {
@@ -30,15 +51,58 @@ class InCallActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        answerBtn = button("Rispondi") { CallManager.primary()?.let(CallManager::answer) }
-        hangupBtn = button("Chiudi") { CallManager.primary()?.let(CallManager::hangup) }
-        muteBtn = button("Muto") { CallManager.setMuted(!CallManager.isMuted) }
-        speakerBtn = button("Vivavoce") { CallManager.setSpeaker(!CallManager.isSpeaker) }
-        recBtn = button("Registra") { toggleRecording() }
-        val root = vbox().apply { setPadding(dp(24), dp(48), dp(24), dp(32)) }
-        root.weighted(vbox(name, state, recInfo), 1f)
-        root.addView(hbox(muteBtn, speakerBtn, recBtn))
-        root.addView(hbox(hangupBtn, answerBtn))
+        @Suppress("DEPRECATION")
+        window.statusBarColor = bg
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = bg
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            window.insetsController?.setSystemBarsAppearance(
+                0,
+                android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                    android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = 0
+        }
+
+        status = text("", 14f, fg2, gravity = Gravity.CENTER)
+        name = text("", 32f, fg, gravity = Gravity.CENTER).apply { maxLines = 2 }
+        number = text("", 16f, fg2, gravity = Gravity.CENTER)
+        timer = text("", 16f, fg2, gravity = Gravity.CENTER)
+        recBadge = text("", 13f, 0xFFF28B82.toInt(), medium = true, gravity = Gravity.CENTER)
+        avatar = ImageView(this)
+        secondaryBar = text("", 14f, fg, gravity = Gravity.CENTER).apply {
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            background = roundRect(0xFF3C4043.toInt(), dpf(20f))
+            setOnClickListener { CallManager.swap() }
+            visibility = View.GONE
+        }
+
+        val top = vbox(status, name, number, timer, recBadge).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(24), dp(48), dp(24), dp(8))
+        }
+        controls = buildControls()
+        dtmfPad = buildDtmf().apply { visibility = View.GONE }
+        incoming = buildIncoming()
+        endBtn = fab(R.drawable.ic_call_end, 0xFFD93025.toInt(), 0xFFFFFFFF.toInt(), 72, 32) {
+            CallManager.primary()?.let(CallManager::hangup)
+        }
+
+        val center = FrameLayout(this).apply {
+            addView(avatar, FrameLayout.LayoutParams(dp(128), dp(128), Gravity.CENTER))
+            addView(dtmfPad, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        }
+        val root = vbox().apply {
+            setBackgroundColor(bg)
+            addView(top)
+            addView(secondaryBar, lp(WRAP, WRAP).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            addView(center, lp(MATCH, 0, 1f))
+            addView(controls, lp(MATCH, WRAP).apply { setMargins(dp(24), 0, dp(24), dp(16)) })
+            addView(incoming, lp(MATCH, WRAP).apply { setMargins(dp(32), 0, dp(32), dp(48)) })
+            addView(endBtn, lp(dp(72), dp(72)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(40) })
+        }
         setContentView(root)
         handleAction(intent)
     }
@@ -68,37 +132,200 @@ class InCallActivity : Activity() {
         super.onStop()
     }
 
+    // ---------- costruzione ----------
+
+    private fun roundToggle(key: String, res: Int, label: String, onClick: () -> Unit): View {
+        val ic = icon(res, fg, 28)
+        val circle = FrameLayout(this).apply {
+            background = ripple(0x33FFFFFF, oval(0xFF3C4043.toInt()))
+            isClickable = true
+            setOnClickListener { onClick() }
+            addView(ic, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+        }
+        toggles[key] = circle to ic
+        return vbox().apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(circle, LinearLayout.LayoutParams(dp(64), dp(64)))
+            addView(text(label, 13f, fg2, gravity = Gravity.CENTER), lp(MATCH, WRAP).apply { topMargin = dp(6) })
+            setPadding(0, dp(8), 0, dp(8))
+        }
+    }
+
+    private fun buildControls() = GridLayout(this).apply {
+        columnCount = 3
+        val items = listOf(
+            roundToggle("mute", R.drawable.ic_mic_off, "Disattiva audio") { CallManager.setMuted(!CallManager.isMuted) },
+            roundToggle("pad", R.drawable.ic_dialpad, "Tastiera") { toggleDtmf() },
+            roundToggle("speaker", R.drawable.ic_volume_up, "Vivavoce") { CallManager.setSpeaker(!CallManager.isSpeaker) },
+            roundToggle("add", R.drawable.ic_add_call, "Aggiungi") {
+                startActivity(Intent(this@InCallActivity, MainActivity::class.java).setAction(Intent.ACTION_DIAL))
+            },
+            roundToggle("hold", R.drawable.ic_pause, "Attesa") { CallManager.primary()?.let(CallManager::toggleHold) },
+            roundToggle("rec", R.drawable.ic_record, "Registra") { toggleRecording() },
+        )
+        items.forEach {
+            addView(it, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply { width = 0 })
+        }
+    }
+
+    private fun buildIncoming(): LinearLayout {
+        val decline = fab(R.drawable.ic_call_end, 0xFFD93025.toInt(), 0xFFFFFFFF.toInt(), 72, 32) {
+            CallManager.primary()?.let(CallManager::hangup)
+        }
+        val answer = fab(R.drawable.ic_call, 0xFF1E8E3E.toInt(), 0xFFFFFFFF.toInt(), 72, 32) {
+            CallManager.primary()?.let(CallManager::answer)
+        }
+        val msg = vbox(
+            icon(R.drawable.ic_message, fg, 24).apply { (layoutParams as LinearLayout.LayoutParams).gravity = Gravity.CENTER_HORIZONTAL },
+            text("Messaggio", 13f, fg2, gravity = Gravity.CENTER),
+        ).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            background = ripple(0x33FFFFFF, null, oval(0xFFFFFFFF.toInt()))
+            setOnClickListener { quickReply() }
+        }
+        fun labeled(v: View, label: String) = vbox().apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(v, LinearLayout.LayoutParams(dp(72), dp(72)))
+            addView(text(label, 13f, fg2, gravity = Gravity.CENTER), lp(MATCH, WRAP).apply { topMargin = dp(8) })
+        }
+        return hbox().apply {
+            addView(labeled(decline, "Rifiuta"), lp(0, WRAP, 1f))
+            addView(msg, lp(0, WRAP, 1f))
+            addView(labeled(answer, "Rispondi"), lp(0, WRAP, 1f))
+        }
+    }
+
+    private fun buildDtmf(): LinearLayout {
+        dtmfDigits = text("", 28f, fg, gravity = Gravity.CENTER).apply { maxLines = 1 }
+        val grid = GridLayout(this).apply {
+            columnCount = 3
+            "123456789*0#".forEach { c ->
+                val key = text(c.toString(), 28f, fg, gravity = Gravity.CENTER).apply {
+                    background = ripple(0x33FFFFFF, null, oval(0xFFFFFFFF.toInt()))
+                    setOnTouchListener { v, e ->
+                        val call = CallManager.calls.firstOrNull { it.st() == Call.STATE_ACTIVE }
+                        when (e.action) {
+                            MotionEvent.ACTION_DOWN -> {
+                                call?.playDtmfTone(c)
+                                dtmfDigits.append(c.toString())
+                                v.isPressed = true
+                                if (!Prefs(this@InCallActivity).longDtmf) ui.postDelayed({ call?.stopDtmfTone() }, 150)
+                            }
+                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                if (Prefs(this@InCallActivity).longDtmf) call?.stopDtmfTone()
+                                v.isPressed = false
+                            }
+                        }
+                        true
+                    }
+                }
+                addView(key, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply {
+                    width = 0; height = dp(64)
+                })
+            }
+        }
+        return vbox(dtmfDigits, grid).apply {
+            setPadding(dp(32), 0, dp(32), 0)
+            setBackgroundColor(bg)
+        }
+    }
+
+    // ---------- azioni ----------
+
+    private fun toggleDtmf() {
+        val show = dtmfPad.visibility != View.VISIBLE
+        dtmfPad.visibility = if (show) View.VISIBLE else View.GONE
+        avatar.visibility = if (show) View.INVISIBLE else View.VISIBLE
+        refresh()
+    }
+
     private fun toggleRecording() {
         if (RecordingService.running) RecordingService.stop(this)
         else CallManager.calls.firstOrNull { it.st() == Call.STATE_ACTIVE }?.let { RecordingService.start(this, it) }
+    }
+
+    private fun quickReply() {
+        val call = CallManager.primary() ?: return
+        val responses = Prefs(this).quickResponses()
+        AlertDialog.Builder(this)
+            .setItems((responses + "Scrivi un messaggio…").toTypedArray()) { _, i ->
+                if (i < responses.size) {
+                    CallManager.rejectWithMessage(call, responses[i])
+                } else {
+                    val input = android.widget.EditText(this)
+                    AlertDialog.Builder(this).setTitle("Messaggio").setView(input)
+                        .setPositiveButton("Invia") { _, _ -> CallManager.rejectWithMessage(call, input.text.toString()) }
+                        .setNegativeButton("Annulla", null).show()
+                }
+            }.show()
+    }
+
+    // ---------- aggiornamento ----------
+
+    private fun setToggle(key: String, on: Boolean, enabled: Boolean = true) {
+        val (circle, ic) = toggles[key] ?: return
+        circle.background = ripple(0x33FFFFFF, oval(if (on) fg else 0xFF3C4043.toInt()))
+        ic.imageTintList = ColorStateList.valueOf(if (on) bg else fg)
+        circle.isEnabled = enabled
+        (circle.parent as View).alpha = if (enabled) 1f else 0.38f
     }
 
     private fun refresh() {
         val call = CallManager.primary()
         if (call == null) { finish(); return }
         val st = call.st()
-        val number = call.number()
-        name.text = Contacts.nameFor(this, number) ?: number.ifEmpty { "Numero privato" }
+        val num = call.number()
+        val key = num.ifEmpty { "privato" }
+        val contact = Contacts.lookup(this, num)
+        name.text = contact?.first ?: num.ifEmpty { "Numero privato" }
+        number.text = if (contact != null) num else ""
+        number.visibility = if (contact != null) View.VISIBLE else View.GONE
+        if (shownKey != key) {
+            avatar.setAvatar(contact?.first, key, contact?.second)
+            shownKey = key
+        }
+        val account = call.details.accountHandle?.let { h ->
+            Telephony.accounts(this).firstOrNull { it.handle == h }?.label
+        }
+        status.text = when (st) {
+            Call.STATE_RINGING -> "Chiamata in arrivo" + (account?.let { " tramite $it" } ?: "")
+            Call.STATE_DIALING, Call.STATE_CONNECTING -> "Chiamata in corso" + (account?.let { " tramite $it" } ?: "")
+            Call.STATE_HOLDING -> "In attesa"
+            Call.STATE_ACTIVE -> account ?: ""
+            else -> stateLabel(st)
+        }
         if (st == Call.STATE_ACTIVE && activeSince == 0L) activeSince = SystemClock.elapsedRealtime()
-        state.text = if (st == Call.STATE_ACTIVE) {
+        timer.text = if (activeSince > 0 && st != Call.STATE_DISCONNECTED) {
             val s = (SystemClock.elapsedRealtime() - activeSince) / 1000
-            "%d:%02d".format(s / 60, s % 60)
-        } else stateLabel(st)
+            if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%02d:%02d".format(s / 60, s % 60)
+        } else ""
 
         val mode = Prefs.effectiveMode(this)
-        recInfo.text = when {
-            RecordingService.running && mode == RecMode.ROOT -> "● Registrazione (audio chiamata)"
-            RecordingService.running -> "● Registrazione (microfono)"
+        recBadge.text = when {
+            RecordingService.running && mode == RecMode.ROOT -> "● REC · audio chiamata"
+            RecordingService.running -> "● REC · microfono"
             RecordingService.lastError != null -> "Registrazione non riuscita: ${RecordingService.lastError}"
             else -> ""
         }
-        answerBtn.visibility = if (st == Call.STATE_RINGING) View.VISIBLE else View.GONE
-        hangupBtn.text = if (st == Call.STATE_RINGING) "Rifiuta" else "Chiudi"
+        val second = CallManager.secondary()
+        secondaryBar.visibility = if (second != null) View.VISIBLE else View.GONE
+        if (second != null) {
+            val who = Contacts.nameFor(this, second.number()) ?: second.number().ifEmpty { "Numero privato" }
+            secondaryBar.text = "${stateLabel(second.st())}: $who · tocca per scambiare"
+        }
+
+        val ringing = st == Call.STATE_RINGING
+        incoming.visibility = if (ringing) View.VISIBLE else View.GONE
+        controls.visibility = if (ringing) View.GONE else View.VISIBLE
+        endBtn.visibility = if (ringing) View.GONE else View.VISIBLE
         val inCall = st == Call.STATE_ACTIVE || st == Call.STATE_HOLDING
-        listOf(muteBtn, speakerBtn, recBtn).forEach { it.isEnabled = inCall }
-        muteBtn.text = if (CallManager.isMuted) "Muto ✓" else "Muto"
-        speakerBtn.text = if (CallManager.isSpeaker) "Vivavoce ✓" else "Vivavoce"
-        recBtn.text = if (RecordingService.running) "Ferma reg." else "Registra"
+        setToggle("mute", CallManager.isMuted, inCall)
+        setToggle("pad", dtmfPad.visibility == View.VISIBLE, st == Call.STATE_ACTIVE)
+        setToggle("speaker", CallManager.isSpeaker)
+        setToggle("add", false, inCall)
+        setToggle("hold", st == Call.STATE_HOLDING, inCall && call.details.can(Call.Details.CAPABILITY_HOLD))
+        setToggle("rec", RecordingService.running, st == Call.STATE_ACTIVE)
     }
 
     companion object {

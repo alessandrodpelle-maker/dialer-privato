@@ -1,0 +1,137 @@
+//! Filtro chiamate spam, tutto in locale: nessun database online.
+//! Le regole arrivano da Kotlin; qui si decide se una chiamata va bloccata.
+
+use crate::phone::{normalize, same_number};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(i32)]
+pub enum Verdict {
+    Allow = 0,
+    Hidden = 1,
+    Unknown = 2,
+    Listed = 3,
+    Foreign = 4,
+}
+
+#[derive(Debug, Default, Clone)]
+pub struct Rules {
+    pub block_hidden: bool,
+    pub block_unknown: bool,
+    pub block_foreign: bool,
+    /// Prefisso internazionale di casa, senza `+` (es. "39").
+    pub home_cc: String,
+    /// Schemi bloccati, uno per riga: numero esatto, `+3989*` (prefisso), `?` = una cifra.
+    pub block_list: Vec<String>,
+    /// Schemi sempre consentiti (hanno la precedenza).
+    pub allow_list: Vec<String>,
+}
+
+impl Rules {
+    pub fn parse_list(text: &str) -> Vec<String> {
+        text.lines()
+            .map(|l| l.split('#').next().unwrap_or("").trim().to_string())
+            .filter(|l| !l.is_empty())
+            .collect()
+    }
+}
+
+/// `true` se `number` corrisponde allo schema.
+pub fn matches(pattern: &str, number: &str) -> bool {
+    let p = pattern.trim();
+    let wildcard = p.ends_with('*') || p.contains('?');
+    if !wildcard {
+        return same_number(p, number);
+    }
+    let num = canonical(number);
+    let prefix_mode = p.ends_with('*');
+    let core: String = p.trim_end_matches('*').chars().filter(|c| c.is_ascii_digit() || *c == '?' || *c == '+').collect();
+    let core = canonical_pattern(&core);
+    let pc: Vec<char> = core.chars().collect();
+    let nc: Vec<char> = num.chars().collect();
+    if prefix_mode {
+        if nc.len() < pc.len() {
+            return false;
+        }
+    } else if nc.len() != pc.len() {
+        return false;
+    }
+    pc.iter().zip(&nc).all(|(p, n)| *p == '?' || p == n)
+}
+
+fn canonical(n: &str) -> String {
+    normalize(n)
+}
+
+fn canonical_pattern(p: &str) -> String {
+    if let Some(rest) = p.strip_prefix("00") {
+        format!("+{rest}")
+    } else {
+        p.to_string()
+    }
+}
+
+pub fn verdict(number: &str, in_contacts: bool, hidden: bool, rules: &Rules) -> Verdict {
+    if hidden || normalize(number).is_empty() {
+        return if rules.block_hidden { Verdict::Hidden } else { Verdict::Allow };
+    }
+    if rules.allow_list.iter().any(|p| matches(p, number)) {
+        return Verdict::Allow;
+    }
+    if rules.block_list.iter().any(|p| matches(p, number)) {
+        return Verdict::Listed;
+    }
+    if in_contacts {
+        return Verdict::Allow;
+    }
+    if rules.block_foreign && !rules.home_cc.is_empty() {
+        let n = normalize(number);
+        if n.starts_with('+') && !n[1..].starts_with(rules.home_cc.trim_start_matches('+')) {
+            return Verdict::Foreign;
+        }
+    }
+    if rules.block_unknown {
+        return Verdict::Unknown;
+    }
+    Verdict::Allow
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rules() -> Rules {
+        Rules {
+            home_cc: "39".into(),
+            block_list: Rules::parse_list("+39899*  # numeri a pagamento\n0039 02 1234567\n+3933?1234567"),
+            allow_list: Rules::parse_list("+39800*"),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn schemi() {
+        assert!(matches("+39899*", "+39 899 123456"));
+        assert!(matches("0039899*", "+39899000"));
+        assert!(!matches("+39899*", "+39 333 1234567"));
+        assert!(matches("+3933?1234567", "+393351234567"));
+        assert!(!matches("+3933?1234567", "+3933512345678"));
+        assert!(matches("3331234567", "+39 333 1234567"));
+    }
+
+    #[test]
+    fn verdetti() {
+        let mut r = rules();
+        assert_eq!(verdict("+39899123", false, false, &r), Verdict::Listed);
+        assert_eq!(verdict("021234567", true, false, &r), Verdict::Listed); // lista vince sulla rubrica
+        assert_eq!(verdict("+39800123", false, false, &r), Verdict::Allow);
+        assert_eq!(verdict("", false, true, &r), Verdict::Allow);
+        r.block_hidden = true;
+        assert_eq!(verdict("", false, true, &r), Verdict::Hidden);
+        r.block_foreign = true;
+        assert_eq!(verdict("+44 20 7946 0000", false, false, &r), Verdict::Foreign);
+        assert_eq!(verdict("+44 20 7946 0000", true, false, &r), Verdict::Allow);
+        r.block_unknown = true;
+        assert_eq!(verdict("+39 333 7654321", false, false, &r), Verdict::Unknown);
+        assert_eq!(verdict("+39 333 7654321", true, false, &r), Verdict::Allow);
+    }
+}

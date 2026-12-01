@@ -2,7 +2,8 @@
 //! Ogni ingresso intercetta i panic, così un errore in Rust non chiude il dialer
 //! durante una chiamata.
 
-use crate::crypto::{decrypt_to_wav, AudioFormat};
+use crate::codec::{Codec, EncoderConfig};
+use crate::crypto::{decrypt_to_file, read_format};
 use crate::recorder::Session;
 use crate::{phone, t9};
 use jni::objects::{JByteArray, JClass, JShortArray, JString};
@@ -54,10 +55,15 @@ fn key_bytes(env: &mut JNIEnv, key: &JByteArray) -> Zeroizing<Vec<u8>> {
     Zeroizing::new(env.convert_byte_array(key).unwrap_or_default())
 }
 
-/// Avvia la registrazione. `useAaudio = true` → modalità stock (microfono da Rust);
-/// `false` → modalità root, i campioni arrivano con `pushPcm`.
+/// Avvia la registrazione.
+/// - `key` null → file in chiaro; altrimenti cifrato con XChaCha20-Poly1305.
+/// - `useAaudio = true` → modalità stock (microfono da Rust); `false` → modalità
+///   root, i campioni arrivano con `pushPcm`.
+/// - `codec`: 0 WAV, 1 MP3, 2 AAC, 3 Opus, 4 AMR-NB, 5 AMR-WB; `bitrate` in bit/s.
+///
 /// Restituisce `null` se va tutto bene, altrimenti il messaggio d'errore.
 #[no_mangle]
+#[allow(clippy::too_many_arguments)]
 pub extern "system" fn Java_org_privatedialer_NativeCore_startRecording<'l>(
     mut env: JNIEnv<'l>,
     _c: JClass<'l>,
@@ -67,31 +73,80 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_startRecording<'l>(
     channels: jint,
     use_aaudio: jboolean,
     preset: jint,
+    codec: jint,
+    bitrate: jint,
+    quality: jint,
 ) -> jstring {
     let res: Result<(), String> = guard(Err("panic".into()), || {
         let path = PathBuf::from(jstr(&mut env, &path));
-        let key = key_bytes(&mut env, &key);
-        let fmt = AudioFormat { sample_rate: sample_rate as u32, channels: channels as u8 };
+        let key = if key.is_null() { None } else { Some(key_bytes(&mut env, &key)) };
+        let codec = Codec::from_u8(codec as u8).ok_or("formato sconosciuto")?;
+        let cfg = EncoderConfig {
+            codec,
+            sample_rate: codec.fix_sample_rate(sample_rate.max(8000) as u32),
+            channels: channels.clamp(1, 2) as u8,
+            bitrate: bitrate.max(4750) as u32,
+            quality: quality.clamp(0, 9) as u8,
+        };
         let mut slot = SESSION.lock().map_err(|_| "lock")?;
         if slot.is_some() {
             return Err("registrazione già in corso".into());
         }
-        let mut s = Session::start(&path, &key, fmt).map_err(|e| e.to_string())?;
+        let mut s = Session::start(&path, key.as_deref().map(|k| &k[..]), cfg).map_err(|e| e.to_string())?;
         if use_aaudio == JNI_TRUE {
-            if let Err(e) = s.attach_aaudio(fmt, preset) {
+            if let Err(e) = s.attach_aaudio(cfg.sample_rate, cfg.channels, preset) {
                 let _ = s.stop();
                 let _ = std::fs::remove_file(&path);
                 return Err(format!("AAudio: {e}"));
             }
         }
         *slot = Some(s);
-        log("registrazione avviata");
+        log(&format!("registrazione avviata: {:?} {} Hz", cfg.codec, cfg.sample_rate));
         Ok(())
     });
     match res {
         Ok(()) => std::ptr::null_mut(),
         Err(e) => out_str(&mut env, &e),
     }
+}
+
+/// Frequenza effettiva usata per un formato (per configurare AudioRecord in modalità root).
+#[no_mangle]
+pub extern "system" fn Java_org_privatedialer_NativeCore_effectiveSampleRate<'l>(
+    _env: JNIEnv<'l>,
+    _c: JClass<'l>,
+    codec: jint,
+    wanted: jint,
+) -> jint {
+    Codec::from_u8(codec as u8).map(|c| c.fix_sample_rate(wanted.max(8000) as u32) as jint).unwrap_or(16000)
+}
+
+/// Codec di un file cifrato (0..5) oppure -1 se non è un file .rdrec valido.
+#[no_mangle]
+pub extern "system" fn Java_org_privatedialer_NativeCore_recordingCodec<'l>(
+    mut env: JNIEnv<'l>,
+    _c: JClass<'l>,
+    path: JString<'l>,
+) -> jint {
+    let path = jstr(&mut env, &path);
+    guard(-1, || {
+        File::open(&path)
+            .ok()
+            .and_then(|f| read_format(std::io::BufReader::new(f)).ok())
+            .map(|f| f.codec as jint)
+            .unwrap_or(-1)
+    })
+}
+
+/// Estensione del file decifrato per un codec ("wav", "mp3", …).
+#[no_mangle]
+pub extern "system" fn Java_org_privatedialer_NativeCore_codecExtension<'l>(
+    mut env: JNIEnv<'l>,
+    _c: JClass<'l>,
+    codec: jint,
+) -> jstring {
+    let ext = Codec::from_u8(codec as u8).map(|c| c.extension()).unwrap_or("bin");
+    out_str(&mut env, ext)
 }
 
 #[no_mangle]
@@ -148,7 +203,7 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_isRecording<'l>(
     if on { JNI_TRUE } else { JNI_FALSE }
 }
 
-/// Decifra in un WAV temporaneo (per l'ascolto). `null` = ok.
+/// Decifra in un file audio temporaneo (per l'ascolto). `null` = ok.
 #[no_mangle]
 pub extern "system" fn Java_org_privatedialer_NativeCore_decryptToWav<'l>(
     mut env: JNIEnv<'l>,
@@ -163,7 +218,7 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_decryptToWav<'l>(
         let key = key_bytes(&mut env, &key);
         let inp = File::open(&input).map_err(|e| e.to_string())?;
         let out = File::create(&output).map_err(|e| e.to_string())?;
-        decrypt_to_wav(std::io::BufReader::new(inp), BufWriter::new(out), &key, true)
+        decrypt_to_file(std::io::BufReader::new(inp), BufWriter::new(out), &key, true)
             .map(|_| ())
             .map_err(|e| e.to_string())
     });
@@ -221,4 +276,46 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_recordingFileName<'l>(
         phone::recording_file_name(&n, unix_ms, incoming == JNI_TRUE)
     });
     out_str(&mut env, &name)
+}
+
+/// Filtro spam: 0 consenti, 1 nascosto, 2 sconosciuto, 3 in lista, 4 estero.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "system" fn Java_org_privatedialer_NativeCore_spamVerdict<'l>(
+    mut env: JNIEnv<'l>,
+    _c: JClass<'l>,
+    number: JString<'l>,
+    in_contacts: jboolean,
+    hidden: jboolean,
+    block_hidden: jboolean,
+    block_unknown: jboolean,
+    block_foreign: jboolean,
+    home_cc: JString<'l>,
+    block_list: JString<'l>,
+    allow_list: JString<'l>,
+) -> jint {
+    let number = jstr(&mut env, &number);
+    let rules = crate::spam::Rules {
+        block_hidden: block_hidden == JNI_TRUE,
+        block_unknown: block_unknown == JNI_TRUE,
+        block_foreign: block_foreign == JNI_TRUE,
+        home_cc: jstr(&mut env, &home_cc),
+        block_list: crate::spam::Rules::parse_list(&jstr(&mut env, &block_list)),
+        allow_list: crate::spam::Rules::parse_list(&jstr(&mut env, &allow_list)),
+    };
+    guard(0, || {
+        crate::spam::verdict(&number, in_contacts == JNI_TRUE, hidden == JNI_TRUE, &rules) as jint
+    })
+}
+
+/// Valida uno schema di blocco (per l'editor delle regole).
+#[no_mangle]
+pub extern "system" fn Java_org_privatedialer_NativeCore_matchesPattern<'l>(
+    mut env: JNIEnv<'l>,
+    _c: JClass<'l>,
+    pattern: JString<'l>,
+    number: JString<'l>,
+) -> jboolean {
+    let (p, n) = (jstr(&mut env, &pattern), jstr(&mut env, &number));
+    if guard(false, || crate::spam::matches(&p, &n)) { JNI_TRUE } else { JNI_FALSE }
 }

@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! header (32 byte, usato come AAD di ogni blocco)
-//!   "RDLR" | versione u8 | sample_rate u32 LE | canali u8 | bit u8 | nonce_prefix [19]
+//!   "RDLR" | versione u8 | sample_rate u32 LE | canali u8 | bit u8 | codec u8 | 0 | nonce_prefix [19]
 //! blocchi
 //!   len u32 LE | ciphertext(len)       nonce = prefix | contatore u32 BE | ultimo u8
 //! ```
@@ -39,6 +39,8 @@ pub enum CryptoError {
 pub struct AudioFormat {
     pub sample_rate: u32,
     pub channels: u8,
+    /// [`crate::codec::Codec`] dei dati cifrati (0 = PCM grezzo, avvolto in WAV alla decifratura)
+    pub codec: u8,
 }
 
 fn header_bytes(fmt: AudioFormat, prefix: &[u8; PREFIX_LEN]) -> [u8; HEADER_LEN] {
@@ -48,7 +50,8 @@ fn header_bytes(fmt: AudioFormat, prefix: &[u8; PREFIX_LEN]) -> [u8; HEADER_LEN]
     h[5..9].copy_from_slice(&fmt.sample_rate.to_le_bytes());
     h[9] = fmt.channels;
     h[10] = 16;
-    h[11..13].copy_from_slice(&[0, 0]);
+    h[11] = fmt.codec;
+    h[12] = 0;
     h[13..32].copy_from_slice(prefix);
     h
 }
@@ -89,8 +92,17 @@ impl<W: Write> EncryptedWriter<W> {
     }
 
     pub fn write_pcm(&mut self, samples: &[i16]) -> Result<(), CryptoError> {
-        for s in samples {
-            self.buf.extend_from_slice(&s.to_le_bytes());
+        let bytes: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
+        self.write_bytes(&bytes)
+    }
+
+    /// Dati già codificati (MP3, AAC, …) o PCM in byte.
+    pub fn write_bytes(&mut self, mut data: &[u8]) -> Result<(), CryptoError> {
+        while !data.is_empty() {
+            let room = CHUNK_PLAIN - self.buf.len();
+            let n = room.min(data.len());
+            self.buf.extend_from_slice(&data[..n]);
+            data = &data[n..];
             if self.buf.len() >= CHUNK_PLAIN {
                 self.flush_chunk(false)?;
             }
@@ -119,25 +131,48 @@ impl<W: Write> EncryptedWriter<W> {
     }
 }
 
-/// Decifra un file `.rdrec` e scrive un WAV standard.
-/// Con `allow_truncated` recupera anche le registrazioni interrotte.
-/// Restituisce il numero di campioni scritti e se il file era completo.
+/// Legge solo l'intestazione: formato e codec, senza decifrare.
+pub fn read_format<R: Read>(mut input: R) -> Result<AudioFormat, CryptoError> {
+    let mut header = [0u8; HEADER_LEN];
+    input.read_exact(&mut header).map_err(|_| CryptoError::BadHeader)?;
+    parse_header(&header)
+}
+
+fn parse_header(header: &[u8; HEADER_LEN]) -> Result<AudioFormat, CryptoError> {
+    if &header[0..4] != MAGIC || header[4] != VERSION || header[10] != 16 {
+        return Err(CryptoError::BadHeader);
+    }
+    Ok(AudioFormat {
+        sample_rate: u32::from_le_bytes(header[5..9].try_into().unwrap()),
+        channels: header[9],
+        codec: header[11],
+    })
+}
+
+/// Compatibilità: decifra e restituisce (byte o campioni scritti, completo).
 pub fn decrypt_to_wav<R: Read, W: Write>(
+    input: R,
+    out: W,
+    key: &[u8],
+    allow_truncated: bool,
+) -> Result<(u64, bool), CryptoError> {
+    decrypt_to_file(input, out, key, allow_truncated).map(|(n, c, _)| (n, c))
+}
+
+/// Decifra un file `.rdrec` e scrive un file audio riproducibile:
+/// WAV per il PCM, altrimenti il flusso già incapsulato (MP3, ADTS, Ogg, AMR).
+/// Con `allow_truncated` recupera anche le registrazioni interrotte.
+/// Restituisce (campioni PCM oppure byte scritti, file completo, formato).
+pub fn decrypt_to_file<R: Read, W: Write>(
     mut input: R,
     mut out: W,
     key: &[u8],
     allow_truncated: bool,
-) -> Result<(u64, bool), CryptoError> {
+) -> Result<(u64, bool, AudioFormat), CryptoError> {
     let cipher = cipher(key)?;
     let mut header = [0u8; HEADER_LEN];
     input.read_exact(&mut header).map_err(|_| CryptoError::BadHeader)?;
-    if &header[0..4] != MAGIC || header[4] != VERSION || header[10] != 16 {
-        return Err(CryptoError::BadHeader);
-    }
-    let fmt = AudioFormat {
-        sample_rate: u32::from_le_bytes(header[5..9].try_into().unwrap()),
-        channels: header[9],
-    };
+    let fmt = parse_header(&header)?;
     let prefix: [u8; PREFIX_LEN] = header[13..32].try_into().unwrap();
 
     let mut pcm = Zeroizing::new(Vec::new());
@@ -175,25 +210,37 @@ pub fn decrypt_to_wav<R: Read, W: Write>(
     if !complete && !allow_truncated {
         return Err(CryptoError::Truncated);
     }
-    write_wav(&mut out, fmt, &pcm)?;
-    Ok(((pcm.len() / 2) as u64, complete))
+    if fmt.codec == 0 {
+        write_wav(&mut out, fmt, &pcm)?;
+        Ok(((pcm.len() / 2) as u64, complete, fmt))
+    } else {
+        out.write_all(&pcm)?;
+        out.flush()?;
+        Ok((pcm.len() as u64, complete, fmt))
+    }
+}
+
+/// Intestazione WAV PCM 16 bit (44 byte).
+pub fn wav_header(fmt: AudioFormat, data_len: u32) -> [u8; 44] {
+    let block_align = fmt.channels as u16 * 2;
+    let mut h = Vec::with_capacity(44);
+    h.extend_from_slice(b"RIFF");
+    h.extend_from_slice(&(36u32.saturating_add(data_len)).to_le_bytes());
+    h.extend_from_slice(b"WAVEfmt ");
+    h.extend_from_slice(&16u32.to_le_bytes());
+    h.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    h.extend_from_slice(&(fmt.channels as u16).to_le_bytes());
+    h.extend_from_slice(&fmt.sample_rate.to_le_bytes());
+    h.extend_from_slice(&(fmt.sample_rate * block_align as u32).to_le_bytes());
+    h.extend_from_slice(&block_align.to_le_bytes());
+    h.extend_from_slice(&16u16.to_le_bytes());
+    h.extend_from_slice(b"data");
+    h.extend_from_slice(&data_len.to_le_bytes());
+    h.try_into().unwrap()
 }
 
 pub fn write_wav<W: Write>(out: &mut W, fmt: AudioFormat, pcm: &[u8]) -> io::Result<()> {
-    let data_len = pcm.len() as u32;
-    let block_align = fmt.channels as u16 * 2;
-    out.write_all(b"RIFF")?;
-    out.write_all(&(36 + data_len).to_le_bytes())?;
-    out.write_all(b"WAVEfmt ")?;
-    out.write_all(&16u32.to_le_bytes())?;
-    out.write_all(&1u16.to_le_bytes())?; // PCM
-    out.write_all(&(fmt.channels as u16).to_le_bytes())?;
-    out.write_all(&fmt.sample_rate.to_le_bytes())?;
-    out.write_all(&(fmt.sample_rate * block_align as u32).to_le_bytes())?;
-    out.write_all(&block_align.to_le_bytes())?;
-    out.write_all(&16u16.to_le_bytes())?;
-    out.write_all(b"data")?;
-    out.write_all(&data_len.to_le_bytes())?;
+    out.write_all(&wav_header(fmt, pcm.len() as u32))?;
     out.write_all(pcm)?;
     out.flush()
 }
@@ -203,7 +250,7 @@ mod tests {
     use super::*;
 
     const KEY: [u8; 32] = [7u8; 32];
-    const FMT: AudioFormat = AudioFormat { sample_rate: 16000, channels: 1 };
+    const FMT: AudioFormat = AudioFormat { sample_rate: 16000, channels: 1, codec: 0 };
 
     fn sample_pcm(n: usize) -> Vec<i16> {
         (0..n).map(|i| (i as i16).wrapping_mul(31)).collect()
@@ -257,5 +304,23 @@ mod tests {
         let (n, complete) = decrypt_to_wav(&partial[..], Vec::new(), &KEY, true).unwrap();
         assert!(!complete);
         assert_eq!(n as usize, 3 * CHUNK_PLAIN / 2);
+    }
+
+    #[test]
+    fn dati_codificati_passano_intatti() {
+        let fmt = AudioFormat { sample_rate: 16000, channels: 1, codec: 1 };
+        let data: Vec<u8> = (0..200_000u32).map(|i| (i % 251) as u8).collect();
+        let mut w = EncryptedWriter::new(Vec::new(), &KEY, fmt).unwrap();
+        for c in data.chunks(1000) {
+            w.write_bytes(c).unwrap();
+        }
+        let file = w.finish().unwrap();
+        assert_eq!(read_format(&file[..]).unwrap(), fmt);
+        let mut out = Vec::new();
+        let (n, complete, f) = decrypt_to_file(&file[..], &mut out, &KEY, false).unwrap();
+        assert!(complete);
+        assert_eq!(f.codec, 1);
+        assert_eq!(n as usize, data.len());
+        assert_eq!(out, data);
     }
 }

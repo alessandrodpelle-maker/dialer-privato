@@ -1,26 +1,39 @@
 //! Sessione di registrazione: i campioni PCM arrivano in un ring buffer
 //! lock-free (dal callback AAudio in modalità "stock", oppure da Kotlin via
-//! JNI in modalità "root") e un thread separato li cifra su disco.
+//! JNI in modalità "root"); un thread separato li codifica (WAV, MP3, AAC,
+//! Opus, AMR) e li scrive su disco, cifrati o in chiaro.
 //! Nessun suono viene mai riprodotto: si cattura soltanto.
 
-use crate::crypto::{AudioFormat, CryptoError, EncryptedWriter};
+use crate::codec::{self, Codec, EncoderConfig};
+use crate::crypto::{wav_header, AudioFormat, CryptoError, EncryptedWriter};
 use rtrb::{Consumer, Producer, RingBuffer};
 use std::fs::{File, OpenOptions};
-use std::io::BufWriter;
+use std::io::{BufWriter, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{mpsc, Arc};
 use std::thread::JoinHandle;
 use std::time::Duration;
+use zeroize::Zeroizing;
 
-/// 4 secondi di margine a 48 kHz.
-const RING_CAPACITY: usize = 48_000 * 4;
+/// 4 secondi di margine a 48 kHz stereo.
+const RING_CAPACITY: usize = 48_000 * 2 * 4;
+
+#[derive(Debug, thiserror::Error)]
+pub enum RecError {
+    #[error(transparent)]
+    Crypto(#[from] CryptoError),
+    #[error("I/O: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("codifica: {0}")]
+    Codec(String),
+}
 
 pub struct Session {
     producer: Option<Producer<i16>>,
     stop: Arc<AtomicBool>,
     dropped: Arc<AtomicU64>,
-    writer: Option<JoinHandle<Result<u64, CryptoError>>>,
+    writer: Option<JoinHandle<Result<u64, RecError>>>,
     #[cfg(target_os = "android")]
     stream: Option<SendStream>,
 }
@@ -37,20 +50,83 @@ pub struct Stats {
     pub dropped: u64,
 }
 
+enum Sink {
+    Encrypted(EncryptedWriter<BufWriter<File>>),
+    Plain { out: BufWriter<File>, wav: Option<AudioFormat>, written: u64 },
+}
+
+impl Sink {
+    fn write(&mut self, data: &[u8]) -> Result<(), RecError> {
+        if data.is_empty() {
+            return Ok(());
+        }
+        match self {
+            Sink::Encrypted(w) => w.write_bytes(data)?,
+            Sink::Plain { out, written, .. } => {
+                out.write_all(data)?;
+                *written += data.len() as u64;
+            }
+        }
+        Ok(())
+    }
+
+    fn finish(self) -> Result<(), RecError> {
+        let mut out = match self {
+            Sink::Encrypted(w) => w.finish()?,
+            Sink::Plain { mut out, wav, written } => {
+                if let Some(fmt) = wav {
+                    out.seek(SeekFrom::Start(0))?;
+                    out.write_all(&wav_header(fmt, written.min(u32::MAX as u64) as u32))?;
+                }
+                out
+            }
+        };
+        out.flush()?;
+        out.get_ref().sync_all()?;
+        Ok(())
+    }
+}
+
 impl Session {
-    /// Crea il file cifrato e avvia il thread di scrittura.
-    /// I campioni vanno poi forniti con [`Session::push`] o da AAudio.
-    pub fn start(path: &Path, key: &[u8], fmt: AudioFormat) -> Result<Self, CryptoError> {
+    /// Crea il file e avvia il thread di codifica/scrittura.
+    /// `key = None` → file in chiaro, riproducibile direttamente.
+    pub fn start(path: &Path, key: Option<&[u8]>, cfg: EncoderConfig) -> Result<Self, RecError> {
         let file = OpenOptions::new().write(true).create_new(true).open(path)?;
-        let writer = EncryptedWriter::new(BufWriter::new(file), key, fmt)?;
+        let fmt = AudioFormat { sample_rate: cfg.sample_rate, channels: cfg.channels, codec: cfg.codec as u8 };
+        let mut out = BufWriter::new(file);
+        let sink = match key {
+            Some(k) => Sink::Encrypted(EncryptedWriter::new(out, k, fmt)?),
+            None => {
+                let wav = (cfg.codec == Codec::Pcm).then_some(fmt);
+                if let Some(f) = wav {
+                    out.write_all(&wav_header(f, 0))?;
+                }
+                Sink::Plain { out, wav, written: 0 }
+            }
+        };
         let (producer, consumer) = RingBuffer::<i16>::new(RING_CAPACITY);
         let stop = Arc::new(AtomicBool::new(false));
+        let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
         let handle = {
             let stop = stop.clone();
             std::thread::Builder::new()
                 .name("rec-writer".into())
-                .spawn(move || writer_loop(writer, consumer, stop))?
+                .spawn(move || writer_loop(cfg, sink, consumer, stop, ready_tx))?
         };
+        // L'encoder (es. MediaCodec) nasce nel thread che lo usa: attendiamo l'esito.
+        match ready_rx.recv_timeout(Duration::from_secs(5)) {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => {
+                let _ = handle.join();
+                let _ = std::fs::remove_file(path);
+                return Err(RecError::Codec(e));
+            }
+            Err(_) => {
+                stop.store(true, Ordering::Release);
+                let _ = std::fs::remove_file(path);
+                return Err(RecError::Codec("encoder non risponde".into()));
+            }
+        }
         Ok(Self {
             producer: Some(producer),
             stop,
@@ -70,11 +146,11 @@ impl Session {
 
     /// Modalità stock: cattura il microfono direttamente da Rust con AAudio.
     #[cfg(target_os = "android")]
-    pub fn attach_aaudio(&mut self, fmt: AudioFormat, preset: i32) -> Result<(), String> {
+    pub fn attach_aaudio(&mut self, sample_rate: u32, channels: u8, preset: i32) -> Result<(), String> {
         use ndk::audio::*;
         let mut producer = self.producer.take().ok_or("sessione già collegata")?;
         let dropped = self.dropped.clone();
-        let channels = fmt.channels as usize;
+        let ch = channels as usize;
         let preset = match preset {
             1 => AudioInputPreset::VoiceCommunication,
             2 => AudioInputPreset::Unprocessed,
@@ -85,12 +161,12 @@ impl Session {
             .map_err(|e| e.to_string())?
             .direction(AudioDirection::Input)
             .sharing_mode(AudioSharingMode::Shared)
-            .sample_rate(fmt.sample_rate as i32)
-            .channel_count(fmt.channels as i32)
+            .sample_rate(sample_rate as i32)
+            .channel_count(channels as i32)
             .format(AudioFormat::PCM_I16)
             .input_preset(preset)
             .data_callback(Box::new(move |_s, data, frames| {
-                let n = frames.max(0) as usize * channels;
+                let n = frames.max(0) as usize * ch;
                 // SAFETY: AAudio garantisce `frames * canali` campioni i16 validi in `data`.
                 let samples = unsafe { std::slice::from_raw_parts(data as *const i16, n) };
                 push_into(&mut producer, samples, &dropped);
@@ -104,7 +180,7 @@ impl Session {
     }
 
     /// Ferma la cattura, svuota il buffer e chiude il file.
-    pub fn stop(mut self) -> Result<Stats, CryptoError> {
+    pub fn stop(mut self) -> Result<Stats, RecError> {
         #[cfg(target_os = "android")]
         if let Some(s) = self.stream.take() {
             let _ = s.0.request_stop();
@@ -113,7 +189,7 @@ impl Session {
         self.producer = None;
         self.stop.store(true, Ordering::Release);
         let samples = match self.writer.take() {
-            Some(h) => h.join().map_err(|_| CryptoError::Truncated)??,
+            Some(h) => h.join().map_err(|_| RecError::Codec("thread di scrittura terminato".into()))??,
             None => 0,
         };
         Ok(Stats { samples, dropped: self.dropped.load(Ordering::Relaxed) })
@@ -140,10 +216,30 @@ fn push_into(p: &mut Producer<i16>, samples: &[i16], dropped: &AtomicU64) {
 }
 
 fn writer_loop(
-    mut writer: EncryptedWriter<BufWriter<File>>,
+    cfg: EncoderConfig,
+    mut sink: Sink,
     mut consumer: Consumer<i16>,
     stop: Arc<AtomicBool>,
-) -> Result<u64, CryptoError> {
+    ready: mpsc::Sender<Result<(), String>>,
+) -> Result<u64, RecError> {
+    let mut encoded = Zeroizing::new(Vec::<u8>::with_capacity(64 * 1024));
+    let mut encoder = match codec::create(&cfg) {
+        Ok(mut e) => {
+            if let Err(err) = e.header(&mut encoded) {
+                let _ = ready.send(Err(err.0));
+                return Ok(0);
+            }
+            let _ = ready.send(Ok(()));
+            e
+        }
+        Err(err) => {
+            let _ = ready.send(Err(err.0));
+            return Ok(0);
+        }
+    };
+    sink.write(&encoded)?;
+    encoded.clear();
+
     let mut total = 0u64;
     let mut scratch: Vec<i16> = Vec::with_capacity(8192);
     loop {
@@ -156,7 +252,9 @@ fn writer_loop(
                 scratch.extend_from_slice(a);
                 scratch.extend_from_slice(b);
                 chunk.commit_all();
-                writer.write_pcm(&scratch)?;
+                encoder.encode(&scratch, &mut encoded).map_err(|e| RecError::Codec(e.0))?;
+                sink.write(&encoded)?;
+                encoded.clear();
                 total += scratch.len() as u64;
                 continue;
             }
@@ -166,37 +264,81 @@ fn writer_loop(
         }
         std::thread::sleep(Duration::from_millis(20));
     }
-    let mut file = writer.finish()?;
-    use std::io::Write;
-    file.flush()?;
-    file.get_ref().sync_all()?;
+    encoder.finish(&mut encoded).map_err(|e| RecError::Codec(e.0))?;
+    sink.write(&encoded)?;
+    sink.finish()?;
     Ok(total)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::crypto::decrypt_to_wav;
+    use crate::crypto::decrypt_to_file;
 
-    #[test]
-    fn sessione_push_e_decifra() {
+    fn tmp(name: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!("rd-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("a.rdrec");
-        let _ = std::fs::remove_file(&path);
-        let key = [9u8; 32];
-        let fmt = AudioFormat { sample_rate: 16000, channels: 1 };
-        let mut s = Session::start(&path, &key, fmt).unwrap();
-        let pcm: Vec<i16> = (0..50_000).map(|i| i as i16).collect();
+        let p = dir.join(name);
+        let _ = std::fs::remove_file(&p);
+        p
+    }
+
+    fn cfg(codec: Codec) -> EncoderConfig {
+        EncoderConfig { codec, sample_rate: 16000, channels: 1, bitrate: 64000, quality: 5 }
+    }
+
+    fn feed(s: &mut Session, n: usize) {
+        let pcm: Vec<i16> = (0..n).map(|i| ((i as f32 * 0.03).sin() * 6000.0) as i16).collect();
         for c in pcm.chunks(160) {
             s.push(c);
         }
-        let stats = s.stop().unwrap();
-        assert_eq!(stats.samples, 50_000);
-        let (n, complete) =
-            decrypt_to_wav(File::open(&path).unwrap(), Vec::new(), &key, false).unwrap();
+    }
+
+    #[test]
+    fn pcm_cifrato() {
+        let path = tmp("a.rdrec");
+        let key = [9u8; 32];
+        let mut s = Session::start(&path, Some(&key), cfg(Codec::Pcm)).unwrap();
+        feed(&mut s, 50_000);
+        assert_eq!(s.stop().unwrap().samples, 50_000);
+        let mut out = Vec::new();
+        let (n, complete, fmt) = decrypt_to_file(File::open(&path).unwrap(), &mut out, &key, false).unwrap();
         assert!(complete);
         assert_eq!(n, 50_000);
-        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(fmt.codec, 0);
+        assert_eq!(&out[..4], b"RIFF");
+    }
+
+    #[test]
+    fn wav_in_chiaro_ha_dimensioni_giuste() {
+        let path = tmp("b.wav");
+        let mut s = Session::start(&path, None, cfg(Codec::Pcm)).unwrap();
+        feed(&mut s, 16_000);
+        s.stop().unwrap();
+        let data = std::fs::read(&path).unwrap();
+        assert_eq!(data.len(), 44 + 32_000);
+        assert_eq!(u32::from_le_bytes(data[40..44].try_into().unwrap()), 32_000);
+    }
+
+    #[test]
+    fn mp3_cifrato() {
+        let path = tmp("c.rdrec");
+        let key = [3u8; 32];
+        let mut s = Session::start(&path, Some(&key), cfg(Codec::Mp3)).unwrap();
+        feed(&mut s, 48_000);
+        s.stop().unwrap();
+        let mut out = Vec::new();
+        let (_, complete, fmt) = decrypt_to_file(File::open(&path).unwrap(), &mut out, &key, false).unwrap();
+        assert!(complete);
+        assert_eq!(fmt.codec, Codec::Mp3 as u8);
+        assert!(out.windows(2).any(|w| w[0] == 0xFF && w[1] & 0xE0 == 0xE0));
+    }
+
+    #[test]
+    fn codec_non_disponibile_segnala_errore() {
+        let path = tmp("d.rdrec");
+        let r = Session::start(&path, None, cfg(Codec::Aac));
+        assert!(r.is_err());
+        assert!(!path.exists());
     }
 }
