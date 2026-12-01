@@ -7,6 +7,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -61,6 +63,23 @@ jobs:
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             dist/PrivateDialer-magisk.zip
+
+      - name: Pubblica nella pagina Releases
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -m1 versionName android/app/build.gradle.kts | cut -d'"' -f2)
+          TAG="v${VERSION}-build${GITHUB_RUN_NUMBER}"
+          mkdir -p release
+          cp android/app/build/outputs/apk/release/app-release.apk "release/PrivateDialer-${VERSION}.apk"
+          cp dist/PrivateDialer-magisk.zip "release/PrivateDialer-${VERSION}-magisk.zip"
+          (cd release && sha256sum * > SHA256SUMS.txt)
+          gh release create "$TAG" release/* \
+            --target "$GITHUB_SHA" \
+            --title "Dialer Privato ${VERSION} (build ${GITHUB_RUN_NUMBER})" \
+            --notes "APK per telefoni stock e modulo Magisk per la modalità root. Firmato con la chiave del progetto." \
+            --latest
 
       - name: Rimuovi i file di firma
         if: always()
