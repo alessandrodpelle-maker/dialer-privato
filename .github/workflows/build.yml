@@ -28,6 +28,20 @@ jobs:
         with:
           gradle-version: "8.14.3"
 
+      - name: Configura la firma
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/release.p12
+            printf 'storeFile=release.p12\nstorePassword=%s\nkeyAlias=dialer\nkeyPassword=%s\n' \
+              "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/keystore.properties
+            echo "APK firmato con la chiave fissa del progetto"
+          else
+            echo "::warning::Segreti KEYSTORE_B64/KEYSTORE_PASSWORD assenti: firma con chiave di debug temporanea"
+          fi
+
       - name: Compila APK e modulo Magisk
         run: |
           export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
@@ -41,3 +55,7 @@ jobs:
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             dist/PrivateDialer-magisk.zip
+
+      - name: Rimuovi i file di firma
+        if: always()
+        run: rm -f android/keystore.properties android/release.p12

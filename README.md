@@ -89,6 +89,11 @@ keyPassword=...
 EOT
 ```
 
+Su GitHub la firma fissa si attiva con due segreti (Settings → Secrets and
+variables → Actions): `KEYSTORE_B64` (il keystore PKCS12 in base64, alias
+`dialer`) e `KEYSTORE_PASSWORD`. Senza, l'APK usa una chiave di debug
+temporanea e gli aggiornamenti non si installano sopra la versione precedente.
+
 In alternativa, caricando il progetto su GitHub il workflow
 `.github/workflows/build.yml` compila APK e modulo Magisk a ogni push.
 
