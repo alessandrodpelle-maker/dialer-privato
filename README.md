@@ -117,6 +117,17 @@ magisk/     modello del modulo Magisk per la modalità root
 scripts/    build-magisk.sh
 ```
 
+## Licenza
+
+Copyright (C) 2026 gli autori di Dialer Privato.
+
+Questo programma è software libero: puoi ridistribuirlo e/o modificarlo nei
+termini della GNU General Public License pubblicata dalla Free Software
+Foundation, versione 3 o (a tua scelta) qualsiasi versione successiva.
+È distribuito senza alcuna garanzia. Il testo completo è nel file
+[LICENSE](LICENSE). L'architettura si ispira al dialer AOSP (Apache-2.0,
+compatibile con la GPLv3), ma non ne copia il codice.
+
 ## Prossimi passi possibili
 
 - Compressione Opus (oggi PCM 16 kHz mono, circa 115 MB/ora).
