@@ -1,0 +1,6 @@
+id=privatedialer
+name=Dialer Privato (modalità root)
+version=0.1.0
+versionCode=1
+author=privatedialer
+description=Installa Dialer Privato come app di sistema privilegiata con CAPTURE_AUDIO_OUTPUT, per registrare entrambe le voci della chiamata.

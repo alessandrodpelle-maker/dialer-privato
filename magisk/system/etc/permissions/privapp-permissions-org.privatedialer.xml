@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Permessi privilegiati concessi a Dialer Privato quando sta in /system/priv-app -->
+<permissions>
+    <privapp-permissions package="org.privatedialer">
+        <permission name="android.permission.CAPTURE_AUDIO_OUTPUT" />
+    </privapp-permissions>
+</permissions>
