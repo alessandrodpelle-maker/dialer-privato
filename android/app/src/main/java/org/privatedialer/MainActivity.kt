@@ -202,6 +202,18 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    /** In background: si svuotano elenchi e rubrica in memoria (si ricaricano al ritorno). */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            all = emptyList()
+            contactsAdapter.update(emptyList())
+            resultsAdapter.update(emptyList())
+            recentsAdapter.update(emptyList())
+            favAdapter.items = emptyList(); favAdapter.notifyDataSetChanged()
+        }
+    }
+
     override fun onDestroy() {
         loader.shutdown()
         super.onDestroy()
@@ -542,7 +554,30 @@ class MainActivity : BaseActivity() {
             permsAsked = true
             requestPermissions(missing.toTypedArray(), REQ_PERMS)
         }
-        if (missing.isEmpty()) maybeConnectorHint()
+        if (missing.isEmpty()) {
+            if (!maybeBatteryHint()) maybeConnectorHint()
+        }
+    }
+
+    /** Una volta sola: batteria "senza limitazioni", con spiegazione prima della finestra di sistema. */
+    private fun maybeBatteryHint(): Boolean {
+        val prefs = Prefs(this)
+        if (prefs.batteryAsked || App.batteryUnrestricted(this)) return false
+        prefs.batteryAsked = true
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Batteria senza limitazioni")
+            .setMessage(
+                "Alcuni telefoni (Samsung, Motorola, Xiaomi…) fermano le app in background per risparmiare batteria, " +
+                    "e questo può interrompere registrazioni e filtro spam.\n\n" +
+                    "Nella prossima finestra scegli \"Consenti\": il dialer non consuma di più, " +
+                    "lavora solo durante le chiamate.\n\n" +
+                    "Su Samsung controlla anche che l'app non sia tra le \"App in sospensione\" " +
+                    "(Impostazioni > Batteria > Limiti utilizzo in background)."
+            )
+            .setPositiveButton("Continua") { _, _ -> App.requestBatteryUnrestricted(this) }
+            .setNegativeButton("Più tardi", null)
+            .show()
+        return true
     }
 
     /** Una volta sola: in modalità stock senza connettore le registrazioni sarebbero mute. */

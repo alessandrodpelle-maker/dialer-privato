@@ -275,6 +275,11 @@ class SettingsActivity : BaseActivity() {
         switchRow("Blocca numeri nascosti", "Chiamate con ID chiamante privato", { prefs.blockHidden }, on) { prefs.blockHidden = it }
         switchRow("Blocca numeri non in rubrica", "Passano solo i tuoi contatti", { prefs.blockUnknown }, on) { prefs.blockUnknown = it }
         switchRow("Blocca numeri esteri", "Numeri con prefisso diverso da +${prefs.countryCode}", { prefs.blockForeign }, on) { prefs.blockForeign = it }
+        switchRow("Numeri falsificati", "Quando la verifica dell'operatore (STIR/SHAKEN) fallisce. Nessun dato esce dal telefono", { prefs.flagSpoofed }, on) { prefs.flagSpoofed = it }
+        switchRow("Prefissi esteri a rischio", "Chiamate \"squillo e riattacca\" da paesi spesso usati per truffe", { prefs.flagRiskyPrefixes }, on) { prefs.flagRiskyPrefixes = it }
+        if (prefs.flagRiskyPrefixes) row("Modifica prefissi a rischio", null) {
+            editText("Prefissi a rischio (uno per riga)", prefs.riskyPrefixes, true) { prefs.riskyPrefixes = it }
+        }
         row("Prefisso di casa", "+${prefs.countryCode}") {
             editText("Prefisso internazionale", prefs.countryCode, false, "39") { prefs.countryCode = it.trim().trimStart('+').ifEmpty { "39" } }
         }
@@ -314,9 +319,9 @@ class SettingsActivity : BaseActivity() {
             editText("Sempre consentiti (uno per riga)", prefs.spamAllow, true) { prefs.spamAllow = it }
         }
         header("Azione")
-        choice("Cosa fare con lo spam", listOf(0 to "Rifiuta la chiamata", 1 to "Lascia squillare in silenzio"), prefs.spamAction) { prefs.spamAction = it }
+        choice("Cosa fare con lo spam", listOf(0 to "Rifiuta la chiamata", 1 to "Lascia squillare in silenzio, con \"Sospetto spam\"", 2 to "Fai squillare, mostrando \"Sospetto spam\""), prefs.spamAction) { prefs.spamAction = it }
         switchRow("Non registrare nella cronologia", "Le chiamate rifiutate non compaiono nei Recenti", { prefs.spamSkipLog }, on && prefs.spamAction == 0) { prefs.spamSkipLog = it }
-        switchRow("Avvisa delle chiamate bloccate", "Notifica silenziosa", { prefs.spamNotify }, on) { prefs.spamNotify = it }
+        switchRow("Avvisa delle chiamate bloccate", "Notifica silenziosa", { prefs.spamNotify }, on && prefs.spamAction == 0) { prefs.spamNotify = it }
     }
 
     private fun recording() {
@@ -536,7 +541,9 @@ class SettingsActivity : BaseActivity() {
                         "Su Samsung controlla anche Impostazioni > Assistenza dispositivo > Batteria > Limiti utilizzo in background: " +
                         "l'app non deve essere tra le \"App in sospensione\"."
                 )
-                .setPositiveButton("Info app") { _, _ -> RecorderConnector.openAppInfo(this) }
+                .setPositiveButton(if (free) "Info app" else "Senza limitazioni") { _, _ ->
+                    if (free) RecorderConnector.openAppInfo(this) else App.requestBatteryUnrestricted(this)
+                }
                 .setNegativeButton("Chiudi", null)
                 .show()
         }
@@ -573,11 +580,28 @@ class SettingsActivity : BaseActivity() {
             }
         }
         if (prefs.lockMode == AppLock.PIN) row("Cambia PIN", null) { askNewPin { build() } }
-        choice(
-            "Blocca di nuovo dopo",
-            listOf(0 to "Subito", 30 to "30 secondi", 300 to "5 minuti", 1800 to "30 minuti"),
-            prefs.lockTimeoutSec,
-        ) { prefs.lockTimeoutSec = it }
+        val presets = listOf(0 to "Subito", 15 to "15 secondi", 30 to "30 secondi", 60 to "1 minuto", 300 to "5 minuti")
+        val cur = prefs.lockTimeoutSec
+        val custom = presets.none { it.first == cur }
+        val opts = presets + (-1 to (if (custom) "Personalizzato: ${cur / 60} min" else "Personalizzato…"))
+        choice("Blocca di nuovo dopo", opts, if (custom) -1 else cur) { v ->
+            if (v >= 0) prefs.lockTimeoutSec = v
+            else {
+                val input = EditText(this).apply {
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                    hint = "Minuti (1-1440)"
+                    if (custom) setText((cur / 60).toString())
+                }
+                AlertDialog.Builder(this).setTitle("Tempo personalizzato")
+                    .setView(vbox(input).apply { setPadding(dp(20), dp(8), dp(20), 0) })
+                    .setPositiveButton("Salva") { _, _ ->
+                        val m = input.text.toString().toIntOrNull()
+                        if (m == null || m !in 1..1440) Toast.makeText(this, "Inserisci un numero di minuti tra 1 e 1440", Toast.LENGTH_LONG).show()
+                        else { prefs.lockTimeoutSec = m * 60; build() }
+                    }
+                    .setNegativeButton("Annulla", null).show()
+            }
+        }
     }
 
     private fun askNewPin(onSet: () -> Unit) {

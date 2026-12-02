@@ -72,12 +72,15 @@ class Prefs(ctx: Context) {
     var blockHidden get() = bool("spam_hidden", false); set(v) = setBool("spam_hidden", v)
     var blockUnknown get() = bool("spam_unknown", false); set(v) = setBool("spam_unknown", v)
     var blockForeign get() = bool("spam_foreign", false); set(v) = setBool("spam_foreign", v)
-    /** 0 rifiuta, 1 silenzia */
+    /** 0 rifiuta, 1 silenzia, 2 solo segnala ("Sospetto spam") */
     var spamAction get() = int("spam_action", 0); set(v) = setInt("spam_action", v)
     var spamSkipLog get() = bool("spam_skip_log", false); set(v) = setBool("spam_skip_log", v)
     var spamNotify get() = bool("spam_notify", true); set(v) = setBool("spam_notify", v)
     var spamList get() = str("spam_list", DEFAULT_SPAM); set(v) = setStr("spam_list", v)
     var spamAllow get() = str("spam_allow", ""); set(v) = setStr("spam_allow", v)
+    var flagSpoofed get() = bool("spam_spoofed", true); set(v) = setBool("spam_spoofed", v)
+    var flagRiskyPrefixes get() = bool("spam_risky", false); set(v) = setBool("spam_risky", v)
+    var riskyPrefixes get() = str("spam_risky_list", DEFAULT_RISKY); set(v) = setStr("spam_risky_list", v)
     var countryCode get() = str("cc", "39"); set(v) = setStr("cc", v)
 
     // --- Registrazione ---
@@ -99,6 +102,7 @@ class Prefs(ctx: Context) {
     /** Passo della procedura guidata del connettore (0 prova, 1 sblocca, 2 attiva). */
     var connectorStep get() = int("connector_step", 0); set(v) = setInt("connector_step", v)
     var lastDiag get() = str("rec_diag", ""); set(v) = setStr("rec_diag", v)
+    var batteryAsked get() = bool("battery_asked", false); set(v) = setBool("battery_asked", v)
     var connectorHintShown get() = bool("connector_hint", false); set(v) = setBool("connector_hint", v)
     /** giorni dopo cui eliminare le registrazioni, 0 = mai */
     var retentionDays get() = int("rec_retention", 0); set(v) = setInt("rec_retention", v)
@@ -110,6 +114,10 @@ class Prefs(ctx: Context) {
             "Ti richiamo più tardi.",
             "Non posso parlare ora. Mi chiami più tardi?",
         )
+        /** Prefissi spesso usati per le chiamate "squillo e riattacca" (modificabile). */
+        const val DEFAULT_RISKY = "# Uno per riga, modificabile\n" +
+            "+216*   # Tunisia\n+225*   # Costa d'Avorio\n+233*   # Ghana\n+234*   # Nigeria\n" +
+            "+269*   # Comore\n+373*   # Moldavia\n+882*   # reti internazionali\n+883*   # reti internazionali\n"
         const val DEFAULT_SPAM = "# Uno schema per riga. * = qualsiasi seguito, ? = una cifra\n" +
             "+39899*   # numeri a sovrapprezzo\n+39895*\n+39892*\n+39893*\n+39894*\n"
 

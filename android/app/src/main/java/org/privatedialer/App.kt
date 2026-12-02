@@ -29,7 +29,31 @@ class App : Application() {
         )
     }
 
+    /** Android chiede memoria (o l'app è passata in background): liberiamo le cache. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            Avatars.clear()
+            SpamLists.dropCache()
+        }
+    }
+
     companion object {
+        /** true se Android non applica le ottimizzazioni della batteria all'app. */
+        fun batteryUnrestricted(ctx: android.content.Context) =
+            ctx.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) == true
+
+        /** Finestra di sistema "Consentire sempre in esecuzione in background?" (un tocco). */
+        @android.annotation.SuppressLint("BatteryLife")
+        fun requestBatteryUnrestricted(ctx: android.content.Context) {
+            runCatching {
+                ctx.startActivity(
+                    android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                        .setData(android.net.Uri.parse("package:" + ctx.packageName)),
+                )
+            }.onFailure { RecorderConnector.openAppInfo(ctx) }
+        }
+
         const val CH_REC_WARN = "rec_warn"
         const val CH_INCOMING = "incoming"
         const val CH_ONGOING = "ongoing"

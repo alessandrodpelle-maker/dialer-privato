@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Controlli di sicurezza sull'APK finale: la build fallisce se qualcosa cambia di nascosto.
+set -euo pipefail
+APK="$1"
+AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+perms=$("$AAPT2" dump permissions "$APK")
+echo "$perms"
+fail=0
+
+# 1. mai accesso alla rete
+for p in android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.ACCESS_WIFI_STATE; do
+  if grep -q "name='$p'" <<<"$perms"; then echo "::error::permesso vietato nell'APK: $p"; fail=1; fi
+done
+
+# 2. solo i permessi previsti (un permesso nuovo va approvato aggiungendolo qui)
+allowed="CALL_PHONE READ_PHONE_STATE READ_CONTACTS READ_CALL_LOG WRITE_CALL_LOG RECORD_AUDIO FOREGROUND_SERVICE
+FOREGROUND_SERVICE_MICROPHONE FOREGROUND_SERVICE_PHONE_CALL POST_NOTIFICATIONS USE_FULL_SCREEN_INTENT CAPTURE_AUDIO_OUTPUT
+READ_PRECISE_PHONE_STATE MODIFY_PHONE_STATE USE_BIOMETRIC REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+while read -r name; do
+  short=${name##*.}
+  if ! grep -qw "$short" <<<"$allowed"; then echo "::error::permesso non previsto: $name"; fail=1; fi
+done < <(grep -o "uses-permission: name='[^']*'" <<<"$perms" | cut -d"'" -f2)
+
+# 3. componenti esportati: solo quelli protetti da un permesso di sistema (più l'activity principale)
+tree=$("$AAPT2" dump xmltree --file AndroidManifest.xml "$APK")
+python3 - "$tree" <<'PY' || fail=1
+import re, sys
+tree = sys.argv[1]
+blocks = re.split(r"\n(?=\s*E: (?:activity|service|receiver|provider|activity-alias) )", tree)
+bad = []
+for b in blocks:
+    m = re.match(r"\s*E: (activity|service|receiver|provider|activity-alias) ", b)
+    if not m:
+        continue
+    name = re.search(r'android:name\([^)]*\)="([^"]+)"', b)
+    name = name.group(1) if name else "?"
+    exported = re.search(r'android:exported\([^)]*\)=(true|\(type 0x12\)0xffffffff)', b) is not None
+    perm = re.search(r'android:permission\([^)]*\)="android\.permission\.BIND_[A-Z_]+"', b) is not None
+    if exported and not perm and not name.endswith(".MainActivity"):
+        bad.append(f"{m.group(1)} {name}")
+for x in bad:
+    print(f"::error::componente esportato senza protezione: {x}")
+sys.exit(1 if bad else 0)
+PY
+
+# 4. niente backup dei dati e nessuna modalità di debug
+grep -Eq 'android:debuggable\(0x0101000f\)=(true|\(type 0x12\)0xffffffff)' <<<"$tree" && { echo "::error::APK debuggable"; fail=1; }
+grep -Eq 'android:allowBackup\(0x01010280\)=(true|\(type 0x12\)0xffffffff)' <<<"$tree" && { echo "::error::backup consentito"; fail=1; }
+
+[ $fail -eq 0 ] && echo "Controlli APK superati"
+exit $fail

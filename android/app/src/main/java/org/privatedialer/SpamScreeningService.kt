@@ -13,6 +13,21 @@ import android.telecom.TelecomManager
  */
 class SpamScreeningService : CallScreeningService() {
 
+    companion object {
+        const val V_SPOOFED = 10
+        const val V_RISKY = 11
+
+        fun reason(verdict: Int) = when (verdict) {
+            1 -> "numero nascosto"
+            2 -> "non in rubrica"
+            3 -> "in elenco spam"
+            4 -> "numero estero"
+            V_SPOOFED -> "numero falsificato (verifica dell'operatore fallita)"
+            V_RISKY -> "prefisso estero a rischio"
+            else -> "spam"
+        }
+    }
+
     override fun onScreenCall(details: Call.Details) {
         // qualunque errore: la chiamata passa (meglio uno spam in più che una chiamata persa)
         try {
@@ -35,38 +50,44 @@ class SpamScreeningService : CallScreeningService() {
         val number = details.handle?.schemeSpecificPart ?: ""
         val hidden = details.handlePresentation != TelecomManager.PRESENTATION_ALLOWED
         val inContacts = Contacts.nameFor(this, number) != null
-        val verdict = runCatching {
+        var verdict = runCatching {
             NativeCore.spamVerdict(
                 number, inContacts, hidden,
                 prefs.blockHidden, prefs.blockUnknown, prefs.blockForeign,
                 prefs.countryCode, prefs.spamList + "\n" + SpamLists.combined(this), prefs.spamAllow,
             )
         }.getOrDefault(0)
+        val allowed = number.isNotEmpty() && prefs.spamAllow.lineSequence().map { it.substringBefore('#').trim() }
+            .filter { it.isNotEmpty() }.any { runCatching { NativeCore.matchesPattern(it, number) }.getOrDefault(false) }
+        // verifica dell'operatore (STIR/SHAKEN): solo un esito "fallito" conta, "non verificato" è normale in Italia
+        if (verdict == 0 && !allowed && prefs.flagSpoofed && android.os.Build.VERSION.SDK_INT >= 30 &&
+            details.callerNumberVerificationStatus == android.telecom.Connection.VERIFICATION_STATUS_FAILED
+        ) verdict = V_SPOOFED
+        // prefissi esteri a rischio (chiamate "squillo e riattacca" verso numeri a pagamento)
+        if (verdict == 0 && !allowed && !inContacts && prefs.flagRiskyPrefixes && number.isNotEmpty() &&
+            prefs.riskyPrefixes.lineSequence().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
+                .any { runCatching { NativeCore.matchesPattern(it, number) }.getOrDefault(false) }
+        ) verdict = V_RISKY
         if (verdict == 0) {
             respondToCall(details, allow)
             runCatching { SpamLists.refreshDue(this) }
             return
         }
         val resp = CallResponse.Builder()
-        if (prefs.spamAction == 1) {
-            resp.setSilenceCall(true)
-        } else {
-            resp.setDisallowCall(true).setRejectCall(true).setSkipNotification(true)
+        when (prefs.spamAction) {
+            1 -> resp.setSilenceCall(true)
+            2 -> Unit // solo segnalazione: la chiamata squilla normalmente
+            else -> resp.setDisallowCall(true).setRejectCall(true).setSkipNotification(true)
                 .setSkipCallLog(prefs.spamSkipLog)
         }
+        if (prefs.spamAction != 0) SpamFlags.mark(number, reason(verdict))
         respondToCall(details, resp.build())
         runCatching { SpamLists.refreshDue(this) }
-        if (prefs.spamNotify) notifyBlocked(number.ifEmpty { "Numero privato" }, verdict, prefs.spamAction == 1)
+        if (prefs.spamNotify && prefs.spamAction == 0) notifyBlocked(number.ifEmpty { "Numero privato" }, verdict, false)
     }
 
     private fun notifyBlocked(who: String, verdict: Int, silenced: Boolean) {
-        val why = when (verdict) {
-            1 -> "numero nascosto"
-            2 -> "non in rubrica"
-            3 -> "in elenco spam"
-            4 -> "numero estero"
-            else -> "spam"
-        }
+        val why = reason(verdict)
         val n = Notification.Builder(this, App.CH_SPAM)
             .setSmallIcon(R.drawable.ic_block)
             .setContentTitle(if (silenced) "Chiamata silenziata" else "Chiamata bloccata")

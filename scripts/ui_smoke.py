@@ -106,6 +106,32 @@ def usage(label):
     USAGE.append(f"{label}: RAM {pss}, CPU {cpu}")
 
 
+def pss_kb():
+    mem = sh(f"dumpsys meminfo {PKG}")
+    m = re.search(r"TOTAL PSS:\s+(\d+)", mem) or re.search(r"TOTAL\s+(\d+)", mem)
+    return int(m.group(1)) if m else -1
+
+
+def endurance(rounds=20):
+    """Uso ripetuto: se la memoria continua a crescere c'è una perdita (memory leak)."""
+    samples = []
+    for i in range(rounds):
+        sh(f"am start -n {PKG}/.MainActivity")
+        time.sleep(1.5)
+        for t in ("Preferiti", "Contatti", "Recenti"):
+            tap(t, wait=0.5, required=False)
+        sh("input keyevent KEYCODE_HOME")
+        time.sleep(1)
+        if i in (4, rounds - 1):
+            sh(f"am send-trim-memory {PKG} RUNNING_MODERATE")
+            time.sleep(2)
+            samples.append(pss_kb())
+    grow = (samples[-1] - samples[0]) // 1024 if len(samples) == 2 and min(samples) > 0 else 0
+    USAGE.append(f"uso ripetuto ({rounds} giri): da {samples[0] // 1024} MB a {samples[-1] // 1024} MB")
+    if grow > 15:
+        failures.append(f"memoria in crescita di {grow} MB")
+
+
 def back(wait=1.0):
     sh("input keyevent KEYCODE_BACK")
     time.sleep(wait)
@@ -137,6 +163,8 @@ def main(apk):
     sh("settings put secure accessibility_enabled 1")
     adb("logcat", "-c")
     sh("dumpsys batterystats --reset")
+    # come sul telefono dopo il "Consenti": batteria senza limitazioni (niente finestra al primo avvio)
+    sh(f"dumpsys deviceidle whitelist +{PKG}")
 
     step("avvio", lambda: (sh(f"am start -W -n {PKG}/.MainActivity"), time.sleep(5)))
     shot("01-recenti")
@@ -221,6 +249,7 @@ def main(apk):
 
     step("riavvio", lambda: (sh(f"am force-stop {PKG}"), sh(f"am start -W -n {PKG}/.MainActivity"), time.sleep(4)))
     usage("schermata principale aperta")
+    step("uso ripetuto", endurance)
     sh("input keyevent KEYCODE_HOME")
     time.sleep(15)
     usage("in background dopo 15 s")

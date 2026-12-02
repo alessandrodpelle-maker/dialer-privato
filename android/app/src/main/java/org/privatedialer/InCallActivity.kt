@@ -36,6 +36,7 @@ class InCallActivity : BaseActivity() {
     private lateinit var avatar: ImageView
     private lateinit var recBadge: TextView
     private lateinit var quality: TextView
+    private lateinit var spamBadge: TextView
     private lateinit var secondaryBar: TextView
     private lateinit var controls: GridLayout
     private lateinit var dtmfPad: LinearLayout
@@ -85,6 +86,11 @@ class InCallActivity : BaseActivity() {
         number = text("", 16f, fg2, gravity = Gravity.CENTER)
         timer = text("", 16f, fg2, gravity = Gravity.CENTER)
         recBadge = text("", 13f, 0xFFF28B82.toInt(), medium = true, gravity = Gravity.CENTER)
+        spamBadge = text("", 14f, 0xFFFFFFFF.toInt(), medium = true, gravity = Gravity.CENTER).apply {
+            setPadding(dp(14), dp(6), dp(14), dp(6))
+            background = roundRect(0xFFD93025.toInt(), dpf(14f))
+            visibility = View.GONE
+        }
         quality = text("", 12f, fg, medium = true, gravity = Gravity.CENTER).apply {
             setPadding(dp(10), dp(3), dp(10), dp(3))
             background = roundRect(0xFF2C2C30.toInt(), dpf(10f))
@@ -98,7 +104,8 @@ class InCallActivity : BaseActivity() {
             visibility = View.GONE
         }
 
-        val top = vbox(status, name, number, timer, quality, recBadge).apply {
+        val top = vbox(spamBadge, status, name, number, timer, quality, recBadge).apply {
+            (spamBadge.layoutParams as LinearLayout.LayoutParams).apply { width = WRAP; gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(12) }
             (quality.layoutParams as LinearLayout.LayoutParams).apply { width = WRAP; gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6) }
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(24), dp(48), dp(24), dp(8))
@@ -349,6 +356,9 @@ class InCallActivity : BaseActivity() {
         if (st == Call.STATE_ACTIVE && activeSince == 0L) activeSince = SystemClock.elapsedRealtime()
         updateTimer()
 
+        val spam = if (st == Call.STATE_RINGING || st == Call.STATE_ACTIVE) SpamFlags.reasonFor(num) else null
+        spamBadge.text = spam?.let { "⚠ Sospetto spam · $it" } ?: ""
+        spamBadge.visibility = if (spam != null) View.VISIBLE else View.GONE
         quality.text = if (st == Call.STATE_ACTIVE || st == Call.STATE_HOLDING) qualityLabel(call) else ""
         quality.visibility = if (quality.text.isEmpty()) View.GONE else View.VISIBLE
 

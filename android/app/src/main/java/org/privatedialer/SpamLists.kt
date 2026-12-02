@@ -66,6 +66,8 @@ object SpamLists {
         save(ctx, all(ctx).mapNotNull { if (it.id == id) f(it) else it })
     }
 
+    fun dropCache() { cache = null }
+
     /** Tutte le voci delle liste attive, da passare al filtro in Rust. */
     fun combined(ctx: Context): String {
         cache?.let { return it }

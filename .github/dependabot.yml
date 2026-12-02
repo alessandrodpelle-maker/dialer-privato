@@ -1,0 +1,12 @@
+# Avvisi e aggiornamenti automatici quando una dipendenza ha una vulnerabilità nota.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /rust
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: { interval: weekly }

@@ -80,11 +80,42 @@ fun ImageView.setAvatar(name: String?, key: String, photo: String?) {
     clipCircle()
     scaleType = ImageView.ScaleType.CENTER_CROP
     imageTintList = null
-    if (photo != null) {
-        runCatching { setImageURI(Uri.parse(photo)) }.onFailure { setImageDrawable(LetterTile(name, key)) }
-        if (drawable == null) setImageDrawable(LetterTile(name, key))
-    } else {
-        setImageDrawable(LetterTile(name, key))
+    val bmp = photo?.let { Avatars.get(context, it) }
+    if (bmp != null) setImageBitmap(bmp) else setImageDrawable(LetterTile(name, key))
+}
+
+/**
+ * Foto dei contatti ridotte a 160 px e tenute in una piccola cache (max ~1,5 MB):
+ * alcuni telefoni salvano "miniature" grandi anche diversi megapixel.
+ */
+object Avatars {
+    private const val SIZE = 160
+    private val cache = object : android.util.LruCache<String, android.graphics.Bitmap>(1536 * 1024) {
+        override fun sizeOf(k: String, v: android.graphics.Bitmap) = v.allocationByteCount
+    }
+    /** Foto non leggibili: non si riprova a ogni scorrimento. */
+    private val missing = HashSet<String>()
+
+    fun get(ctx: Context, uri: String): android.graphics.Bitmap? {
+        cache.get(uri)?.let { return it }
+        if (uri in missing) return null
+        val bmp = runCatching {
+            val src = android.graphics.ImageDecoder.createSource(ctx.contentResolver, Uri.parse(uri))
+            android.graphics.ImageDecoder.decodeBitmap(src) { d, info, _ ->
+                val w = info.size.width; val h = info.size.height
+                val scale = minOf(1f, SIZE.toFloat() / maxOf(1, minOf(w, h)))
+                d.setTargetSize(maxOf(1, (w * scale).toInt()), maxOf(1, (h * scale).toInt()))
+                d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+                d.memorySizePolicy = android.graphics.ImageDecoder.MEMORY_POLICY_LOW_RAM
+            }
+        }.getOrNull()
+        if (bmp == null) missing += uri else cache.put(uri, bmp)
+        return bmp
+    }
+
+    fun clear() {
+        cache.evictAll()
+        missing.clear()
     }
 }
 
