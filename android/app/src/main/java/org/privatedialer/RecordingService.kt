@@ -141,30 +141,31 @@ class RecordingService : Service() {
             val buf = ShortArray(rate * channels / 10) // blocchi da 100 ms
             var blocks = 0
             var silentBlocks = 0
-            var tried = 0
+            var switches = 0
             try {
-                while (capturing && idx < sources.size) {
+                while (capturing) {
                     rec = open(sources[idx], rate, channels)
-                    if (rec == null) { idx++; continue }
-                    tried++
+                    if (rec == null) {
+                        if (++switches > 20) break
+                        idx = (idx + 1) % sources.size
+                        continue
+                    }
                     rec.startRecording()
                     var switchSource = false
-                    var probeAt = 0
-                    var srcSilent = 0
+                    var run = 0
                     while (capturing) {
                         val n = rec.read(buf, 0, buf.size)
                         if (n < 0) break
                         if (n == 0) continue
                         NativeCore.pushPcm(buf, n)
                         blocks++
-                        probeAt++
                         // un microfono vero non dà mai zeri esatti: zeri = audio bloccato dal sistema
                         var allZero = true
                         for (i in 0 until n) if (buf[i].toInt() != 0) { allZero = false; break }
                         val sil = silenced(rec) == true || allZero
-                        if (sil) { silentBlocks++; srcSilent++ }
-                        // dopo 1,5 s: se il sistema ci silenzia, proviamo la sorgente successiva
-                        if (probe && probeAt == 15 && srcSilent >= 14 && idx + 1 < sources.size) {
+                        if (sil) { silentBlocks++; run++ } else run = 0
+                        // 1,5 s di fila silenziati (anche a metà chiamata): proviamo la sorgente successiva
+                        if (probe && run >= 15 && sources.size > 1 && switches < 10) {
                             diag.append(" · ").append(sourceName(sources[idx])).append(": silenziata")
                             switchSource = true
                             break
@@ -174,7 +175,8 @@ class RecordingService : Service() {
                     rec.release()
                     rec = null
                     if (!switchSource) break
-                    idx++
+                    idx = (idx + 1) % sources.size
+                    switches++
                 }
             } catch (e: Throwable) {
                 Log.w(TAG, "cattura interrotta", e)
