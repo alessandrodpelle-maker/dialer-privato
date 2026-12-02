@@ -91,5 +91,19 @@
             android:name=".RecordingService"
             android:exported="false"
             android:foregroundServiceType="microphone|phoneCall" />
+
+        <!-- Connettore per registrare in modalità stock (vedi RecorderConnector.kt). -->
+        <service
+            android:name=".RecorderConnector"
+            android:exported="true"
+            android:label="@string/connector_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/recorder_connector" />
+        </service>
     </application>
 </manifest>

@@ -22,9 +22,14 @@ class App : Application() {
             NotificationChannel(CH_ONGOING, "Chiamata in corso", NotificationManager.IMPORTANCE_LOW)
                 .apply { setSound(null, null); enableVibration(false); setShowBadge(false) }
         )
+        nm.createNotificationChannel(
+            NotificationChannel(CH_REC_WARN, "Avvisi registrazione", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { setSound(null, null); enableVibration(false) }
+        )
     }
 
     companion object {
+        const val CH_REC_WARN = "rec_warn"
         const val CH_INCOMING = "incoming"
         const val CH_ONGOING = "ongoing"
         const val CH_SPAM = "spam"

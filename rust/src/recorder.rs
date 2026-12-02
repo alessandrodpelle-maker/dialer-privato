@@ -33,7 +33,7 @@ pub struct Session {
     producer: Option<Producer<i16>>,
     stop: Arc<AtomicBool>,
     dropped: Arc<AtomicU64>,
-    writer: Option<JoinHandle<Result<u64, RecError>>>,
+    writer: Option<JoinHandle<Result<(u64, u16), RecError>>>,
     #[cfg(target_os = "android")]
     stream: Option<SendStream>,
 }
@@ -48,6 +48,8 @@ unsafe impl Send for SendStream {}
 pub struct Stats {
     pub samples: u64,
     pub dropped: u64,
+    /// Picco assoluto dei campioni (0..=32767): 0 o quasi = registrazione muta.
+    pub peak: u16,
 }
 
 enum Sink {
@@ -188,11 +190,11 @@ impl Session {
         }
         self.producer = None;
         self.stop.store(true, Ordering::Release);
-        let samples = match self.writer.take() {
+        let (samples, peak) = match self.writer.take() {
             Some(h) => h.join().map_err(|_| RecError::Codec("thread di scrittura terminato".into()))??,
-            None => 0,
+            None => (0, 0),
         };
-        Ok(Stats { samples, dropped: self.dropped.load(Ordering::Relaxed) })
+        Ok(Stats { samples, dropped: self.dropped.load(Ordering::Relaxed), peak })
     }
 }
 
@@ -221,26 +223,27 @@ fn writer_loop(
     mut consumer: Consumer<i16>,
     stop: Arc<AtomicBool>,
     ready: mpsc::Sender<Result<(), String>>,
-) -> Result<u64, RecError> {
+) -> Result<(u64, u16), RecError> {
     let mut encoded = Zeroizing::new(Vec::<u8>::with_capacity(64 * 1024));
     let mut encoder = match codec::create(&cfg) {
         Ok(mut e) => {
             if let Err(err) = e.header(&mut encoded) {
                 let _ = ready.send(Err(err.0));
-                return Ok(0);
+                return Ok((0, 0));
             }
             let _ = ready.send(Ok(()));
             e
         }
         Err(err) => {
             let _ = ready.send(Err(err.0));
-            return Ok(0);
+            return Ok((0, 0));
         }
     };
     sink.write(&encoded)?;
     encoded.clear();
 
     let mut total = 0u64;
+    let mut peak = 0u16;
     let mut scratch: Vec<i16> = Vec::with_capacity(8192);
     loop {
         let finishing = stop.load(Ordering::Acquire);
@@ -252,6 +255,7 @@ fn writer_loop(
                 scratch.extend_from_slice(a);
                 scratch.extend_from_slice(b);
                 chunk.commit_all();
+                peak = scratch.iter().fold(peak, |m, s| m.max(s.unsigned_abs()));
                 encoder.encode(&scratch, &mut encoded).map_err(|e| RecError::Codec(e.0))?;
                 sink.write(&encoded)?;
                 encoded.clear();
@@ -267,7 +271,7 @@ fn writer_loop(
     encoder.finish(&mut encoded).map_err(|e| RecError::Codec(e.0))?;
     sink.write(&encoded)?;
     sink.finish()?;
-    Ok(total)
+    Ok((total, peak))
 }
 
 #[cfg(test)]
@@ -300,7 +304,9 @@ mod tests {
         let key = [9u8; 32];
         let mut s = Session::start(&path, Some(&key), cfg(Codec::Pcm)).unwrap();
         feed(&mut s, 50_000);
-        assert_eq!(s.stop().unwrap().samples, 50_000);
+        let st = s.stop().unwrap();
+        assert_eq!(st.samples, 50_000);
+        assert!(st.peak > 5000, "picco {}", st.peak);
         let mut out = Vec::new();
         let (n, complete, fmt) = decrypt_to_file(File::open(&path).unwrap(), &mut out, &key, false).unwrap();
         assert!(complete);
@@ -332,6 +338,59 @@ mod tests {
         assert!(complete);
         assert_eq!(fmt.codec, Codec::Mp3 as u8);
         assert!(out.windows(2).any(|w| w[0] == 0xFF && w[1] & 0xE0 == 0xE0));
+    }
+
+    #[test]
+    fn silenzio_rilevato() {
+        let path = tmp("e.wav");
+        let mut s = Session::start(&path, None, cfg(Codec::Pcm)).unwrap();
+        s.push(&[0i16; 16000]);
+        assert_eq!(s.stop().unwrap().peak, 0);
+    }
+
+    /// L'MP3 prodotto deve contenere davvero il segnale (decodifica con symphonia).
+    #[test]
+    fn mp3_decodificato_non_e_muto() {
+        use symphonia::core::audio::SampleBuffer;
+        use symphonia::core::codecs::DecoderOptions;
+        use symphonia::core::formats::FormatOptions;
+        use symphonia::core::io::MediaSourceStream;
+        use symphonia::core::meta::MetadataOptions;
+        use symphonia::core::probe::Hint;
+
+        let path = tmp("f.mp3");
+        let mut c = cfg(Codec::Mp3);
+        c.bitrate = 128_000;
+        let mut s = Session::start(&path, None, c).unwrap();
+        // 3 s di tono a 440 Hz
+        let pcm: Vec<i16> = (0..48_000).map(|i| ((i as f32 * 440.0 * std::f32::consts::TAU / 16000.0).sin() * 10000.0) as i16).collect();
+        for ch in pcm.chunks(320) {
+            s.push(ch);
+        }
+        s.stop().unwrap();
+
+        let mss = MediaSourceStream::new(Box::new(File::open(&path).unwrap()), Default::default());
+        let mut hint = Hint::new();
+        hint.with_extension("mp3");
+        let probed = symphonia::default::get_probe()
+            .format(&hint, mss, &FormatOptions::default(), &MetadataOptions::default())
+            .unwrap();
+        let mut format = probed.format;
+        let track = format.default_track().unwrap();
+        let mut dec = symphonia::default::get_codecs().make(&track.codec_params, &DecoderOptions::default()).unwrap();
+        let (mut n, mut sum_sq) = (0usize, 0f64);
+        while let Ok(packet) = format.next_packet() {
+            let decoded = dec.decode(&packet).unwrap();
+            let mut buf = SampleBuffer::<f32>::new(decoded.capacity() as u64, *decoded.spec());
+            buf.copy_interleaved_ref(decoded);
+            for v in buf.samples() {
+                sum_sq += (*v as f64) * (*v as f64);
+                n += 1;
+            }
+        }
+        let rms = (sum_sq / n as f64).sqrt();
+        assert!(n > 40_000, "campioni decodificati: {n}");
+        assert!(rms > 0.1, "MP3 muto: rms {rms}");
     }
 
     #[test]

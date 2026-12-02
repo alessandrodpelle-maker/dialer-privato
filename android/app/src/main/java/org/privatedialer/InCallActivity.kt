@@ -39,6 +39,8 @@ class InCallActivity : BaseActivity() {
     private lateinit var dtmfDigits: TextView
     private lateinit var incoming: LinearLayout
     private lateinit var endBtn: View
+    private lateinit var swipe: SwipeAnswerView
+    private var ringingShown: Call? = null
     private val toggles = mutableMapOf<String, Pair<FrameLayout, ImageView>>()
 
     private var activeSince = 0L
@@ -86,7 +88,7 @@ class InCallActivity : BaseActivity() {
             addView(secondaryBar, lp(WRAP, WRAP).apply { gravity = Gravity.CENTER_HORIZONTAL })
             addView(center, lp(MATCH, 0, 1f))
             addView(controls, lp(MATCH, WRAP).apply { setMargins(dp(24), 0, dp(24), dp(16)) })
-            addView(incoming, lp(MATCH, WRAP).apply { setMargins(dp(32), 0, dp(32), dp(48)) })
+            addView(incoming, lp(MATCH, WRAP).apply { setMargins(dp(24), 0, dp(24), dp(32)) })
             addView(endBtn, lp(dp(72), dp(72)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(40) })
         }
         setContentView(root)
@@ -111,6 +113,16 @@ class InCallActivity : BaseActivity() {
         super.onStart()
         CallManager.addListener(listener)
         ui.post(ticker)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        visible = true
+    }
+
+    override fun onPause() {
+        visible = false
+        super.onPause()
     }
 
     override fun onStop() {
@@ -156,31 +168,27 @@ class InCallActivity : BaseActivity() {
         }
     }
 
+    /** Chiamata in arrivo a tutto schermo: cerchio da scorrere (su = rispondi, giù = rifiuta). */
     private fun buildIncoming(): LinearLayout {
-        val decline = fab(R.drawable.ic_call_end, 0xFFD93025.toInt(), 0xFFFFFFFF.toInt(), 72, 32) {
-            CallManager.primary()?.let(CallManager::hangup)
-        }.apply { contentDescription = "Rifiuta" }
-        val answer = fab(R.drawable.ic_call, 0xFF1E8E3E.toInt(), 0xFFFFFFFF.toInt(), 72, 32) {
-            CallManager.primary()?.let(CallManager::answer)
-        }.apply { contentDescription = "Rispondi" }
-        val msg = vbox(
-            icon(R.drawable.ic_message, fg, 24).apply { (layoutParams as LinearLayout.LayoutParams).gravity = Gravity.CENTER_HORIZONTAL },
-            text("Messaggio", 13f, fg2, gravity = Gravity.CENTER),
+        swipe = SwipeAnswerView(
+            this,
+            onAnswer = { CallManager.calls.firstOrNull { it.st() == Call.STATE_RINGING }?.let(CallManager::answer) },
+            onDecline = { CallManager.calls.firstOrNull { it.st() == Call.STATE_RINGING }?.let(CallManager::hangup) },
+        )
+        val msg = hbox(
+            icon(R.drawable.ic_message, fg, 20),
+            text("Rispondi con un messaggio", 14f, fg).apply { setPadding(dp(8), 0, 0, 0) },
         ).apply {
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = ripple(0x33FFFFFF, null, oval(0xFFFFFFFF.toInt()))
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            background = ripple(0x33FFFFFF, roundRect(0xFF3C4043.toInt(), dpf(20f)))
+            contentDescription = "Messaggio"
             setOnClickListener { quickReply() }
         }
-        fun labeled(v: View, label: String) = vbox().apply {
+        return vbox().apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            addView(v, LinearLayout.LayoutParams(dp(72), dp(72)))
-            addView(text(label, 13f, fg2, gravity = Gravity.CENTER), lp(MATCH, WRAP).apply { topMargin = dp(8) })
-        }
-        return hbox().apply {
-            addView(labeled(decline, "Rifiuta"), lp(0, WRAP, 1f))
-            addView(msg, lp(0, WRAP, 1f))
-            addView(labeled(answer, "Rispondi"), lp(0, WRAP, 1f))
+            addView(msg, lp(WRAP, WRAP).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(16) })
+            addView(swipe, lp(MATCH, dp(340)))
         }
     }
 
@@ -304,6 +312,8 @@ class InCallActivity : BaseActivity() {
         }
 
         val ringing = st == Call.STATE_RINGING
+        if (ringing && ringingShown !== call) { ringingShown = call; swipe.reset() }
+        if (!ringing) ringingShown = null
         incoming.visibility = if (ringing) View.VISIBLE else View.GONE
         controls.visibility = if (ringing) View.GONE else View.VISIBLE
         endBtn.visibility = if (ringing) View.GONE else View.VISIBLE
@@ -317,6 +327,9 @@ class InCallActivity : BaseActivity() {
     }
 
     companion object {
+        /** true mentre la schermata di chiamata è in primo piano. */
+        @Volatile var visible = false
+            private set
         const val ACTION_ANSWER = "org.privatedialer.ANSWER"
         const val ACTION_DECLINE = "org.privatedialer.DECLINE"
     }

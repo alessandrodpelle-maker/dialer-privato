@@ -494,6 +494,27 @@ class MainActivity : BaseActivity() {
             permsAsked = true
             requestPermissions(missing.toTypedArray(), REQ_PERMS)
         }
+        if (missing.isEmpty()) maybeConnectorHint()
+    }
+
+    /** Una volta sola: in modalità stock senza connettore le registrazioni sarebbero mute. */
+    private fun maybeConnectorHint() {
+        val prefs = Prefs(this)
+        if (prefs.connectorHintShown || !prefs.autoRecord) return
+        if (Prefs.effectiveMode(this) != RecMode.STOCK || RecorderConnector.isEnabled(this)) return
+        prefs.connectorHintShown = true
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Registrazione delle chiamate")
+            .setMessage(
+                "Senza root Android silenzia il microfono durante le chiamate e le registrazioni risultano mute.\n\n" +
+                    "Per registrare attiva il \"Connettore di registrazione\" (serve un minuto, lo trovi anche in " +
+                    "Impostazioni > Registrazione chiamate)."
+            )
+            .setPositiveButton("Attiva") { _, _ ->
+                startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "recording"))
+            }
+            .setNegativeButton("Più tardi", null)
+            .show()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

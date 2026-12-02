@@ -56,6 +56,23 @@ def tap(label, desc=False, wait=1.5, required=True):
     return False
 
 
+def swipe_answer(direction, required=True):
+    """Trascina il cerchio della chiamata in arrivo: 'su' risponde, 'giu' rifiuta."""
+    for _ in range(4):
+        for n in nodes():
+            if (n.get("content-desc") or "") == "Scorri per rispondere":
+                x, y = center(n)
+                dy = -500 if direction == "su" else 500
+                sh(f"input swipe {x} {y} {x} {y + dy} 600")
+                time.sleep(3)
+                return True
+        time.sleep(1.5)
+    if required:
+        print("  ! schermata di chiamata in arrivo non trovata")
+        failures.append(f"scorrimento {direction}")
+    return False
+
+
 def back(wait=1.0):
     sh("input keyevent KEYCODE_BACK")
     time.sleep(wait)
@@ -82,6 +99,9 @@ def main(apk):
         sh(f"pm grant {PKG} android.permission.{p}")
     print(sh(f"cmd role add-role-holder --user 0 android.app.role.DIALER {PKG}", timeout=90))
     print("ruolo dialer:", sh("cmd role get-role-holders --user 0 android.app.role.DIALER").strip())
+    # connettore di registrazione (servizio di accessibilità) attivo, come sul telefono reale
+    sh(f"settings put secure enabled_accessibility_services {PKG}/{PKG}.RecorderConnector")
+    sh("settings put secure accessibility_enabled 1")
     adb("logcat", "-c")
 
     step("avvio", lambda: (sh(f"am start -W -n {PKG}/.MainActivity"), time.sleep(5)))
@@ -117,9 +137,11 @@ def main(apk):
     step("registrazioni", recordings)
 
     def incoming():
+        sh("input keyevent KEYCODE_HOME")
+        time.sleep(2)
         adb("emu", "gsm", "call", "3331234567")
         time.sleep(5)
-        tap("Rispondi", desc=True, wait=4)
+        swipe_answer("su")
         adb("emu", "gsm", "accept", "3331234567")
         time.sleep(4)
         for t in ("Disattiva audio", "Vivavoce", "Tastiera", "Tastiera", "Attesa", "Attesa"):
@@ -129,6 +151,16 @@ def main(apk):
         adb("emu", "gsm", "cancel", "3331234567")
         time.sleep(4)
     step("chiamata in arrivo", incoming)
+
+    def declined():
+        sh("input keyevent KEYCODE_HOME")
+        time.sleep(2)
+        adb("emu", "gsm", "call", "3337654321")
+        time.sleep(5)
+        swipe_answer("giu")
+        adb("emu", "gsm", "cancel", "3337654321")
+        time.sleep(3)
+    step("chiamata rifiutata a scorrimento", declined)
 
     def outgoing():
         sh("am start -a android.intent.action.CALL -d tel:5551234")
@@ -150,6 +182,8 @@ def main(apk):
 
     log = adb("logcat", "-d", "-v", "brief", "AndroidRuntime:E", "DEBUG:F", "libc:F", "dialer_core:I",
               "RecordingService:W", "SpamScreening:W", "*:S")
+    if "picco" not in log:
+        print("  ! nessuna registrazione chiusa durante la prova")
     print("=== LOGCAT ===")
     print(log[-20000:])
     crashed = f"Process: {PKG}" in log

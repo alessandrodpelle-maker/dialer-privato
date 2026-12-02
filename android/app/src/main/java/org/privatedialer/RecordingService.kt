@@ -25,6 +25,8 @@ import java.io.File
 class RecordingService : Service() {
 
     @Volatile private var capturing = false
+    private var stockMode = false
+    private var startedAt = 0L
     private var rootThread: Thread? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -51,6 +53,7 @@ class RecordingService : Service() {
         } else {
             running = true
             lastError = null
+            startedAt = System.currentTimeMillis()
         }
         CallManager.notifyChanged()
         return START_NOT_STICKY
@@ -73,9 +76,14 @@ class RecordingService : Service() {
                 RecMode.ROOT -> NativeCore.startRecording(
                     file.path, key, rate, 1, false, 0, fmt.id, bitrate, prefs.mp3Quality,
                 ) ?: startRootCapture(rate)?.also { NativeCore.stopRecording(); file.delete() }
-                else -> NativeCore.startRecording(
-                    file.path, key, rate, channels, true, prefs.preset, fmt.id, bitrate, prefs.mp3Quality,
-                ).also { if (it == null && prefs.autoSpeaker) CallManager.setSpeaker(true) }
+                else -> {
+                    // con il connettore attivo Android consente solo la sorgente "riconoscimento vocale"
+                    val preset = if (RecorderConnector.isEnabled(this)) 0 else prefs.preset
+                    stockMode = true
+                    NativeCore.startRecording(
+                        file.path, key, rate, channels, true, preset, fmt.id, bitrate, prefs.mp3Quality,
+                    ).also { if (it == null && prefs.autoSpeaker) CallManager.setSpeaker(true) }
+                }
             }
         } finally {
             key?.fill(0)
@@ -145,15 +153,53 @@ class RecordingService : Service() {
     override fun onDestroy() {
         capturing = false
         rootThread?.join(2000)
-        runCatching { if (NativeCore.isRecording()) NativeCore.stopRecording() }
+        val wasRecording = runCatching { NativeCore.isRecording() }.getOrDefault(false)
+        runCatching { if (wasRecording) NativeCore.stopRecording() }
+        if (wasRecording && System.currentTimeMillis() - startedAt > 3000) {
+            val peak = runCatching { NativeCore.lastPeak() }.getOrDefault(-1)
+            lastPeak = peak
+            if (peak in 0 until SILENCE_PEAK) warnSilent()
+        }
         running = false
         applyRetention(this)
         CallManager.notifyChanged()
         super.onDestroy()
     }
 
+    /** Avvisa subito se la registrazione appena chiusa è muta, con la causa probabile. */
+    private fun warnSilent() {
+        val stock = stockMode
+        val connector = RecorderConnector.isEnabled(this)
+        val msg = when {
+            stock && !connector -> "Android ha silenziato il microfono durante la chiamata. Attiva il connettore di registrazione: Impostazioni > Registrazione chiamate."
+            stock -> "Android ha silenziato il microfono anche con il connettore attivo. Tieni aperta la schermata di chiamata e prova la sorgente \"Riconoscimento vocale\"."
+            else -> "L'audio della chiamata non è arrivato: prova un'altra frequenza di campionamento (16 o 8 kHz)."
+        }
+        lastError = "registrazione muta"
+        val open = PendingIntent.getActivity(
+            this, 1,
+            Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "recording")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = Notification.Builder(this, App.CH_REC_WARN)
+            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setContentTitle("Registrazione muta")
+            .setContentText(msg)
+            .setStyle(Notification.BigTextStyle().bigText(msg))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        runCatching { getSystemService(android.app.NotificationManager::class.java)?.notify(NOTIF_SILENT, n) }
+    }
+
     companion object {
         private const val TAG = "RecordingService"
+        private const val NOTIF_SILENT = 21
+        /** Picco sotto cui la registrazione è considerata muta (rumore di fondo ~ centinaia). */
+        const val SILENCE_PEAK = 40
+        @Volatile var lastPeak = -1
+            private set
         private const val NOTIF_ID = 20
         private const val EXTRA_NUMBER = "number"
         private const val EXTRA_INCOMING = "incoming"

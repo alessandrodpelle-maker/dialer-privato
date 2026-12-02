@@ -38,6 +38,9 @@ object NativeCore {
 
     @JvmStatic external fun isRecording(): Boolean
 
+    /** Picco (0-32767) dell'ultima registrazione chiusa, -1 se sconosciuto. Sotto ~40 = muta. */
+    @JvmStatic external fun lastPeak(): Int
+
     /** Decifra un file .rdrec in un file audio (wav/mp3/aac/opus/amr). null se ok. */
     @JvmStatic external fun decryptToWav(input: String, output: String, key: ByteArray): String?
 

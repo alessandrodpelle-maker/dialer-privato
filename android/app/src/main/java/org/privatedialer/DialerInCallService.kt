@@ -15,6 +15,8 @@ import android.telecom.InCallService
  */
 class DialerInCallService : InCallService() {
 
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+
     private val callback = object : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) {
             onState(call)
@@ -62,29 +64,39 @@ class DialerInCallService : InCallService() {
         runCatching { startActivity(Intent(this, InCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
-    /** Notifica a schermo intero (le app non possono aprire activity dallo sfondo). */
+    /**
+     * Chiamata in arrivo: apre subito la schermata a tutto schermo (un InCallService collegato
+     * da Telecom può avviare activity anche dallo sfondo). La notifica resta come riserva
+     * e per tornare alla chiamata se si esce dalla schermata.
+     */
     private fun showIncoming(call: Call) {
+        runCatching { openUi() }
+        // notifica discreta subito (niente banner sopra la schermata a tutto schermo)...
+        postIncoming(call, fullScreen = false)
+        // ...e se Android non ha aperto la schermata, notifica a schermo intero come riserva
+        handler.postDelayed({
+            if (call.st() == Call.STATE_RINGING && !InCallActivity.visible) postIncoming(call, fullScreen = true)
+        }, 1500)
+    }
+
+    private fun postIncoming(call: Call, fullScreen: Boolean) {
         val who = runCatching { Contacts.nameFor(this, call.number()) }.getOrNull() ?: call.number().ifEmpty { "Numero privato" }
         fun pi(action: String?, code: Int) = PendingIntent.getActivity(
             this, code,
             Intent(this, InCallActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val n = Notification.Builder(this, App.CH_INCOMING)
+        val b = Notification.Builder(this, if (fullScreen) App.CH_INCOMING else App.CH_ONGOING)
             .setSmallIcon(android.R.drawable.sym_call_incoming)
             .setContentTitle(who)
             .setContentText("Chiamata in arrivo")
             .setCategory(Notification.CATEGORY_CALL)
             .setOngoing(true)
-            .setFullScreenIntent(pi(null, 0), true)
             .setContentIntent(pi(null, 0))
             .addAction(Notification.Action.Builder(null, "Rifiuta", pi(InCallActivity.ACTION_DECLINE, 1)).build())
             .addAction(Notification.Action.Builder(null, "Rispondi", pi(InCallActivity.ACTION_ANSWER, 2)).build())
-            .build()
-        val nm = getSystemService(NotificationManager::class.java) ?: return
-        runCatching { nm.notify(NOTIF_INCOMING, n) }
-        // senza permesso notifiche la schermata non comparirebbe: proviamo ad aprirla direttamente
-        if (!nm.areNotificationsEnabled()) runCatching { openUi() }
+        if (fullScreen) b.setFullScreenIntent(pi(null, 0), true)
+        runCatching { getSystemService(NotificationManager::class.java)?.notify(NOTIF_INCOMING, b.build()) }
     }
 
     private fun cancelIncoming() {

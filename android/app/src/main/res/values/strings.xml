@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connector_label">Dialer Privato: registrazione chiamate</string>
+    <string name="connector_summary">Permette di registrare le chiamate senza root</string>
+    <string name="connector_description">Da Android 10 il microfono viene silenziato per le app durante le chiamate. Attivando questo connettore Dialer Privato può registrare le tue chiamate. Il connettore non legge lo schermo, non vede cosa scrivi e non invia dati: l\'app non ha nemmeno il permesso di accedere a Internet.</string>
+</resources>

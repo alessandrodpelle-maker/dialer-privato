@@ -267,6 +267,18 @@ class SettingsActivity : BaseActivity() {
             if (full) "App privilegiata: viene registrato l'audio completo della chiamata (modalità root)."
             else "Modalità stock: viene registrato il microfono. Per entrambe le voci installa il modulo Magisk o attiva il vivavoce."
         )
+        if (!full) {
+            val on = RecorderConnector.isEnabled(this)
+            row(
+                "Connettore di registrazione",
+                if (on) "Attivo: il microfono non viene silenziato durante le chiamate"
+                else "DISATTIVATO: senza connettore Android rende mute le registrazioni. Tocca per attivarlo",
+                R.drawable.ic_record,
+            ) { connectorHelp(on) }
+        }
+        if (RecordingService.lastPeak in 0 until RecordingService.SILENCE_PEAK) {
+            note("⚠ L'ultima registrazione è risultata muta.")
+        }
         switchRow("Registra automaticamente", "Tutte le chiamate, senza alcun segnale acustico", { prefs.autoRecord }) { prefs.autoRecord = it }
         choice(
             "Modalità", listOf(
@@ -278,7 +290,7 @@ class SettingsActivity : BaseActivity() {
         switchRow("Vivavoce automatico (stock)", "Cattura anche la voce dell'altra persona", { prefs.autoSpeaker }) { prefs.autoSpeaker = it }
         choice(
             "Sorgente microfono (stock)",
-            listOf(0 to "Riconoscimento vocale", 1 to "Comunicazione", 2 to "Non elaborato", 3 to "Generico"), prefs.preset,
+            listOf(0 to "Riconoscimento vocale (consigliata)", 1 to "Comunicazione", 2 to "Non elaborato", 3 to "Generico"), prefs.preset,
         ) { prefs.preset = it }
 
         header("Formato e qualità")
@@ -327,6 +339,26 @@ class SettingsActivity : BaseActivity() {
         }
         row("Apri le registrazioni", null, R.drawable.ic_record) { startActivity(Intent(this, RecordingsActivity::class.java)) }
         note("Registrare una conversazione senza avvisare l'interlocutore può essere illegale in alcuni Paesi.")
+    }
+
+    private fun connectorHelp(on: Boolean) {
+        val msg = (if (on) "Il connettore è attivo.\n\n" else "") +
+            "Da Android 10 il microfono viene silenziato per le app durante una chiamata. " +
+            "Il connettore (un servizio di accessibilità che non legge lo schermo e non invia dati) toglie questo blocco.\n\n" +
+            "1. Tocca \"Apri Accessibilità\", poi \"App installate\" (o \"Servizi scaricati\").\n" +
+            "2. Scegli \"Dialer Privato: registrazione chiamate\" e attivalo.\n\n" +
+            "Se l'interruttore è grigio (Android 13 e successivi, app installata da file): tocca \"Info app\", " +
+            "poi il menu ⋮ in alto a destra e \"Consenti impostazioni con restrizioni\", quindi riprova.\n\n" +
+            "Durante la chiamata tieni aperta la schermata di chiamata (anche a schermo spento va bene): " +
+            "se passi a un'altra app Android può silenziare di nuovo il microfono. " +
+            "La voce dell'altra persona si sente bene solo in vivavoce."
+        AlertDialog.Builder(this)
+            .setTitle("Connettore di registrazione")
+            .setMessage(msg)
+            .setPositiveButton("Apri Accessibilità") { _, _ -> RecorderConnector.openSettings(this) }
+            .setNeutralButton("Info app") { _, _ -> RecorderConnector.openAppInfo(this) }
+            .setNegativeButton("Chiudi", null)
+            .show()
     }
 
     private fun estimate(): String {

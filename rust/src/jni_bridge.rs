@@ -19,6 +19,7 @@ use std::sync::Mutex;
 use zeroize::Zeroizing;
 
 static SESSION: Mutex<Option<Session>> = Mutex::new(None);
+static LAST_PEAK: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(-1);
 
 thread_local! {
     static PCM_BUF: RefCell<Vec<i16>> = const { RefCell::new(Vec::new()) };
@@ -182,7 +183,8 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_stopRecording<'l>(
         let session = SESSION.lock().ok().and_then(|mut s| s.take());
         match session.map(Session::stop) {
             Some(Ok(st)) => {
-                log(&format!("registrazione chiusa: {} campioni, {} persi", st.samples, st.dropped));
+                LAST_PEAK.store(st.peak as i32, std::sync::atomic::Ordering::Relaxed);
+                log(&format!("registrazione chiusa: {} campioni, {} persi, picco {}", st.samples, st.dropped, st.peak));
                 st.samples as jlong
             }
             Some(Err(e)) => {
@@ -192,6 +194,15 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_stopRecording<'l>(
             None => -1,
         }
     })
+}
+
+/// Picco dell'ultima registrazione chiusa (0..32767), -1 se non disponibile.
+#[no_mangle]
+pub extern "system" fn Java_org_privatedialer_NativeCore_lastPeak<'l>(
+    _env: JNIEnv<'l>,
+    _c: JClass<'l>,
+) -> jint {
+    LAST_PEAK.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 #[no_mangle]
