@@ -58,8 +58,10 @@ dipendenze** oltre alla libreria standard Kotlin (niente AndroidX).
 - **Card di chiamata**: per ogni contatto un'immagine (scelta col selettore foto di
   sistema, senza permessi) o un colore e un carattere, mostrati a tutto schermo in
   arrivo e durante la chiamata.
-- **Suonerie per contatto**: impostate nell'app Contatti di sistema (il dialer la
-  apre sul contatto), senza permessi aggiuntivi.
+- **Suonerie per contatto**: scelte nel dialer e salvate nella scheda del contatto
+  (permesso "modifica contatti", chiesto solo al primo uso); le suona il sistema.
+- **Recenti**: filtro Tutte / In entrata / In uscita, chiamate perse evidenziate in
+  rosso, durata delle chiamate visibile a scelta (spenta di default).
 - **Registrazione**: WAV, MP3 (LAME), AAC (ADTS), Opus (Ogg), AMR-NB/WB; frequenza,
   bitrate, qualità MP3, stereo; cifratura attivabile, sblocco per l'ascolto,
   eliminazione automatica.

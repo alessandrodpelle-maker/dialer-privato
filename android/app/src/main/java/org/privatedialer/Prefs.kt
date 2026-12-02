@@ -80,6 +80,8 @@ class Prefs(ctx: Context) {
     var spamAllow get() = str("spam_allow", ""); set(v) = setStr("spam_allow", v)
     /** Mostra il nome delle attività (database OpenStreetMap incluso). */
     var businessIds get() = bool("business_ids", true); set(v) = setBool("business_ids", v)
+    /** Durata delle chiamate nell'elenco dei Recenti (spenta di default). */
+    var showCallDuration get() = bool("show_call_duration", false); set(v) = setBool("show_call_duration", v)
     var flagSpoofed get() = bool("spam_spoofed", true); set(v) = setBool("spam_spoofed", v)
     var flagRiskyPrefixes get() = bool("spam_risky", false); set(v) = setBool("spam_risky", v)
     var riskyPrefixes get() = str("spam_risky_list", DEFAULT_RISKY); set(v) = setStr("spam_risky_list", v)

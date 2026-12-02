@@ -1,6 +1,12 @@
 package org.privatedialer
 
+import android.Manifest
 import android.app.AlertDialog
+import android.content.ContentValues
+import android.content.pm.PackageManager
+import android.media.RingtoneManager
+import android.provider.ContactsContract
+import android.provider.Settings
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -101,7 +107,7 @@ class CardActivity : BaseActivity() {
                 .show()
         }
         if (card != null) row("Rimuovi card", "Torna alla schermata di chiamata normale") { CallCards.remove(this, k); build() }
-        row("Suoneria del contatto", "Si imposta nell'app Contatti: si apre sul contatto, poi menu ⋮ › Imposta suoneria") { openContact() }
+        row("Suoneria del contatto", ringtoneLabel()) { chooseRingtone() }
     }
 
     private fun row(title: String, summary: String?, onClick: () -> Unit) {
@@ -123,15 +129,66 @@ class CardActivity : BaseActivity() {
         }.onFailure { Toast.makeText(this, "Nessun selettore di immagini disponibile", Toast.LENGTH_LONG).show() }
     }
 
-    private fun openContact() {
-        val uri = CallCards.contactUri(this, number)
-        if (uri == null) { Toast.makeText(this, "Contatto non trovato", Toast.LENGTH_SHORT).show(); return }
-        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-            .onFailure { Toast.makeText(this, "App Contatti non disponibile", Toast.LENGTH_LONG).show() }
+    // ---------- suoneria (salvata nella scheda del contatto: la suona il sistema) ----------
+
+    private fun contactContentUri(): Uri? =
+        CallCards.contactUri(this, number)?.let { runCatching { ContactsContract.Contacts.lookupContact(contentResolver, it) }.getOrNull() }
+
+    private fun currentRingtone(): Uri? = runCatching {
+        contactContentUri()?.let { u ->
+            contentResolver.query(u, arrayOf(ContactsContract.Contacts.CUSTOM_RINGTONE), null, null, null)
+                ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) Uri.parse(c.getString(0)) else null }
+        }
+    }.getOrNull()
+
+    private fun ringtoneLabel(): String {
+        val uri = currentRingtone() ?: return "Predefinita del telefono"
+        return runCatching { RingtoneManager.getRingtone(this, uri)?.getTitle(this) }.getOrNull() ?: "Personalizzata"
+    }
+
+    private fun chooseRingtone() {
+        if (checkSelfPermission(Manifest.permission.WRITE_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.WRITE_CONTACTS), REQ_PERM)
+            return
+        }
+        val i = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, Settings.System.DEFAULT_RINGTONE_URI)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentRingtone() ?: Settings.System.DEFAULT_RINGTONE_URI)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Suoneria per $displayName")
+        runCatching {
+            @Suppress("DEPRECATION") startActivityForResult(i, REQ_RINGTONE)
+        }.onFailure { Toast.makeText(this, "Selettore delle suonerie non disponibile", Toast.LENGTH_LONG).show() }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQ_PERM) return
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) chooseRingtone()
+        else Toast.makeText(this, "Serve il permesso di modificare i contatti per salvare la suoneria", Toast.LENGTH_LONG).show()
+    }
+
+    private fun saveRingtone(picked: Uri?) {
+        val target = contactContentUri() ?: run { Toast.makeText(this, "Contatto non trovato", Toast.LENGTH_SHORT).show(); return }
+        val value = picked?.takeIf { it != Settings.System.DEFAULT_RINGTONE_URI }?.toString()
+        val ok = runCatching {
+            contentResolver.update(target, ContentValues().apply { put(ContactsContract.Contacts.CUSTOM_RINGTONE, value) }, null, null) > 0
+        }.getOrDefault(false)
+        Toast.makeText(this, if (ok) "Suoneria salvata" else "Suoneria non salvata", Toast.LENGTH_SHORT).show()
+        build()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_RINGTONE) {
+            if (resultCode == RESULT_OK && data != null) {
+                @Suppress("DEPRECATION")
+                saveRingtone(data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI))
+            }
+            return
+        }
         val uri: Uri = data?.data ?: return
         val k = key ?: return
         if (requestCode != REQ_IMAGE || resultCode != RESULT_OK) return
@@ -146,5 +203,7 @@ class CardActivity : BaseActivity() {
         const val EXTRA_NUMBER = "number"
         const val EXTRA_NAME = "name"
         private const val REQ_IMAGE = 11
+        private const val REQ_RINGTONE = 12
+        private const val REQ_PERM = 13
     }
 }

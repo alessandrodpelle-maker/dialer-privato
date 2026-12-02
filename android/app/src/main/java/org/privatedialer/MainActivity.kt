@@ -49,6 +49,11 @@ class MainActivity : BaseActivity() {
     private lateinit var favAdapter: FavAdapter
     private lateinit var emptyFav: TextView
     private lateinit var emptyRecents: TextView
+    /** Tutte le chiamate recenti; l'elenco mostrato dipende dal filtro (0 tutte, 1 in entrata, 2 in uscita). */
+    private var allRecents: List<RecentCall> = emptyList()
+    private var recentFilter = 0
+    private val filterChips = mutableListOf<TextView>()
+    private var showDuration = false
 
     private var all: List<Contact> = emptyList()
     private var currentTab = 1
@@ -98,7 +103,22 @@ class MainActivity : BaseActivity() {
             }
         }
         emptyRecents = emptyText("Nessuna chiamata recente")
-        val recentsPage = FrameLayout(this).apply { addView(recentsList); addView(emptyRecents) }
+        val chips = hbox().apply {
+            setPadding(dp(12), dp(8), dp(12), dp(4))
+            listOf("Tutte", "In entrata", "In uscita").forEachIndexed { i, label ->
+                val chip = text(label, 14f, pal.text, medium = true, gravity = Gravity.CENTER).apply {
+                    setPadding(dp(14), dp(6), dp(14), dp(6))
+                    isClickable = true
+                    setOnClickListener { recentFilter = i; applyRecentFilter() }
+                }
+                filterChips += chip
+                addView(chip, lp(WRAP, WRAP).apply { rightMargin = dp(8) })
+            }
+        }
+        val recentsPage = vbox(chips, FrameLayout(this).apply { addView(recentsList); addView(emptyRecents) }).apply {
+            (getChildAt(1).layoutParams as LinearLayout.LayoutParams).apply { height = 0; weight = 1f }
+        }
+        styleChips()
 
         val contactsList = list(contactsAdapter).apply {
             isFastScrollEnabled = true
@@ -199,8 +219,8 @@ class MainActivity : BaseActivity() {
                 contactsAdapter.update(people)
                 favAdapter.items = favs; favAdapter.notifyDataSetChanged()
                 emptyFav.visibility = if (favs.isEmpty()) View.VISIBLE else View.GONE
-                recentsAdapter.update(recents)
-                emptyRecents.visibility = if (recents.isEmpty()) View.VISIBLE else View.GONE
+                allRecents = recents
+                applyRecentFilter()
             }
         }
     }
@@ -212,6 +232,7 @@ class MainActivity : BaseActivity() {
             all = emptyList()
             contactsAdapter.update(emptyList())
             resultsAdapter.update(emptyList())
+            allRecents = emptyList()
             recentsAdapter.update(emptyList())
             favAdapter.items = emptyList(); favAdapter.notifyDataSetChanged()
         }
@@ -348,6 +369,39 @@ class MainActivity : BaseActivity() {
         setPadding(dp(32), 0, dp(32), dp(80))
     }
 
+    private fun styleChips() {
+        filterChips.forEachIndexed { i, chip ->
+            val on = i == recentFilter
+            chip.background = roundRect(if (on) pal.primary else pal.card, dpf(16f))
+            chip.setTextColor(if (on) pal.onPrimary else pal.text)
+        }
+    }
+
+    /** Filtro dei Recenti: le perse e le rifiutate stanno con quelle in entrata. */
+    private fun applyRecentFilter() {
+        showDuration = Prefs(this).showCallDuration
+        val shown = when (recentFilter) {
+            1 -> allRecents.filter { it.type != CallLog.Calls.OUTGOING_TYPE }
+            2 -> allRecents.filter { it.type == CallLog.Calls.OUTGOING_TYPE }
+            else -> allRecents
+        }
+        recentsAdapter.update(shown)
+        emptyRecents.text = when (recentFilter) {
+            1 -> "Nessuna chiamata in entrata"
+            2 -> "Nessuna chiamata in uscita"
+            else -> "Nessuna chiamata recente"
+        }
+        emptyRecents.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
+        styleChips()
+    }
+
+    private fun durationLabel(sec: Long): String = when {
+        sec <= 0 -> ""
+        sec < 60 -> "$sec s"
+        sec < 3600 -> if (sec % 60 == 0L) "${sec / 60} min" else "${sec / 60} min ${sec % 60} s"
+        else -> "${sec / 3600} h ${sec / 60 % 60} min"
+    }
+
     private fun bindRecent(row: ListRow, c: RecentCall) {
         val name = c.name?.takeIf { it.isNotBlank() } ?: c.business
         row.avatar.setAvatar(name, c.number, c.photo)
@@ -366,8 +420,17 @@ class MainActivity : BaseActivity() {
         row.subIcon.setImageResource(ic)
         row.subIcon.imageTintList = android.content.res.ColorStateList.valueOf(tint)
         val whenTxt = DateUtils.getRelativeTimeSpanString(c.date, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
-        row.subtitle.text = listOf(c.typeLabel, whenTxt.toString())
-            .filter { it.isNotEmpty() }.joinToString(" · ")
+        val status = when (c.type) {
+            CallLog.Calls.MISSED_TYPE -> "Persa"
+            CallLog.Calls.REJECTED_TYPE -> "Rifiutata"
+            else -> ""
+        }
+        val dur = if (showDuration && c.type != CallLog.Calls.MISSED_TYPE && c.type != CallLog.Calls.REJECTED_TYPE) durationLabel(c.duration) else ""
+        val line = listOf(status, c.typeLabel, whenTxt.toString(), dur).filter { it.isNotEmpty() }.joinToString(" · ")
+        row.subtitle.text = if (status.isEmpty()) line else android.text.SpannableString(line).apply {
+            setSpan(android.text.style.ForegroundColorSpan(pal.missed), 0, status.length, 0)
+            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, status.length, 0)
+        }
         row.action.visibility = if (c.number.isEmpty()) View.INVISIBLE else View.VISIBLE
         row.action.setImageResource(R.drawable.ic_call)
         row.action.setOnClickListener { Telephony.placeCall(this, c.number) }
