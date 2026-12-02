@@ -117,7 +117,9 @@ class MainActivity : BaseActivity() {
             }
         }
         emptyRecents = emptyText("Nessuna chiamata recente")
-        selCount = text("", 16f, pal.text, medium = true)
+        selCount = text("", 16f, pal.text, medium = true).apply {
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        }
         selAll = text("Seleziona tutto", 14f, pal.primary, medium = true, gravity = Gravity.CENTER).apply {
             setPadding(dp(12), dp(8), dp(12), dp(8))
             isClickable = true
