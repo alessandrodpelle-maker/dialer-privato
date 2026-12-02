@@ -23,6 +23,14 @@ object NumberActions {
             a.getSystemService(ClipboardManager::class.java)!!.setPrimaryClip(ClipData.newPlainText("numero", number))
             Toast.makeText(a, "Numero copiato", Toast.LENGTH_SHORT).show()
         }
+        if (known) {
+            items += "Card di chiamata e suoneria" to {
+                a.startActivity(
+                    Intent(a, CardActivity::class.java)
+                        .putExtra(CardActivity.EXTRA_NUMBER, number).putExtra(CardActivity.EXTRA_NAME, name)
+                )
+            }
+        }
         if (!known) items += "Aggiungi ai contatti" to {
             a.startActivity(
                 Intent(Intent.ACTION_INSERT_OR_EDIT).setType(ContactsContract.Contacts.CONTENT_ITEM_TYPE)

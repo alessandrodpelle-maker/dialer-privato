@@ -35,6 +35,7 @@ class App : Application() {
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
             Avatars.clear()
             SpamLists.dropCache()
+            BusinessDb.clearCache()
         }
     }
 

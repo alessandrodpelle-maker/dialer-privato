@@ -52,6 +52,14 @@ dipendenze** oltre alla libreria standard Kotlin (niente AndroidX).
   attivano direttamente dall'app.
 - **VoIP**: tramite gli account di chiamata di app SIP esterne (es. Linphone,
   Baresip) registrate in Android. Il dialer resta senza permesso Internet.
+- **ID chiamante per le attività**: i numeri non in rubrica vengono confrontati con
+  un database di attività commerciali italiane ricavato da OpenStreetMap, incluso
+  nell'app e rigenerato a ogni versione. La ricerca è solo locale.
+- **Card di chiamata**: per ogni contatto un'immagine (scelta col selettore foto di
+  sistema, senza permessi) o un colore e un carattere, mostrati a tutto schermo in
+  arrivo e durante la chiamata.
+- **Suonerie per contatto**: impostate nell'app Contatti di sistema (il dialer la
+  apre sul contatto), senza permessi aggiuntivi.
 - **Registrazione**: WAV, MP3 (LAME), AAC (ADTS), Opus (Ogg), AMR-NB/WB; frequenza,
   bitrate, qualità MP3, stereo; cifratura attivabile, sblocco per l'ascolto,
   eliminazione automatica.
@@ -171,6 +179,10 @@ Foundation, versione 3 o (a tua scelta) qualsiasi versione successiva.
 È distribuito senza alcuna garanzia. Il testo completo è nel file
 [LICENSE](LICENSE). L'architettura si ispira al dialer AOSP (Apache-2.0,
 compatibile con la GPLv3), ma non ne copia il codice.
+
+I dati delle attività commerciali sono © contributori di OpenStreetMap e sono
+disponibili con licenza Open Database License (ODbL):
+<https://www.openstreetmap.org/copyright>.
 
 ## Prossimi passi possibili
 

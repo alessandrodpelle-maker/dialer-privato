@@ -66,5 +66,8 @@ object NativeCore {
         allowList: String,
     ): Int
 
+    /** Nome dell'attività dal database incluso (asset non compresso), null se sconosciuto. */
+    @JvmStatic external fun businessName(fd: Int, offset: Long, length: Long, number: String, cc: String): String?
+
     @JvmStatic external fun matchesPattern(pattern: String, number: String): Boolean
 }

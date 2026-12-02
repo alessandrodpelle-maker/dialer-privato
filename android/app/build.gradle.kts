@@ -43,7 +43,7 @@ android {
         // Numero di build crescente (GitHub Actions) così Obtainium riconosce gli aggiornamenti.
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = build
-        versionName = "0.5.0"
+        versionName = "0.6.0"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -72,6 +72,9 @@ android {
         includeInApk = false
         includeInBundle = false
     }
+
+    // Il database delle attività resta non compresso nell'APK: si legge a pezzi, senza copiarlo.
+    androidResources { noCompress += "bin" }
 
     // Solo i controlli di sicurezza, trattati come errori: un problema blocca la release.
     lint {

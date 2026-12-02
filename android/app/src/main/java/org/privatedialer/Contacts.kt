@@ -29,6 +29,8 @@ data class RecentCall(
     val photo: String?,
     val typeLabel: String,
     var count: Int = 1,
+    /** Nome dell'attività (database OpenStreetMap) se il numero non è in rubrica. */
+    var business: String? = null,
 )
 
 /** Accesso locale a rubrica, registro chiamate e numeri bloccati di sistema. */

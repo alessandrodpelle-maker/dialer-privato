@@ -70,6 +70,7 @@
 
         <activity android:name=".RecordingsActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".CardActivity" android:exported="false" />
 
         <service
             android:name=".DialerInCallService"

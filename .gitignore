@@ -10,3 +10,4 @@ android/keystore.properties
 *.keystore
 dist/
 screenshots/
+android/app/src/main/assets/aziende.bin

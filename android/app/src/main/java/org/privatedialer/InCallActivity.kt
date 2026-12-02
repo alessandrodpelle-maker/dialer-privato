@@ -43,6 +43,10 @@ class InCallActivity : BaseActivity() {
     private lateinit var dtmfDigits: TextView
     private lateinit var incoming: LinearLayout
     private lateinit var endBtn: View
+    private lateinit var cardImg: ImageView
+    private lateinit var cardScrim: View
+    private lateinit var root: LinearLayout
+    private var cardBitmap: android.graphics.Bitmap? = null
     private var swipe: SwipeAnswerView? = null
     private var ringingShown: Call? = null
     private val toggles = mutableMapOf<String, Pair<FrameLayout, ImageView>>()
@@ -58,6 +62,14 @@ class InCallActivity : BaseActivity() {
     /** Cache dei dati che non cambiano durante la chiamata (rubrica, account). */
     private val contactCache = HashMap<String, Pair<String, String?>?>()
     private val accountCache = HashMap<android.telecom.PhoneAccountHandle, String?>()
+
+    private val businessCache = HashMap<String, String?>()
+
+    private fun businessFor(num: String): String? {
+        if (!Prefs(this).businessIds) return null
+        if (!businessCache.containsKey(num)) businessCache[num] = BusinessDb.name(this, num)
+        return businessCache[num]
+    }
 
     private fun contactFor(num: String): Pair<String, String?>? {
         if (!contactCache.containsKey(num)) contactCache[num] = Contacts.lookup(this, num)
@@ -121,7 +133,7 @@ class InCallActivity : BaseActivity() {
             addView(avatar, FrameLayout.LayoutParams(dp(128), dp(128), Gravity.CENTER))
             addView(dtmfPad, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         }
-        val root = vbox().apply {
+        root = vbox().apply {
             setBackgroundColor(bg)
             addView(top)
             addView(secondaryBar, lp(WRAP, WRAP).apply { gravity = Gravity.CENTER_HORIZONTAL })
@@ -130,7 +142,22 @@ class InCallActivity : BaseActivity() {
             addView(incoming, lp(MATCH, WRAP).apply { setMargins(dp(24), 0, dp(24), dp(32)) })
             addView(endBtn, lp(dp(72), dp(72)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(40) })
         }
-        setContentView(root)
+        // Card del contatto: immagine a tutto schermo dietro i comandi, con velatura per leggere bene
+        cardImg = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; visibility = View.GONE }
+        cardScrim = View(this).apply {
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xA6000000.toInt(), 0x33000000, 0xCC000000.toInt()),
+            )
+            visibility = View.GONE
+        }
+        val frame = FrameLayout(this).apply {
+            setBackgroundColor(bg)
+            addView(cardImg, FrameLayout.LayoutParams(MATCH, MATCH))
+            addView(cardScrim, FrameLayout.LayoutParams(MATCH, MATCH))
+            addView(root, FrameLayout.LayoutParams(MATCH, MATCH))
+        }
+        setContentView(frame)
         styleSystemBars(bg, true)
         handleAction(intent)
     }
@@ -163,6 +190,29 @@ class InCallActivity : BaseActivity() {
     override fun onPause() {
         visible = false
         super.onPause()
+    }
+
+    /** Mostra la card del contatto; l'immagine resta in memoria solo finché la schermata è aperta. */
+    private fun applyCard(card: CallCards.Card?) {
+        cardImg.setImageDrawable(null)
+        cardBitmap = null
+        val bmp = card?.image?.let { CallCards.loadForScreen(this, it) }
+        cardBitmap = bmp
+        cardImg.setImageBitmap(bmp)
+        cardImg.visibility = if (bmp != null) View.VISIBLE else View.GONE
+        cardScrim.visibility = cardImg.visibility
+        avatar.visibility = if (bmp != null) View.INVISIBLE else View.VISIBLE
+        val color = card?.color ?: bg
+        (cardImg.parent as View).setBackgroundColor(color)
+        root.setBackgroundColor(if (bmp != null || card?.color != null) 0 else bg)
+        styleSystemBars(if (bmp != null) 0xFF000000.toInt() else color, true)
+        name.typeface = CallCards.typeface(card?.font ?: 0)
+    }
+
+    override fun onDestroy() {
+        if (::cardImg.isInitialized) cardImg.setImageDrawable(null)
+        cardBitmap = null
+        super.onDestroy()
     }
 
     override fun onStop() {
@@ -338,12 +388,18 @@ class InCallActivity : BaseActivity() {
         val num = call.number()
         val key = num.ifEmpty { "privato" }
         val contact = contactFor(num)
-        name.text = contact?.first ?: num.ifEmpty { "Numero privato" }
-        number.text = if (contact != null) num else ""
-        number.visibility = if (contact != null) View.VISIBLE else View.GONE
+        val business = if (contact == null) businessFor(num) else null
+        name.text = contact?.first ?: business ?: num.ifEmpty { "Numero privato" }
+        number.text = when {
+            contact != null -> num
+            business != null -> "$num · Attività"
+            else -> ""
+        }
+        number.visibility = if (number.text.isNotEmpty()) View.VISIBLE else View.GONE
         if (shownKey != key) {
             avatar.setAvatar(contact?.first, key, contact?.second)
             shownKey = key
+            applyCard(if (contact != null) CallCards.forNumber(this, num) else null)
         }
         val account = accountFor(call.details.accountHandle)
         status.text = when (st) {

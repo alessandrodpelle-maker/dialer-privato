@@ -12,6 +12,10 @@ crate-type = ["cdylib", "rlib"]
 name = "dialer-decrypt"
 path = "src/bin/decrypt.rs"
 
+[[bin]]
+name = "aziende-build"
+path = "src/bin/aziende_build.rs"
+
 [features]
 default = ["mp3"]
 mp3 = ["dep:mp3lame-encoder"]
@@ -22,6 +26,7 @@ getrandom = "0.2"
 zeroize = "1"
 rtrb = "0.3"
 thiserror = "2"
+miniz_oxide = "0.8"
 mp3lame-encoder = { version = "0.3.0", optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]

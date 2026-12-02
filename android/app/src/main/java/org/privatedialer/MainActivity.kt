@@ -189,6 +189,9 @@ class MainActivity : BaseActivity() {
             val people = Contacts.people(contacts)
             val favs = Contacts.favorites(contacts)
             val recents = runCatching { Contacts.recents(app) }.getOrDefault(emptyList())
+            if (Prefs(app).businessIds) recents.forEach { r ->
+                if (r.name.isNullOrBlank() && r.number.isNotEmpty()) r.business = BusinessDb.name(app, r.number)
+            }
             runOnUiThread {
                 loadPending = false
                 if (isDestroyed) return@runOnUiThread
@@ -346,7 +349,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun bindRecent(row: ListRow, c: RecentCall) {
-        val name = c.name?.takeIf { it.isNotBlank() }
+        val name = c.name?.takeIf { it.isNotBlank() } ?: c.business
         row.avatar.setAvatar(name, c.number, c.photo)
         val missed = c.type == CallLog.Calls.MISSED_TYPE || c.type == CallLog.Calls.REJECTED_TYPE
         val title = (name ?: c.number.ifEmpty { "Numero privato" }) + if (c.count > 1) " (${c.count})" else ""

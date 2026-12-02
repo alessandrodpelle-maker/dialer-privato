@@ -330,3 +330,48 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_matchesPattern<'l>(
     let (p, n) = (jstr(&mut env, &pattern), jstr(&mut env, &number));
     if guard(false, || crate::spam::matches(&p, &n)) { JNI_TRUE } else { JNI_FALSE }
 }
+
+/// Indice del database delle attività in memoria (si ricarica se cambia il file).
+static AZIENDE: Mutex<Option<((i64, i64), crate::aziende::Index)>> = Mutex::new(None);
+
+/// Nome dell'attività per un numero, dal database incluso nell'APK (asset non compresso).
+/// `fd`/`offset`/`length` vengono da un AssetFileDescriptor: si legge con pread, senza copie.
+#[no_mangle]
+pub extern "system" fn Java_org_privatedialer_NativeCore_businessName<'l>(
+    mut env: JNIEnv<'l>,
+    _c: JClass<'l>,
+    fd: jint,
+    offset: jlong,
+    length: jlong,
+    number: JString<'l>,
+    cc: JString<'l>,
+) -> jstring {
+    use std::mem::ManuallyDrop;
+    use std::os::unix::fs::FileExt;
+    use std::os::unix::io::FromRawFd;
+    let (number, cc) = (jstr(&mut env, &number), jstr(&mut env, &cc));
+    let found = guard(None, || {
+        if fd < 0 || offset < 0 || length <= 0 {
+            return None;
+        }
+        let key = crate::aziende::key(&number, &cc)?;
+        // SAFETY: il descrittore resta di proprietà di Kotlin; ManuallyDrop evita di chiuderlo.
+        let file = ManuallyDrop::new(unsafe { File::from_raw_fd(fd) });
+        let read_at = |off: u64, buf: &mut [u8]| -> std::io::Result<()> {
+            if off + buf.len() as u64 > length as u64 {
+                return Err(std::io::ErrorKind::UnexpectedEof.into());
+            }
+            file.read_exact_at(buf, offset as u64 + off)
+        };
+        let mut slot = AZIENDE.lock().ok()?;
+        if slot.as_ref().map(|(id, _)| *id) != Some((offset, length)) {
+            *slot = Some(((offset, length), crate::aziende::read_index(&read_at).ok()?));
+        }
+        let (_, index) = slot.as_ref()?;
+        crate::aziende::lookup(index, &read_at, key)
+    });
+    match found.and_then(|s| env.new_string(s).ok()) {
+        Some(s) => s.into_raw(),
+        None => std::ptr::null_mut(),
+    }
+}

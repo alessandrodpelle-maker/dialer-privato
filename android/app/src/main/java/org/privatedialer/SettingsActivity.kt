@@ -271,6 +271,14 @@ class SettingsActivity : BaseActivity() {
         note("Il filtro funziona solo sul telefono: nessun numero viene inviato a servizi esterni.")
         switchRow("Filtra chiamate spam", null, { prefs.spamEnabled }) { prefs.spamEnabled = it }
         val on = prefs.spamEnabled
+        header("ID chiamante")
+        switchRow(
+            "Riconosci le attività commerciali",
+            if (BusinessDb.available(this)) "Nome di negozi e uffici da OpenStreetMap, cercato sul telefono"
+            else "Database non incluso in questa versione",
+            { prefs.businessIds },
+        ) { prefs.businessIds = it }
+
         header("Regole")
         switchRow("Blocca numeri nascosti", "Chiamate con ID chiamante privato", { prefs.blockHidden }, on) { prefs.blockHidden = it }
         switchRow("Blocca numeri non in rubrica", "Passano solo i tuoi contatti", { prefs.blockUnknown }, on) { prefs.blockUnknown = it }
@@ -638,6 +646,7 @@ class SettingsActivity : BaseActivity() {
         row("Licenza", "GNU GPL v3 o successiva. Software libero, senza alcuna garanzia.", null, null)
         row("Privacy", "Nessun permesso Internet, nessuna telemetria, nessun servizio Google. Tutto resta sul telefono.", null, null)
         row("Componenti", "Logica in Rust (dialer_core), encoder MP3 LAME (LGPL), encoder AAC/Opus/AMR di Android.", null, null)
+        row("Dati attività", "Nomi e numeri delle attività © contributori OpenStreetMap, licenza ODbL (openstreetmap.org/copyright).", null, null)
     }
 
     companion object {
