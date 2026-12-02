@@ -35,6 +35,7 @@ class InCallActivity : BaseActivity() {
     private lateinit var timer: TextView
     private lateinit var avatar: ImageView
     private lateinit var recBadge: TextView
+    private lateinit var quality: TextView
     private lateinit var secondaryBar: TextView
     private lateinit var controls: GridLayout
     private lateinit var dtmfPad: LinearLayout
@@ -84,6 +85,11 @@ class InCallActivity : BaseActivity() {
         number = text("", 16f, fg2, gravity = Gravity.CENTER)
         timer = text("", 16f, fg2, gravity = Gravity.CENTER)
         recBadge = text("", 13f, 0xFFF28B82.toInt(), medium = true, gravity = Gravity.CENTER)
+        quality = text("", 12f, fg, medium = true, gravity = Gravity.CENTER).apply {
+            setPadding(dp(10), dp(3), dp(10), dp(3))
+            background = roundRect(0xFF2C2C30.toInt(), dpf(10f))
+            visibility = View.GONE
+        }
         avatar = ImageView(this)
         secondaryBar = text("", 14f, fg, gravity = Gravity.CENTER).apply {
             setPadding(dp(16), dp(10), dp(16), dp(10))
@@ -92,7 +98,8 @@ class InCallActivity : BaseActivity() {
             visibility = View.GONE
         }
 
-        val top = vbox(status, name, number, timer, recBadge).apply {
+        val top = vbox(status, name, number, timer, quality, recBadge).apply {
+            (quality.layoutParams as LinearLayout.LayoutParams).apply { width = WRAP; gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6) }
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(24), dp(48), dp(24), dp(8))
         }
@@ -342,11 +349,13 @@ class InCallActivity : BaseActivity() {
         if (st == Call.STATE_ACTIVE && activeSince == 0L) activeSince = SystemClock.elapsedRealtime()
         updateTimer()
 
+        quality.text = if (st == Call.STATE_ACTIVE || st == Call.STATE_HOLDING) qualityLabel(call) else ""
+        quality.visibility = if (quality.text.isEmpty()) View.GONE else View.VISIBLE
+
         val mode = Prefs.effectiveMode(this)
         recBadge.text = when {
             RecordingService.running && mode == RecMode.ROOT -> "● REC · audio chiamata"
             RecordingService.running -> "● REC · microfono"
-            RecordingService.lastError != null -> "Registrazione non riuscita: ${RecordingService.lastError}"
             else -> ""
         }
         val second = CallManager.secondary()
@@ -370,6 +379,45 @@ class InCallActivity : BaseActivity() {
         setToggle("hold", st == Call.STATE_HOLDING, inCall && call.details.can(Call.Details.CAPABILITY_HOLD))
         setToggle("rec", RecordingService.running, st == Call.STATE_ACTIVE)
     }
+
+    /** "HD · VoLTE", "HD · Wi-Fi", "4G"…: solo API pubbliche, nessun permesso in più. */
+    private fun qualityLabel(call: Call): String {
+        val d = call.details
+        val parts = mutableListOf<String>()
+        if (d.hasProperty(Call.Details.PROPERTY_HIGH_DEF_AUDIO)) parts += "HD"
+        when {
+            d.hasProperty(Call.Details.PROPERTY_WIFI) -> parts += "Wi-Fi"
+            d.hasProperty(Call.Details.PROPERTY_SELF_MANAGED) || isVoip(d) -> parts += "VoIP"
+            else -> networkLabel()?.let { parts += it }
+        }
+        return parts.joinToString(" · ")
+    }
+
+    private val voipCache = HashMap<android.telecom.PhoneAccountHandle, Boolean>()
+
+    private fun isVoip(d: Call.Details): Boolean {
+        val h = d.accountHandle ?: return false
+        return voipCache.getOrPut(h) { Telephony.accounts(this).firstOrNull { it.handle == h }?.isSim == false }
+    }
+
+    @Suppress("MissingPermission")
+    private fun networkLabel(): String? = runCatching {
+        val tm = getSystemService(android.telephony.TelephonyManager::class.java) ?: return null
+        when (tm.voiceNetworkType) {
+            android.telephony.TelephonyManager.NETWORK_TYPE_LTE -> "VoLTE"
+            android.telephony.TelephonyManager.NETWORK_TYPE_NR -> "VoNR (5G)"
+            android.telephony.TelephonyManager.NETWORK_TYPE_IWLAN -> "Wi-Fi"
+            android.telephony.TelephonyManager.NETWORK_TYPE_UMTS,
+            android.telephony.TelephonyManager.NETWORK_TYPE_HSPA,
+            android.telephony.TelephonyManager.NETWORK_TYPE_HSPAP,
+            android.telephony.TelephonyManager.NETWORK_TYPE_HSDPA,
+            android.telephony.TelephonyManager.NETWORK_TYPE_HSUPA -> "3G"
+            android.telephony.TelephonyManager.NETWORK_TYPE_GSM,
+            android.telephony.TelephonyManager.NETWORK_TYPE_EDGE,
+            android.telephony.TelephonyManager.NETWORK_TYPE_GPRS -> "2G"
+            else -> null
+        }
+    }.getOrNull()
 
     companion object {
         /** true mentre la schermata di chiamata è in primo piano. */

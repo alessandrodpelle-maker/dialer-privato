@@ -102,7 +102,15 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun switchRow(title: String, summary: String?, get: () -> Boolean, enabled: Boolean = true, set: (Boolean) -> Unit) {
-        val sw = Switch(this).apply { isChecked = get(); isEnabled = enabled; isClickable = false }
+        val sw = Switch(this).apply {
+            isChecked = get(); isEnabled = enabled; isClickable = false
+            // colori espliciti: in modalità notte acceso e spento devono distinguersi bene
+            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+            val thumbOff = if (pal.dark) 0xFF9A9AA0.toInt() else 0xFFFFFFFF.toInt()
+            val trackOff = if (pal.dark) 0xFF3A3A3E.toInt() else 0xFFC7C7CC.toInt()
+            thumbTintList = android.content.res.ColorStateList(states, intArrayOf(pal.primary, thumbOff))
+            trackTintList = android.content.res.ColorStateList(states, intArrayOf((pal.primary and 0x00FFFFFF) or 0x80000000.toInt(), trackOff))
+        }
         val col = vbox(text(title, 16f, pal.text)).apply {
             if (!summary.isNullOrEmpty()) addView(text(summary, 14f, pal.textSecondary))
         }

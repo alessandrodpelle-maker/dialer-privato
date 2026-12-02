@@ -81,7 +81,7 @@ class Prefs(ctx: Context) {
     var countryCode get() = str("cc", "39"); set(v) = setStr("cc", v)
 
     // --- Registrazione ---
-    var autoRecord get() = bool("auto_record", true); set(v) = setBool("auto_record", v)
+    var autoRecord get() = bool("auto_record2", false); set(v) = setBool("auto_record2", v)
     var autoSpeaker get() = bool("auto_speaker2", false); set(v) = setBool("auto_speaker", v)
     var mode: RecMode
         get() = runCatching { RecMode.valueOf(str("mode", "AUTO")) }.getOrDefault(RecMode.AUTO)

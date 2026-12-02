@@ -49,6 +49,7 @@ class RecordingService : Service() {
         if (err != null) {
             Log.w(TAG, "registrazione non avviata: $err")
             lastError = err
+            Prefs(this).lastDiag = "registrazione non avviata: $err"
             stopSelf()
         } else {
             running = true
@@ -251,39 +252,13 @@ class RecordingService : Service() {
             lastPeak = peak
             lastDiag = (lastDiag ?: "") + " · picco $peak"
             Prefs(this).lastDiag = lastDiag ?: ""
-            if (peak in 0 until SILENCE_PEAK) warnSilent()
+            // nessun avviso a schermo: l'esito resta solo nella diagnosi
+            if (peak in 0 until SILENCE_PEAK) Log.i(TAG, "registrazione muta: $lastDiag")
         }
         running = false
         applyRetention(this)
         CallManager.notifyChanged()
         super.onDestroy()
-    }
-
-    /** Avvisa subito se la registrazione appena chiusa è muta, con la causa probabile. */
-    private fun warnSilent() {
-        val stock = stockMode
-        val connector = RecorderConnector.isEnabled(this)
-        val msg = when {
-            stock && !connector -> "Android ha silenziato il microfono durante la chiamata. Attiva il connettore di registrazione: Impostazioni > Registrazione chiamate."
-            stock -> "Android ha silenziato il microfono anche con il connettore attivo. Tieni aperta la schermata di chiamata e prova la sorgente \"Riconoscimento vocale\"."
-            else -> "L'audio della chiamata non è arrivato: prova un'altra frequenza di campionamento (16 o 8 kHz)."
-        }
-        lastError = "registrazione muta"
-        val open = PendingIntent.getActivity(
-            this, 1,
-            Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "recording")
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val n = Notification.Builder(this, App.CH_REC_WARN)
-            .setSmallIcon(android.R.drawable.stat_sys_warning)
-            .setContentTitle("Registrazione muta")
-            .setContentText(msg)
-            .setStyle(Notification.BigTextStyle().bigText(msg + "\n\nDiagnosi: " + (lastDiag ?: "-")))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .build()
-        runCatching { getSystemService(android.app.NotificationManager::class.java)?.notify(NOTIF_SILENT, n) }
     }
 
     companion object {
