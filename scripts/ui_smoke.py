@@ -161,6 +161,9 @@ def main(apk):
     # connettore di registrazione (servizio di accessibilità) attivo, come sul telefono reale
     sh(f"settings put secure enabled_accessibility_services {PKG}/{PKG}.RecorderConnector")
     sh("settings put secure accessibility_enabled 1")
+    # schermo sempre acceso durante la prova (altrimenti i passi finali non trovano l'interfaccia)
+    sh("svc power stayon true")
+    sh("settings put system screen_off_timeout 1800000")
     adb("logcat", "-c")
     sh("dumpsys batterystats --reset")
     # come sul telefono dopo il "Consenti": batteria senza limitazioni (niente finestra al primo avvio)
@@ -251,6 +254,13 @@ def main(apk):
     usage("schermata principale aperta")
 
     def recents_select():
+        # lo schermo può essersi spento durante le chiamate simulate
+        sh("input keyevent KEYCODE_WAKEUP")
+        sh("wm dismiss-keyguard")
+        sh("settings put system screen_off_timeout 1800000")
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(3)
+        shot("07-prima-della-selezione")
         tap("Recenti")
         for f in ("In entrata", "In uscita", "Tutte"):
             tap(f, wait=1)
@@ -265,14 +275,14 @@ def main(apk):
         if not tap("Seleziona tutto", wait=1):
             failures.append("selezione multipla non attivata")
             return
-        shot("07-selezione")
+        shot("08-selezione")
         tap("Annulla selezione", desc=True)
         sh(f"input swipe 360 {y + 160} 360 {y + 160} 900")
         time.sleep(1.5)
         tap("Elimina le chiamate selezionate", desc=True)
         if not (tap("Elimina", wait=2, required=False) or tap("ELIMINA", wait=2, required=False)):
             print("  ! pulsante di conferma non trovato (non bloccante)")
-        shot("08-dopo-eliminazione")
+        shot("09-dopo-eliminazione")
     step("recenti: filtri e selezione multipla", recents_select)
     step("uso ripetuto", endurance)
     sh("input keyevent KEYCODE_HOME")
@@ -296,15 +306,15 @@ def main(apk):
             print(f"  ! nel registro manca: {what}")
             failures.append(what)
     crashed = f"Process: {PKG}" in log
-    if crashed or failures:
-        print(f"PROVA FALLITA: crash={crashed} passi={failures}")
-        sys.exit(1)
     # schermate nel log (gli artefatti non sono sempre scaricabili): base64 tra marcatori
     import base64, glob, os
     for f in sorted(glob.glob("screenshots/*.png")):
         print(f"=== SHOT {os.path.basename(f)}")
         print(base64.b64encode(open(f, "rb").read()).decode())
         print("=== END")
+    if crashed or failures:
+        print(f"PROVA FALLITA: crash={crashed} passi={failures}")
+        sys.exit(1)
     print("PROVA SUPERATA")
 
 
