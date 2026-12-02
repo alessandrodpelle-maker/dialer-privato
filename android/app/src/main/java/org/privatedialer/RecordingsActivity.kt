@@ -37,8 +37,8 @@ class RecordingsActivity : BaseActivity() {
             background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))
             setOnClickListener { finish() }
         }
-        val toolbar = hbox(back, text("Registrazioni", 20f, pal.text).apply { setPadding(dp(16), 0, 0, 0) })
-            .apply { setPadding(dp(4), dp(8), dp(16), dp(8)) }
+        val toolbar = hbox(back, text("Registrazioni", 24f, pal.text).apply { setPadding(dp(12), 0, 0, 0) })
+            .apply { setPadding(dp(4), dp(24), dp(16), dp(16)) }
         status = text("", 14f, pal.textSecondary).apply { setPadding(dp(16), 0, dp(16), dp(8)) }
         adapter = RowAdapter(this, pal, emptyList(), ::bind)
         val list = ListView(this).apply {
@@ -50,9 +50,13 @@ class RecordingsActivity : BaseActivity() {
         empty = text("Nessuna registrazione", 16f, pal.textSecondary, gravity = Gravity.CENTER).apply {
             layoutParams = FrameLayout.LayoutParams(MATCH, MATCH)
         }
-        val frame = FrameLayout(this).apply { addView(list); addView(empty) }
+        val frame = FrameLayout(this).apply {
+            addView(list); addView(empty)
+            background = roundRect(pal.card, dpf(26f))
+            clipToOutline = true
+        }
         setContentView(vbox(toolbar, status, frame).apply {
-            (frame.layoutParams as LinearLayout.LayoutParams).apply { height = 0; weight = 1f }
+            (frame.layoutParams as LinearLayout.LayoutParams).apply { height = 0; weight = 1f; setMargins(dp(12), 0, dp(12), dp(12)) }
         })
     }
 

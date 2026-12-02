@@ -59,13 +59,13 @@ def tap(label, desc=False, wait=1.5, required=True):
 
 
 def swipe_answer(direction, required=True):
-    """Trascina il cerchio della chiamata in arrivo: 'su' risponde, 'giu' rifiuta."""
+    """Trascina il cerchio (gesto orizzontale predefinito): 'destra' risponde, 'sinistra' rifiuta."""
     for _ in range(4):
         for n in nodes():
             if (n.get("content-desc") or "") == "Scorri per rispondere":
                 x, y = center(n)
-                dy = -500 if direction == "su" else 500
-                sh(f"input swipe {x} {y} {x} {y + dy} 600")
+                d = 500 if direction == "destra" else -500
+                sh(f"input swipe {x} {y} {x + d} {y} 600")
                 time.sleep(3)
                 return True
         time.sleep(1.5)
@@ -73,6 +73,16 @@ def swipe_answer(direction, required=True):
         print("  ! schermata di chiamata in arrivo non trovata")
         failures.append(f"scorrimento {direction}")
     return False
+
+
+def shot(name):
+    """Salva una schermata in screenshots/ (caricata come artefatto della prova)."""
+    import os
+    os.makedirs("screenshots", exist_ok=True)
+    r = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=30)
+    if r.returncode == 0 and r.stdout:
+        with open(f"screenshots/{name}.png", "wb") as f:
+            f.write(r.stdout)
 
 
 def back(wait=1.0):
@@ -107,11 +117,13 @@ def main(apk):
     adb("logcat", "-c")
 
     step("avvio", lambda: (sh(f"am start -W -n {PKG}/.MainActivity"), time.sleep(5)))
-    step("schede", lambda: [tap(t) for t in ("Preferiti", "Contatti", "Recenti")])
+    shot("01-recenti")
+    step("schede", lambda: [(tap(t), shot(f"02-{t.lower()}")) for t in ("Preferiti", "Contatti", "Recenti")])
     step("ricerca", lambda: (tap("Cerca contatti"), sh("input text mario"), time.sleep(1), back(), back()))
 
     def dialpad():
         tap("Tastierino", desc=True)
+        shot("03-tastierino")
         for d in "3331":
             tap(d, wait=0.3)
         tap("Cancella", desc=True)
@@ -121,6 +133,7 @@ def main(apk):
     def settings():
         tap("Altre opzioni", desc=True)
         tap("Impostazioni")
+        shot("04-impostazioni")
         for page in ("Opzioni di visualizzazione", "Suoni e vibrazione", "Risposte rapide", "Chiamate",
                      "Numeri bloccati", "Filtro spam", "Registrazione chiamate", "Informazioni"):
             if tap(page, wait=2):
@@ -143,7 +156,9 @@ def main(apk):
         time.sleep(2)
         adb("emu", "gsm", "call", "3331234567")
         time.sleep(5)
-        swipe_answer("su")
+        shot("05-in-arrivo")
+        swipe_answer("destra")
+        shot("06-in-chiamata")
         adb("emu", "gsm", "accept", "3331234567")
         time.sleep(4)
         for t in ("Disattiva audio", "Vivavoce", "Tastiera", "Tastiera", "Attesa", "Attesa"):
@@ -159,7 +174,7 @@ def main(apk):
         time.sleep(2)
         adb("emu", "gsm", "call", "3337654321")
         time.sleep(5)
-        swipe_answer("giu")
+        swipe_answer("sinistra")
         adb("emu", "gsm", "cancel", "3337654321")
         time.sleep(3)
     step("chiamata rifiutata a scorrimento", declined)

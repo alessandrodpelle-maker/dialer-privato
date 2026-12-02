@@ -55,8 +55,8 @@ class Prefs(ctx: Context) {
     fun setQuickResponse(i: Int, v: String) = setStr("qr_$i", v)
 
     // --- Chiamata in arrivo ---
-    /** 0 scorrimento verticale, 1 orizzontale, 2 pulsanti */
-    var answerStyle get() = int("answer_style", 0); set(v) = setInt("answer_style", v)
+    /** 0 scorrimento verticale, 1 orizzontale (predefinito), 2 pulsanti */
+    var answerStyle get() = int("answer_style2", 1); set(v) = setInt("answer_style", v)
 
     // --- Account di chiamata ---
     /** "" = chiedi ogni volta, altrimenti PhoneAccountHandle serializzato */
@@ -77,7 +77,7 @@ class Prefs(ctx: Context) {
 
     // --- Registrazione ---
     var autoRecord get() = bool("auto_record", true); set(v) = setBool("auto_record", v)
-    var autoSpeaker get() = bool("auto_speaker", false); set(v) = setBool("auto_speaker", v)
+    var autoSpeaker get() = bool("auto_speaker2", false); set(v) = setBool("auto_speaker", v)
     var mode: RecMode
         get() = runCatching { RecMode.valueOf(str("mode", "AUTO")) }.getOrDefault(RecMode.AUTO)
         set(v) = setStr("mode", v.name)

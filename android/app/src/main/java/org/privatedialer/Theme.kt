@@ -13,18 +13,20 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowInsetsController
 
-/** Colori ispirati al dialer AOSP, chiaro e scuro. */
+/** Colori dell'unico tema, moderno: sfondo grigio chiaro o nero, schede arrotondate. */
 class Palette(val dark: Boolean) {
-    val bg = if (dark) 0xFF202124.toInt() else Color.WHITE
-    val surface = if (dark) 0xFF2D2E31.toInt() else 0xFFF1F3F4.toInt()
-    val text = if (dark) 0xFFE8EAED.toInt() else 0xFF202124.toInt()
-    val textSecondary = if (dark) 0xFF9AA0A6.toInt() else 0xFF5F6368.toInt()
-    val primary = if (dark) 0xFF8AB4F8.toInt() else 0xFF1A73E8.toInt()
-    val onPrimary = if (dark) 0xFF202124.toInt() else Color.WHITE
-    val divider = if (dark) 0xFF3C4043.toInt() else 0xFFE0E0E0.toInt()
-    val green = 0xFF1E8E3E.toInt()
+    val bg = if (dark) 0xFF000000.toInt() else 0xFFF3F3F6.toInt()
+    /** Schede e barra di ricerca. */
+    val card = if (dark) 0xFF1A1A1C.toInt() else Color.WHITE
+    val surface = card
+    val text = if (dark) 0xFFF2F2F2.toInt() else 0xFF111111.toInt()
+    val textSecondary = if (dark) 0xFF8E8E93.toInt() else 0xFF7A7A80.toInt()
+    val primary = if (dark) 0xFF5B9BFF.toInt() else 0xFF2F6FED.toInt()
+    val onPrimary = Color.WHITE
+    val divider = if (dark) 0xFF2C2C2E.toInt() else 0xFFE5E5EA.toInt()
+    val green = 0xFF23A55A.toInt()
     val red = 0xFFD93025.toInt()
-    val missed = if (dark) 0xFFF28B82.toInt() else 0xFFD93025.toInt()
+    val missed = if (dark) 0xFFFF6B6B.toInt() else 0xFFD93025.toInt()
     val ripple = if (dark) 0x33FFFFFF else 0x1F000000
 }
 

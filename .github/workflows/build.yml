@@ -96,6 +96,14 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics
           script: python3 scripts/ui_smoke.py artifact/android/app/build/outputs/apk/release/app-release.apk
 
+      # schermate della prova (senza dati personali: emulatore vuoto)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: schermate
+          path: screenshots/
+          retention-days: 7
+
   release:
     needs: emulator-test
     if: github.ref == 'refs/heads/main'

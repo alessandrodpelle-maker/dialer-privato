@@ -28,13 +28,14 @@ import android.widget.PopupMenu
 import android.widget.TextView
 
 /**
- * Schermata principale sul modello del dialer AOSP: barra di ricerca,
+ * Schermata principale: titolo grande, barra di ricerca,
  * schede Preferiti / Recenti / Contatti, pulsante del tastierino e
  * tastierino a scomparsa con ricerca smart-dial (T9 in Rust).
  */
 class MainActivity : BaseActivity() {
 
     private lateinit var search: EditText
+    private var title: TextView? = null
     private lateinit var pages: List<View>
     private lateinit var tabs: List<LinearLayout>
     private lateinit var bottomNav: LinearLayout
@@ -59,9 +60,19 @@ class MainActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         val root = FrameLayout(this)
         val column = vbox()
+        run {
+            // titolo grande in alto, contenuti più vicini al pollice
+            title = text("Telefono", 34f, pal.text, gravity = Gravity.CENTER).apply {
+                typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
+            }
+            column.addView(title, lp(MATCH, dp(150)))
+        }
         column.addView(searchBar(), lp(MATCH, WRAP).apply { setMargins(dp(16), dp(12), dp(16), dp(8)) })
 
-        val content = FrameLayout(this)
+        val content = FrameLayout(this).apply {
+            background = roundRect(pal.card, dpf(26f))
+            clipToOutline = true
+        }
         recentsAdapter = RowAdapter(this, pal, emptyList(), ::bindRecent)
         contactsAdapter = RowAdapter(this, pal, emptyList(), ::bindContact)
         resultsAdapter = RowAdapter(this, pal, emptyList(), ::bindContact)
@@ -103,7 +114,7 @@ class MainActivity : BaseActivity() {
         pages = listOf(favPage, recentsPage, contactsList)
         pages.forEach { content.addView(it) }
         content.addView(results)
-        column.addView(content, lp(MATCH, 0, 1f))
+        column.addView(content, lp(MATCH, 0, 1f).apply { setMargins(dp(12), dp(4), dp(12), dp(8)) })
 
         bottomNav = bottomNavigation()
         column.addView(bottomNav)
@@ -251,19 +262,29 @@ class MainActivity : BaseActivity() {
                 setOnClickListener { selectTab(i) }
             }
         }
+        tabs.forEach { t ->
+            t.getChildAt(0).visibility = View.GONE
+            (t.getChildAt(1) as TextView).apply { textSize = 15f; setPadding(dp(16), dp(6), dp(16), dp(6)) }
+            (t.getChildAt(1).layoutParams as LinearLayout.LayoutParams).gravity = Gravity.CENTER_HORIZONTAL
+            t.setPadding(0, dp(8), 0, dp(14))
+        }
         return hbox().apply {
             tabs.forEach { addView(it, lp(0, WRAP, 1f)) }
             setBackgroundColor(pal.bg)
-            elevation = dpf(8f)
         }
     }
 
     private fun selectTab(i: Int) {
         currentTab = i
+        title?.text = listOf("Preferiti", "Recenti", "Contatti")[i]
         tabs.forEachIndexed { idx, tab ->
             val color = if (idx == i) pal.primary else pal.textSecondary
             (tab.getChildAt(0) as ImageView).imageTintList = android.content.res.ColorStateList.valueOf(color)
-            (tab.getChildAt(1) as TextView).setTextColor(color)
+            (tab.getChildAt(1) as TextView).apply {
+                setTextColor(if (idx == i) pal.text else pal.textSecondary)
+                typeface = android.graphics.Typeface.create("sans-serif-medium", if (idx == i) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                background = if (idx == i) roundRect(if (pal.dark) 0x26FFFFFF else 0x14000000, dpf(18f)) else null
+            }
         }
         if (search.text.isEmpty()) pages.forEachIndexed { idx, v -> v.visibility = if (idx == i) View.VISIBLE else View.GONE }
     }
@@ -426,7 +447,11 @@ class MainActivity : BaseActivity() {
         }
         return vbox(header, grid).apply {
             addView(call, lp(dp(64), dp(64)).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, dp(8), 0, dp(20)) })
-            setBackgroundColor(pal.bg)
+            val r = dpf(28f)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(pal.card)
+                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            }
             elevation = dpf(12f)
             isClickable = true
         }

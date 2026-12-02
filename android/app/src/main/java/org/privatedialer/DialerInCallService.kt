@@ -15,6 +15,8 @@ import android.telecom.InCallService
  */
 class DialerInCallService : InCallService() {
 
+    /** Chiamate per cui abbiamo già controllato il vivavoce (non si interferisce con l'utente dopo). */
+    private val speakerChecked = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Call, Boolean>())
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
 
     private val callback = object : Call.Callback() {
@@ -54,6 +56,11 @@ class DialerInCallService : InCallService() {
         when (call.st()) {
             Call.STATE_ACTIVE -> {
                 cancelIncoming()
+                // vivavoce spento alla risposta, salvo scelta esplicita dell'utente
+                if (!Prefs(this).autoSpeaker && CallManager.isSpeaker && !speakerChecked.contains(call)) {
+                    CallManager.setSpeaker(false)
+                }
+                speakerChecked += call
                 if (Prefs(this).autoRecord && !RecordingService.running) RecordingService.start(this, call)
             }
             Call.STATE_DISCONNECTED -> cancelIncoming()

@@ -105,7 +105,12 @@ class RecordingService : Service() {
             MediaRecorder.AudioSource.UNPROCESSED, MediaRecorder.AudioSource.MIC,
         )
         val first = bySetting.getOrElse(preferred) { MediaRecorder.AudioSource.VOICE_RECOGNITION }
-        val order = (listOf(first) + bySetting + MediaRecorder.AudioSource.CAMCORDER).distinct()
+        // "comunicazione" solo se scelta dall'utente: su alcuni telefoni cambia l'instradamento audio
+        val auto = listOf(
+            MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.UNPROCESSED,
+            MediaRecorder.AudioSource.MIC, MediaRecorder.AudioSource.CAMCORDER,
+        )
+        val order = (listOf(first) + auto).distinct()
         return startCapture(order, rate, channels, probe = true)
     }
 

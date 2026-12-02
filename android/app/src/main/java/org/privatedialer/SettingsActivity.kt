@@ -28,7 +28,11 @@ class SettingsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
-        body = vbox()
+        body = vbox().apply {
+            background = roundRect(pal.card, dpf(26f))
+            clipToOutline = true
+            setPadding(0, dp(8), 0, dp(8))
+        }
         val back = icon(R.drawable.ic_arrow_back, pal.text).apply {
             contentDescription = "Indietro"
             setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -36,10 +40,13 @@ class SettingsActivity : BaseActivity() {
             background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))
             setOnClickListener { finish() }
         }
-        val toolbar = hbox(back, text(TITLES[page] ?: "Impostazioni", 20f, pal.text).apply {
-            setPadding(dp(16), 0, 0, 0)
-        }).apply { setPadding(dp(4), dp(8), dp(16), dp(8)) }
-        setContentView(vbox(toolbar, ScrollView(this).apply { addView(body) }).apply {
+        val toolbar = hbox(back, text(TITLES[page] ?: "Impostazioni", 24f, pal.text).apply {
+            setPadding(dp(12), 0, 0, 0)
+        }).apply { setPadding(dp(4), dp(24), dp(16), dp(16)) }
+        val scroll = ScrollView(this).apply {
+            addView(body, android.widget.FrameLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(12), 0, dp(12), dp(16)) })
+        }
+        setContentView(vbox(toolbar, scroll).apply {
             (getChildAt(1).layoutParams as LinearLayout.LayoutParams).apply { height = 0; weight = 1f }
         })
     }

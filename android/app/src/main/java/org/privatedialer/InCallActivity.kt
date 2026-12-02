@@ -18,12 +18,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Schermata di chiamata in stile AOSP: sfondo scuro, avatar grande,
+ * Schermata di chiamata: sfondo scuro, avatar grande,
  * griglia di pulsanti tondi e pulsante rosso per chiudere.
  */
 class InCallActivity : BaseActivity() {
 
-    private val bg = 0xFF202124.toInt()
+    private val bg = 0xFF0E0E10.toInt()
     private val fg = 0xFFE8EAED.toInt()
     private val fg2 = 0xFF9AA0A6.toInt()
 
