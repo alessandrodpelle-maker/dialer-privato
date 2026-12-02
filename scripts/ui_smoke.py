@@ -27,7 +27,9 @@ def alive():
 
 
 def nodes():
-    sh("uiautomator dump /sdcard/ui.xml", timeout=30)
+    out = sh("uiautomator dump /sdcard/ui.xml", timeout=30)
+    if "dumped" not in out:
+        print(f"  (uiautomator: {out.strip()[:120]})")
     xml = adb("exec-out", "cat /sdcard/ui.xml")
     try:
         root = ET.fromstring(xml[xml.find("<"):]) if "<" in xml else None
@@ -181,11 +183,15 @@ def main(apk):
     step("riavvio", lambda: (sh(f"am force-stop {PKG}"), sh(f"am start -W -n {PKG}/.MainActivity"), time.sleep(4)))
 
     log = adb("logcat", "-d", "-v", "brief", "AndroidRuntime:E", "DEBUG:F", "libc:F", "dialer_core:I",
-              "RecordingService:W", "SpamScreening:W", "*:S")
+              "RecordingService:W", "SpamScreening:W", "InCall:I", "*:S")
     if "picco" not in log:
         print("  ! nessuna registrazione chiusa durante la prova")
     print("=== LOGCAT ===")
     print(log[-20000:])
+    for what in ("risposta a scorrimento", "rifiuto a scorrimento"):
+        if what not in log:
+            print(f"  ! nel registro manca: {what}")
+            failures.append(what)
     crashed = f"Process: {PKG}" in log
     if crashed or failures:
         print(f"PROVA FALLITA: crash={crashed} passi={failures}")

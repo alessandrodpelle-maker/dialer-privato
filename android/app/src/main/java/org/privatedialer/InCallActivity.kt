@@ -172,8 +172,14 @@ class InCallActivity : BaseActivity() {
     private fun buildIncoming(): LinearLayout {
         swipe = SwipeAnswerView(
             this,
-            onAnswer = { CallManager.calls.firstOrNull { it.st() == Call.STATE_RINGING }?.let(CallManager::answer) },
-            onDecline = { CallManager.calls.firstOrNull { it.st() == Call.STATE_RINGING }?.let(CallManager::hangup) },
+            onAnswer = {
+                android.util.Log.i("InCall", "risposta a scorrimento")
+                CallManager.calls.firstOrNull { it.st() == Call.STATE_RINGING }?.let(CallManager::answer)
+            },
+            onDecline = {
+                android.util.Log.i("InCall", "rifiuto a scorrimento")
+                CallManager.calls.firstOrNull { it.st() == Call.STATE_RINGING }?.let(CallManager::hangup)
+            },
         )
         val msg = hbox(
             icon(R.drawable.ic_message, fg, 20),
