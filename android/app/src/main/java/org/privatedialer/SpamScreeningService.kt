@@ -39,11 +39,13 @@ class SpamScreeningService : CallScreeningService() {
             NativeCore.spamVerdict(
                 number, inContacts, hidden,
                 prefs.blockHidden, prefs.blockUnknown, prefs.blockForeign,
-                prefs.countryCode, prefs.spamList, prefs.spamAllow,
+                prefs.countryCode, prefs.spamList + "\n" + SpamLists.combined(this), prefs.spamAllow,
             )
         }.getOrDefault(0)
         if (verdict == 0) {
-            respondToCall(details, allow); return
+            respondToCall(details, allow)
+            runCatching { SpamLists.refreshDue(this) }
+            return
         }
         val resp = CallResponse.Builder()
         if (prefs.spamAction == 1) {
@@ -53,6 +55,7 @@ class SpamScreeningService : CallScreeningService() {
                 .setSkipCallLog(prefs.spamSkipLog)
         }
         respondToCall(details, resp.build())
+        runCatching { SpamLists.refreshDue(this) }
         if (prefs.spamNotify) notifyBlocked(number.ifEmpty { "Numero privato" }, verdict, prefs.spamAction == 1)
     }
 

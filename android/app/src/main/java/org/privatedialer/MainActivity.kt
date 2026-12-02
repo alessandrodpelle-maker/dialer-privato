@@ -146,6 +146,7 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         ensureRoleAndPermissions()
+        runCatching { SpamLists.refreshDue(this) }
         tone = if (Prefs(this).dialpadTones) runCatching { ToneGenerator(AudioManager.STREAM_DTMF, 70) }.getOrNull() else null
         reload()
     }

@@ -268,8 +268,35 @@ class SettingsActivity : BaseActivity() {
         row("Prefisso di casa", "+${prefs.countryCode}") {
             editText("Prefisso internazionale", prefs.countryCode, false, "39") { prefs.countryCode = it.trim().trimStart('+').ifEmpty { "39" } }
         }
+        header("Liste antispam")
+        val lists = SpamLists.all(this)
+        if (lists.isEmpty()) note("Nessuna lista importata. Le liste sono file di testo che puoi scaricare o preparare tu.")
+        val df = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+        lists.forEach { l ->
+            val parts = mutableListOf(
+                if (l.enabled) "${l.count} numeri" else "disattivata",
+                if (l.updated > 0) "agg. " + df.format(java.util.Date(l.updated)) else "mai aggiornata",
+            )
+            if (l.auto) parts += "automatica"
+            if (l.error != null) parts += "⚠ ${l.error}"
+            row(l.name, parts.joinToString(" · "), R.drawable.ic_block) { listActions(l) }
+        }
+        row("Aggiungi lista da file", "File .txt o .csv, da questo telefono o da un'app di sincronizzazione", R.drawable.ic_add_call) {
+            val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/*", "application/csv", "application/octet-stream"))
+            runCatching { @Suppress("DEPRECATION") startActivityForResult(i, REQ_LIST) }
+                .onFailure { Toast.makeText(this, "Nessuna app per scegliere i file", Toast.LENGTH_LONG).show() }
+        }
+        row("Come preparare una lista", "Formato, esempi e aggiornamento automatico", R.drawable.ic_message) {
+            AlertDialog.Builder(this).setTitle("Liste antispam").setMessage(SpamLists.FORMAT_HELP)
+                .setPositiveButton("OK", null).show()
+                .findViewById<TextView>(android.R.id.message)?.setTextIsSelectable(true)
+        }
+        if (lists.isNotEmpty()) row("Aggiorna tutte ora", null, R.drawable.ic_history) { refreshLists(lists) }
+
+        header("Lista personale")
         val listCount = prefs.spamList.lines().count { it.substringBefore('#').isNotBlank() }
-        row("Elenco spam", "$listCount schemi · es. +39899* blocca i numeri a sovrapprezzo") {
+        row("Elenco personale", "$listCount schemi · es. +39899* blocca i numeri a sovrapprezzo") {
             editText("Elenco spam (uno per riga)", prefs.spamList, true) { prefs.spamList = it }
         }
         val allowCount = prefs.spamAllow.lines().count { it.substringBefore('#').isNotBlank() }
@@ -307,6 +334,7 @@ class SettingsActivity : BaseActivity() {
                 Toast.makeText(this, "Diagnosi copiata", Toast.LENGTH_SHORT).show()
             }
         }
+        batteryRow()
         switchRow("Registra automaticamente", "Tutte le chiamate, senza alcun segnale acustico", { prefs.autoRecord }) { prefs.autoRecord = it }
         choice(
             "Modalità", listOf(
@@ -437,6 +465,73 @@ class SettingsActivity : BaseActivity() {
 
     private data class Quad(val a: String, val b: String, val c: String, val d: () -> Unit)
 
+    private fun listActions(l: SpamList) {
+        val items = arrayOf(
+            "Aggiorna ora",
+            if (l.enabled) "Disattiva" else "Attiva",
+            if (l.auto) "Aggiornamento automatico: disattiva" else "Aggiornamento automatico: attiva",
+            "Elimina",
+        )
+        AlertDialog.Builder(this).setTitle(l.name).setItems(items) { _, i ->
+            when (i) {
+                0 -> refreshLists(listOf(l))
+                1 -> { SpamLists.setEnabled(this, l.id, !l.enabled); build() }
+                2 -> { SpamLists.setAuto(this, l.id, !l.auto); build() }
+                3 -> AlertDialog.Builder(this).setMessage("Eliminare la lista \"${l.name}\"?")
+                    .setPositiveButton("Elimina") { _, _ -> SpamLists.delete(this, l.id); build() }
+                    .setNegativeButton("Annulla", null).show()
+            }
+        }.show()
+    }
+
+    private fun refreshLists(lists: List<SpamList>) {
+        Thread {
+            val res = lists.map { it.name to SpamLists.refreshOne(applicationContext, it) }
+            runOnUiThread {
+                val msg = res.joinToString("\n") { (n, c) -> if (c >= 0) "$n: $c numeri" else "$n: non aggiornata" }
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                build()
+            }
+        }.start()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        if (requestCode != REQ_LIST || resultCode != RESULT_OK || uri == null) return
+        Thread {
+            val msg = runCatching { SpamLists.import(applicationContext, uri) }.getOrElse { "Importazione non riuscita: ${it.message}" }
+            runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show(); build() }
+        }.start()
+    }
+
+    /** Risparmio energetico: l'app non deve essere fermata dal sistema durante chiamate e registrazioni. */
+    private fun batteryRow() {
+        val pm = getSystemService(android.os.PowerManager::class.java)
+        val free = pm?.isIgnoringBatteryOptimizations(packageName) == true
+        row(
+            "Risparmio energetico",
+            if (free) "Senza restrizioni: il sistema non ferma l'app"
+            else "Ottimizzata: su alcuni telefoni il sistema può fermare registrazione e connettore. Tocca per sistemare",
+            R.drawable.ic_history,
+        ) {
+            AlertDialog.Builder(this)
+                .setTitle("Risparmio energetico")
+                .setMessage(
+                    "Le chiamate arrivano sempre: Android collega il dialer predefinito anche col telefono in standby. " +
+                        "Alcuni produttori (Motorola, Samsung, Xiaomi…) però fermano le app in background in modo aggressivo, " +
+                        "e questo può interrompere la registrazione o spegnere il connettore.\n\n" +
+                        "Tocca \"Info app\", poi Batteria (o \"Utilizzo batteria app\") e scegli \"Senza restrizioni\".\n\n" +
+                        "Su Samsung controlla anche Impostazioni > Assistenza dispositivo > Batteria > Limiti utilizzo in background: " +
+                        "l'app non deve essere tra le \"App in sospensione\"."
+                )
+                .setPositiveButton("Info app") { _, _ -> RecorderConnector.openAppInfo(this) }
+                .setNegativeButton("Chiudi", null)
+                .show()
+        }
+    }
+
     private fun estimate(): String {
         val f = prefs.format
         val ch = if (prefs.stereo && f != RecFormat.AMR_NB && f != RecFormat.AMR_WB) 2 else 1
@@ -455,6 +550,7 @@ class SettingsActivity : BaseActivity() {
 
     companion object {
         const val EXTRA_PAGE = "page"
+        private const val REQ_LIST = 7
         private val TITLES = mapOf(
             "main" to "Impostazioni", "display" to "Opzioni di visualizzazione", "sounds" to "Suoni e vibrazione",
             "quick" to "Risposte rapide", "calls" to "Chiamate", "blocked" to "Numeri bloccati",

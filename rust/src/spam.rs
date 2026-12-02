@@ -27,10 +27,20 @@ pub struct Rules {
 }
 
 impl Rules {
+    /// Una voce per riga. Accetta anche CSV/TSV: conta solo il primo campo
+    /// (separatori `,` `;` tab), virgolette tolte. `#` inizia un commento.
+    /// Righe senza almeno 3 cifre (intestazioni, testo) sono ignorate.
     pub fn parse_list(text: &str) -> Vec<String> {
         text.lines()
-            .map(|l| l.split('#').next().unwrap_or("").trim().to_string())
-            .filter(|l| !l.is_empty())
+            .filter_map(|l| {
+                let l = l.split('#').next().unwrap_or("");
+                let first = l.split([',', ';', '\t']).next().unwrap_or("");
+                let entry = first.trim().trim_matches(|c| c == '"' || c == '\'').trim();
+                let digits = entry.chars().filter(|c| c.is_ascii_digit()).count();
+                let valid = digits >= 3
+                    && entry.chars().all(|c| c.is_ascii_digit() || " +*?-()./".contains(c));
+                valid.then(|| entry.to_string())
+            })
             .collect()
     }
 }
@@ -116,6 +126,14 @@ mod tests {
         assert!(matches("+3933?1234567", "+393351234567"));
         assert!(!matches("+3933?1234567", "+3933512345678"));
         assert!(matches("3331234567", "+39 333 1234567"));
+    }
+
+    #[test]
+    fn formati_liste() {
+        let l = Rules::parse_list(
+            "numero,descrizione\n\"+39 02 1234567\",call center\n0039899*;sovrapprezzo\n+393331112222\tspam\nciao\n12\n# commento\n",
+        );
+        assert_eq!(l, vec!["+39 02 1234567", "0039899*", "+393331112222"]);
     }
 
     #[test]
