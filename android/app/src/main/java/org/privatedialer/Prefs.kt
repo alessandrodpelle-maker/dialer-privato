@@ -81,6 +81,8 @@ class Prefs(ctx: Context) {
     /** Mostra il nome delle attività (database OpenStreetMap incluso). */
     var businessIds get() = bool("business_ids", true); set(v) = setBool("business_ids", v)
     /** Durata delle chiamate nell'elenco dei Recenti (spenta di default). */
+    /** Animazioni: 0 complete, 1 limitate (predefinito), 2 disattivate. */
+    var animations get() = int("animations", 1); set(v) { setInt("animations", v); Anim.level = v }
     var showCallDuration get() = bool("show_call_duration", false); set(v) = setBool("show_call_duration", v)
     var flagSpoofed get() = bool("spam_spoofed", true); set(v) = setBool("spam_spoofed", v)
     var flagRiskyPrefixes get() = bool("spam_risky", false); set(v) = setBool("spam_risky", v)

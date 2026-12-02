@@ -249,6 +249,31 @@ def main(apk):
 
     step("riavvio", lambda: (sh(f"am force-stop {PKG}"), sh(f"am start -W -n {PKG}/.MainActivity"), time.sleep(4)))
     usage("schermata principale aperta")
+
+    def recents_select():
+        tap("Recenti")
+        for f in ("In entrata", "In uscita", "Tutte"):
+            tap(f, wait=1)
+        chip = next((n for n in nodes() if n.get("text") == "Tutte"), None)
+        if chip is None:
+            failures.append("filtro Recenti assente")
+            return
+        x, y = center(chip)
+        # pressione lunga sulla prima chiamata, sotto i filtri
+        sh(f"input swipe 360 {y + 160} 360 {y + 160} 900")
+        time.sleep(1.5)
+        if not tap("Seleziona tutto", wait=1):
+            failures.append("selezione multipla non attivata")
+            return
+        shot("07-selezione")
+        tap("Annulla selezione", desc=True)
+        sh(f"input swipe 360 {y + 160} 360 {y + 160} 900")
+        time.sleep(1.5)
+        tap("Elimina le chiamate selezionate", desc=True)
+        if not (tap("Elimina", wait=2, required=False) or tap("ELIMINA", wait=2, required=False)):
+            print("  ! pulsante di conferma non trovato (non bloccante)")
+        shot("08-dopo-eliminazione")
+    step("recenti: filtri e selezione multipla", recents_select)
     step("uso ripetuto", endurance)
     sh("input keyevent KEYCODE_HOME")
     time.sleep(15)

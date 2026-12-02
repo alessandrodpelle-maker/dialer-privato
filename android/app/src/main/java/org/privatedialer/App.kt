@@ -8,6 +8,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashReporter.install(this)
+        Anim.level = Prefs(this).animations
         AppLock.install(this)
         val nm = getSystemService(NotificationManager::class.java)!!
         // Canali senza suono: la suoneria la riproduce Telecom, la registrazione è muta.

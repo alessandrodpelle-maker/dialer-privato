@@ -31,7 +31,10 @@ data class RecentCall(
     var count: Int = 1,
     /** Nome dell'attività (database OpenStreetMap) se il numero non è in rubrica. */
     var business: String? = null,
-)
+) {
+    /** Id di tutte le chiamate raggruppate in questa riga (per eliminarle insieme). */
+    val ids = ArrayList<Long>(1).apply { add(id) }
+}
 
 /** Accesso locale a rubrica, registro chiamate e numeri bloccati di sistema. */
 object Contacts {
@@ -98,6 +101,7 @@ object Contacts {
                 val last = out.lastOrNull()
                 if (last != null && last.type == type && NativeCore.sameNumber(last.number, number)) {
                     last.count++
+                    last.ids += c.getLong(0)
                     continue
                 }
                 val label = if (c.isNull(7)) "" else Phone.getTypeLabel(ctx.resources, c.getInt(7), c.getString(8)).toString()
@@ -110,6 +114,18 @@ object Contacts {
     fun deleteCallsFrom(ctx: Context, number: String) {
         if (!can(ctx, Manifest.permission.WRITE_CALL_LOG)) return
         ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI, "${CallLog.Calls.NUMBER} = ?", arrayOf(number))
+    }
+
+    /** Elimina dal registro le chiamate indicate. Restituisce quante ne ha eliminate. */
+    fun deleteCalls(ctx: Context, ids: Collection<Long>): Int {
+        if (ids.isEmpty() || !can(ctx, Manifest.permission.WRITE_CALL_LOG)) return 0
+        var n = 0
+        ids.chunked(200).forEach { chunk ->
+            n += ctx.contentResolver.delete(
+                CallLog.Calls.CONTENT_URI, "${CallLog.Calls._ID} IN (${chunk.joinToString(",")})", null,
+            )
+        }
+        return n
     }
 
     fun clearCallLog(ctx: Context) {

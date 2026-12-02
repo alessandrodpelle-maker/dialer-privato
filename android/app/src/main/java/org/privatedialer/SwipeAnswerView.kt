@@ -111,6 +111,9 @@ class SwipeAnswerView(
     /** Piccolo saltello verso l'alto ripetuto, come suggerimento del gesto. */
     private fun startHint() {
         hint?.cancel()
+        hint = null
+        // animazioni disattivate: nessun saltello (e nessun lavoro continuo mentre squilla)
+        if (Anim.level >= 2) return
         hint = ValueAnimator.ofFloat(0f, -dpf(28f), 0f, -dpf(12f), 0f, 0f, 0f).apply {
             duration = 2200
             repeatCount = ValueAnimator.INFINITE
@@ -173,8 +176,9 @@ class SwipeAnswerView(
 
     private fun springBack() {
         val from = offset
+        if (Anim.level >= 2) { apply(0f); return }
         ValueAnimator.ofFloat(from, 0f).apply {
-            duration = 250
+            duration = Anim.duration(250)
             interpolator = DecelerateInterpolator()
             addUpdateListener { apply(it.animatedValue as Float) }
             start()

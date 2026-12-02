@@ -54,6 +54,14 @@ class MainActivity : BaseActivity() {
     private var recentFilter = 0
     private val filterChips = mutableListOf<TextView>()
     private var showDuration = false
+    /** Selezione multipla nei Recenti: chiave = id della prima chiamata della riga. */
+    private var selecting = false
+    private val selected = HashSet<Long>()
+    private lateinit var chipsBar: LinearLayout
+    private lateinit var selBar: LinearLayout
+    private lateinit var selCount: TextView
+    private lateinit var selAll: TextView
+    private var createdAnim = Anim.level
 
     private var all: List<Contact> = emptyList()
     private var currentTab = 1
@@ -99,24 +107,52 @@ class MainActivity : BaseActivity() {
 
         val recentsList = list(recentsAdapter).apply {
             setOnItemClickListener { _, _, pos, _ ->
-                recentsAdapter.items[pos].let { NumberActions.show(this@MainActivity, it.number, it.name, ::reload) }
+                val c = recentsAdapter.items[pos]
+                if (selecting) toggleSelected(c) else NumberActions.show(this@MainActivity, c.number, c.name, ::reload)
+            }
+            setOnItemLongClickListener { _, v, pos, _ ->
+                v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                if (!selecting) { selecting = true; selected.clear() }
+                toggleSelected(recentsAdapter.items[pos]); true
             }
         }
         emptyRecents = emptyText("Nessuna chiamata recente")
+        selCount = text("", 16f, pal.text, medium = true)
+        selAll = text("Seleziona tutto", 14f, pal.primary, medium = true, gravity = Gravity.CENTER).apply {
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            isClickable = true
+            setOnClickListener { toggleSelectAll() }
+        }
+        fun barIcon(res: Int, desc: String, onClick: () -> Unit) = icon(res, pal.text).apply {
+            contentDescription = desc
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))
+            setOnClickListener { onClick() }
+        }
+        selBar = hbox().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(2), dp(4), dp(2))
+            addView(barIcon(R.drawable.ic_close, "Annulla selezione") { endSelection() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(selCount, lp(0, WRAP, 1f).apply { leftMargin = dp(4) })
+            addView(selAll, lp(WRAP, WRAP))
+            addView(barIcon(R.drawable.ic_delete, "Elimina le chiamate selezionate") { confirmDelete() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+            visibility = View.GONE
+        }
         val chips = hbox().apply {
             setPadding(dp(12), dp(8), dp(12), dp(4))
             listOf("Tutte", "In entrata", "In uscita").forEachIndexed { i, label ->
                 val chip = text(label, 14f, pal.text, medium = true, gravity = Gravity.CENTER).apply {
                     setPadding(dp(14), dp(6), dp(14), dp(6))
                     isClickable = true
-                    setOnClickListener { recentFilter = i; applyRecentFilter() }
+                    setOnClickListener { recentFilter = i; endSelection(); applyRecentFilter() }
                 }
                 filterChips += chip
                 addView(chip, lp(WRAP, WRAP).apply { rightMargin = dp(8) })
             }
         }
-        val recentsPage = vbox(chips, FrameLayout(this).apply { addView(recentsList); addView(emptyRecents) }).apply {
-            (getChildAt(1).layoutParams as LinearLayout.LayoutParams).apply { height = 0; weight = 1f }
+        chipsBar = chips
+        val recentsPage = vbox(chips, selBar, FrameLayout(this).apply { addView(recentsList); addView(emptyRecents) }).apply {
+            (getChildAt(2).layoutParams as LinearLayout.LayoutParams).apply { height = 0; weight = 1f }
         }
         styleChips()
 
@@ -165,6 +201,8 @@ class MainActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        // animazioni cambiate nelle impostazioni: si ricostruisce la schermata
+        if (createdAnim != Anim.level) { recreate(); return }
         ensureRoleAndPermissions()
         runCatching { SpamLists.refreshDue(this) }
         tone = if (Prefs(this).dialpadTones) runCatching { ToneGenerator(AudioManager.STREAM_DTMF, 70) }.getOrNull() else null
@@ -179,6 +217,7 @@ class MainActivity : BaseActivity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         when {
+            selecting -> endSelection()
             dialpad.visibility == View.VISIBLE -> showDialpad(false)
             search.text.isNotEmpty() -> search.setText("")
             else -> @Suppress("DEPRECATION") super.onBackPressed()
@@ -317,7 +356,8 @@ class MainActivity : BaseActivity() {
             ).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(10), 0, dp(10))
-                background = ripple(pal.ripple, null, android.graphics.drawable.ColorDrawable(0xFFFFFFFF.toInt()))
+                // nessun effetto alla pressione: il cambio scheda è segnalato dalla pillola
+                background = null
                 setOnClickListener { selectTab(i) }
             }
         }
@@ -334,6 +374,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun selectTab(i: Int) {
+        if (i != 1) endSelection()
         currentTab = i
         title?.text = listOf("Preferiti", "Recenti", "Contatti")[i]
         tabs.forEachIndexed { idx, tab ->
@@ -404,7 +445,19 @@ class MainActivity : BaseActivity() {
 
     private fun bindRecent(row: ListRow, c: RecentCall) {
         val name = c.name?.takeIf { it.isNotBlank() } ?: c.business
-        row.avatar.setAvatar(name, c.number, c.photo)
+        val isSel = selecting && c.id in selected
+        row.avatar.imageTintList = null
+        if (isSel) {
+            row.avatar.setImageResource(R.drawable.ic_check)
+            row.avatar.imageTintList = android.content.res.ColorStateList.valueOf(pal.onPrimary)
+            row.avatar.background = oval(pal.primary)
+            row.avatar.setPadding(dp(8), dp(8), dp(8), dp(8))
+        } else {
+            row.avatar.background = null
+            row.avatar.setPadding(0, 0, 0, 0)
+            row.avatar.setAvatar(name, c.number, c.photo)
+        }
+        row.foreground = if (isSel) android.graphics.drawable.ColorDrawable((pal.primary and 0x00FFFFFF) or 0x24000000) else null
         val missed = c.type == CallLog.Calls.MISSED_TYPE || c.type == CallLog.Calls.REJECTED_TYPE
         val title = (name ?: c.number.ifEmpty { "Numero privato" }) + if (c.count > 1) " (${c.count})" else ""
         row.title.text = title
@@ -431,9 +484,63 @@ class MainActivity : BaseActivity() {
             setSpan(android.text.style.ForegroundColorSpan(pal.missed), 0, status.length, 0)
             setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, status.length, 0)
         }
-        row.action.visibility = if (c.number.isEmpty()) View.INVISIBLE else View.VISIBLE
+        row.action.visibility = if (c.number.isEmpty() || selecting) View.INVISIBLE else View.VISIBLE
         row.action.setImageResource(R.drawable.ic_call)
         row.action.setOnClickListener { Telephony.placeCall(this, c.number) }
+    }
+
+    // ---------- selezione multipla nei Recenti ----------
+
+    private fun toggleSelected(c: RecentCall) {
+        if (!selected.remove(c.id)) selected += c.id
+        if (selected.isEmpty()) { endSelection(); return }
+        updateSelectionBar()
+    }
+
+    private fun toggleSelectAll() {
+        val visible = recentsAdapter.items
+        if (visible.all { it.id in selected }) selected.clear() else visible.forEach { selected += it.id }
+        if (selected.isEmpty()) { endSelection(); return }
+        updateSelectionBar()
+    }
+
+    private fun updateSelectionBar() {
+        chipsBar.visibility = if (selecting) View.GONE else View.VISIBLE
+        selBar.visibility = if (selecting) View.VISIBLE else View.GONE
+        val calls = recentsAdapter.items.filter { it.id in selected }.sumOf { it.ids.size }
+        selCount.text = if (calls == 1) "1 chiamata" else "$calls chiamate"
+        selAll.text = if (recentsAdapter.items.isNotEmpty() && recentsAdapter.items.all { it.id in selected }) "Deseleziona tutto" else "Seleziona tutto"
+        recentsAdapter.notifyDataSetChanged()
+    }
+
+    private fun endSelection() {
+        if (!selecting) return
+        selecting = false
+        selected.clear()
+        updateSelectionBar()
+    }
+
+    private fun confirmDelete() {
+        val rows = recentsAdapter.items.filter { it.id in selected }
+        val ids = rows.flatMap { it.ids }
+        if (ids.isEmpty()) return
+        val msg = if (ids.size == 1) "Vuoi eliminare 1 chiamata dal registro?" else "Vuoi eliminare ${ids.size} chiamate dal registro?"
+        android.app.AlertDialog.Builder(this)
+            .setMessage(msg)
+            .setNegativeButton("Annulla", null)
+            .setPositiveButton("Elimina") { _, _ ->
+                val app = applicationContext
+                loader.execute {
+                    val n = runCatching { Contacts.deleteCalls(app, ids) }.getOrDefault(0)
+                    runOnUiThread {
+                        if (isDestroyed) return@runOnUiThread
+                        android.widget.Toast.makeText(this, if (n == 1) "1 chiamata eliminata" else "$n chiamate eliminate", android.widget.Toast.LENGTH_SHORT).show()
+                        endSelection()
+                        reload()
+                    }
+                }
+            }
+            .show()
     }
 
     private fun bindContact(row: ListRow, c: Contact) {
@@ -585,8 +692,11 @@ class MainActivity : BaseActivity() {
         if (show) {
             hideKeyboard()
             search.setText("")
-            dialpad.translationY = dpf(400f)
-            dialpad.animate().translationY(0f).setDuration(200).start()
+            val d = Anim.duration(200)
+            if (d > 0) {
+                dialpad.translationY = dpf(400f)
+                dialpad.animate().translationY(0f).setDuration(d).start()
+            } else dialpad.translationY = 0f
         } else {
             setDigits("")
         }

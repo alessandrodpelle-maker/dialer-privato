@@ -56,7 +56,18 @@ open class BaseActivity : Activity() {
         )
         pal = Palette(dark)
         super.onCreate(savedInstanceState)
+        if (!Anim.full) noTransition()
         window.setBackgroundDrawable(ColorDrawable(pal.bg))
+    }
+
+    override fun finish() {
+        super.finish()
+        if (!Anim.full) noTransition()
+    }
+
+    /** Niente animazione di apertura/chiusura della schermata. */
+    private fun noTransition() {
+        @Suppress("DEPRECATION") overridePendingTransition(0, 0)
     }
 
     /** Colore e contrasto delle barre di sistema: va fatto quando la finestra ha già la sua vista. */
@@ -108,6 +119,30 @@ fun oval(color: Int) = GradientDrawable().apply {
     setColor(color)
 }
 
+/**
+ * Livello delle animazioni scelto dall'utente: 0 complete, 1 limitate, 2 disattivate.
+ * Limitate e disattivate: niente ripple né transizioni tra schermate, solo
+ * un'evidenziazione istantanea alla pressione (nessun lavoro di animazione).
+ */
+object Anim {
+    @Volatile var level = 1
+    val full get() = level == 0
+    /** Durata di un'animazione utile: accorciata se limitate, 0 se disattivate. */
+    fun duration(ms: Long): Long = when (level) { 0 -> ms; 1 -> ms / 2; else -> 0L }
+}
+
 /** Sfondo con effetto ripple; `content` null = solo ripple su sfondo trasparente. */
-fun ripple(rippleColor: Int, content: Drawable?, mask: Drawable? = null): Drawable =
-    RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask ?: content ?: ColorDrawable(Color.WHITE))
+fun ripple(rippleColor: Int, content: Drawable?, mask: Drawable? = null): Drawable {
+    if (Anim.full) return RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask ?: content ?: ColorDrawable(Color.WHITE))
+    // evidenziazione statica, con la stessa forma della maschera (tonda per i pulsanti tondi)
+    val shape = (mask ?: content)?.constantState?.newDrawable()?.mutate()
+    val pressed: Drawable = when (shape) {
+        is GradientDrawable -> shape.apply { setColor(rippleColor) }
+        else -> ColorDrawable(rippleColor)
+    }
+    val pressedLayer = if (content != null) android.graphics.drawable.LayerDrawable(arrayOf(content.constantState?.newDrawable()?.mutate() ?: content, pressed)) else pressed
+    return android.graphics.drawable.StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_pressed), pressedLayer)
+        addState(intArrayOf(), content ?: ColorDrawable(Color.TRANSPARENT))
+    }
+}

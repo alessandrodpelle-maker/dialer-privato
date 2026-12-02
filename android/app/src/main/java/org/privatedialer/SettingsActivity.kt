@@ -177,6 +177,9 @@ class SettingsActivity : BaseActivity() {
         }
         choice("Ordina per", listOf(false to "Nome", true to "Cognome"), prefs.sortByLastName) { prefs.sortByLastName = it }
         choice("Formato nome", listOf(false to "Prima il nome", true to "Prima il cognome"), prefs.nameLastFirst) { prefs.nameLastFirst = it }
+        choice("Animazioni", listOf(0 to "Complete", 1 to "Limitate (più reattiva)", 2 to "Disattivate (massima reattività)"), prefs.animations) {
+            prefs.animations = it; recreate()
+        }
         switchRow("Durata delle chiamate nei Recenti", "Mostra quanto è durata ogni chiamata nell'elenco", { prefs.showCallDuration }) { prefs.showCallDuration = it }
     }
 
