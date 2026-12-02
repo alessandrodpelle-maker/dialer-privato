@@ -183,12 +183,12 @@ def main(apk):
     step("riavvio", lambda: (sh(f"am force-stop {PKG}"), sh(f"am start -W -n {PKG}/.MainActivity"), time.sleep(4)))
 
     log = adb("logcat", "-d", "-v", "brief", "AndroidRuntime:E", "DEBUG:F", "libc:F", "dialer_core:I",
-              "RecordingService:W", "SpamScreening:W", "InCall:I", "*:S")
+              "RecordingService:I", "SpamScreening:W", "InCall:I", "*:S")
     if "picco" not in log:
         print("  ! nessuna registrazione chiusa durante la prova")
     print("=== LOGCAT ===")
     print(log[-20000:])
-    for what in ("risposta a scorrimento", "rifiuto a scorrimento"):
+    for what in ("): risposta", "): rifiuto"):
         if what not in log:
             print(f"  ! nel registro manca: {what}")
             failures.append(what)

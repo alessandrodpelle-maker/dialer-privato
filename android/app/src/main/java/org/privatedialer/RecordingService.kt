@@ -53,6 +53,7 @@ class RecordingService : Service() {
         } else {
             running = true
             lastError = null
+            lastDiag = null
             startedAt = System.currentTimeMillis()
         }
         CallManager.notifyChanged()
@@ -77,12 +78,12 @@ class RecordingService : Service() {
                     file.path, key, rate, 1, false, 0, fmt.id, bitrate, prefs.mp3Quality,
                 ) ?: startRootCapture(rate)?.also { NativeCore.stopRecording(); file.delete() }
                 else -> {
-                    // con il connettore attivo Android consente solo la sorgente "riconoscimento vocale"
-                    val preset = if (RecorderConnector.isEnabled(this)) 0 else prefs.preset
                     stockMode = true
                     NativeCore.startRecording(
-                        file.path, key, rate, channels, true, preset, fmt.id, bitrate, prefs.mp3Quality,
-                    ).also { if (it == null && prefs.autoSpeaker) CallManager.setSpeaker(true) }
+                        file.path, key, rate, channels, false, 0, fmt.id, bitrate, prefs.mp3Quality,
+                    ) ?: startStockCapture(rate, channels, prefs.preset)
+                        ?.also { NativeCore.stopRecording(); file.delete() }
+                        ?: null.also { if (prefs.autoSpeaker) CallManager.setSpeaker(true) }
                 }
             }
         } finally {
@@ -90,36 +91,116 @@ class RecordingService : Service() {
         }
     }
 
+    private fun startRootCapture(rate: Int): String? =
+        startCapture(listOf(MediaRecorder.AudioSource.VOICE_CALL), rate, 1, probe = false)
+
+    /**
+     * Modalità stock: microfono via AudioRecord. Android può "silenziare" l'app durante
+     * la chiamata (riceve solo zeri): lo verifichiamo con isClientSilenced e, se succede,
+     * passiamo da soli alla sorgente successiva. L'esito finisce nella diagnosi.
+     */
+    private fun startStockCapture(rate: Int, channels: Int, preferred: Int): String? {
+        val bySetting = listOf(
+            MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+            MediaRecorder.AudioSource.UNPROCESSED, MediaRecorder.AudioSource.MIC,
+        )
+        val first = bySetting.getOrElse(preferred) { MediaRecorder.AudioSource.VOICE_RECOGNITION }
+        val order = (listOf(first) + bySetting + MediaRecorder.AudioSource.CAMCORDER).distinct()
+        return startCapture(order, rate, channels, probe = true)
+    }
+
     @SuppressLint("MissingPermission")
-    private fun startRootCapture(rate: Int): String? {
-        val minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val rec = try {
-            AudioRecord(
-                MediaRecorder.AudioSource.VOICE_CALL, rate, AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, rate),
-            )
-        } catch (e: Exception) {
-            return "AudioRecord VOICE_CALL: ${e.message}"
+    private fun open(source: Int, rate: Int, channels: Int): AudioRecord? {
+        val mask = if (channels == 2) AudioFormat.CHANNEL_IN_STEREO else AudioFormat.CHANNEL_IN_MONO
+        val minBuf = AudioRecord.getMinBufferSize(rate, mask, AudioFormat.ENCODING_PCM_16BIT)
+        if (minBuf <= 0) return null
+        val rec = runCatching {
+            AudioRecord(source, rate, mask, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, rate * channels))
+        }.getOrNull() ?: return null
+        if (rec.state != AudioRecord.STATE_INITIALIZED) { rec.release(); return null }
+        return rec
+    }
+
+    private fun silenced(rec: AudioRecord): Boolean? =
+        if (Build.VERSION.SDK_INT >= 29) runCatching { rec.activeRecordingConfiguration?.isClientSilenced }.getOrNull() else null
+
+    private fun startCapture(sources: List<Int>, rate: Int, channels: Int, probe: Boolean): String? {
+        var idx = sources.indexOfFirst { s -> open(s, rate, channels)?.also { it.release() } != null }
+        if (idx < 0) {
+            return if (probe) "microfono non disponibile a $rate Hz: prova 16000 o 8000 Hz"
+            else "VOICE_CALL a $rate Hz non disponibile su questo dispositivo: prova 16000 o 8000 Hz"
         }
-        if (rec.state != AudioRecord.STATE_INITIALIZED) {
-            rec.release()
-            return "VOICE_CALL a $rate Hz non disponibile su questo dispositivo: prova 16000 o 8000 Hz"
-        }
+        val a11y = RecorderConnector.isEnabled(this)
+        val diag = StringBuilder()
+        diag.append(if (probe) "stock" else "root")
+            .append(" · connettore ").append(if (!a11y) "spento" else if (RecorderConnector.connected) "attivo" else "attivato ma non collegato")
+            .append(" · schermata chiamata ").append(if (InCallActivity.visible) "aperta" else "chiusa")
         capturing = true
         rootThread = Thread({
-            val buf = ShortArray(rate / 10) // blocchi da 100 ms
+            var rec: AudioRecord? = null
+            val buf = ShortArray(rate * channels / 10) // blocchi da 100 ms
+            var blocks = 0
+            var silentBlocks = 0
+            var tried = 0
             try {
-                rec.startRecording()
-                while (capturing) {
-                    val n = rec.read(buf, 0, buf.size)
-                    if (n > 0) NativeCore.pushPcm(buf, n) else if (n < 0) break
+                while (capturing && idx < sources.size) {
+                    rec = open(sources[idx], rate, channels)
+                    if (rec == null) { idx++; continue }
+                    tried++
+                    rec.startRecording()
+                    var switchSource = false
+                    var probeAt = 0
+                    var srcSilent = 0
+                    while (capturing) {
+                        val n = rec.read(buf, 0, buf.size)
+                        if (n < 0) break
+                        if (n == 0) continue
+                        NativeCore.pushPcm(buf, n)
+                        blocks++
+                        probeAt++
+                        // un microfono vero non dà mai zeri esatti: zeri = audio bloccato dal sistema
+                        var allZero = true
+                        for (i in 0 until n) if (buf[i].toInt() != 0) { allZero = false; break }
+                        val sil = silenced(rec) == true || allZero
+                        if (sil) { silentBlocks++; srcSilent++ }
+                        // dopo 1,5 s: se il sistema ci silenzia, proviamo la sorgente successiva
+                        if (probe && probeAt == 15 && srcSilent >= 14 && idx + 1 < sources.size) {
+                            diag.append(" · ").append(sourceName(sources[idx])).append(": silenziata")
+                            switchSource = true
+                            break
+                        }
+                    }
+                    runCatching { rec.stop() }
+                    rec.release()
+                    rec = null
+                    if (!switchSource) break
+                    idx++
                 }
+            } catch (e: Throwable) {
+                Log.w(TAG, "cattura interrotta", e)
+                diag.append(" · errore: ").append(e.javaClass.simpleName)
             } finally {
-                runCatching { rec.stop() }
-                rec.release()
+                rec?.let { runCatching { it.stop() }; it.release() }
+                val src = sources.getOrNull(idx)?.let(::sourceName) ?: "-"
+                diag.append(" · usata ").append(src)
+                if (Build.VERSION.SDK_INT >= 29 && blocks > 0) {
+                    diag.append(" · audio bloccato ").append(silentBlocks * 100 / blocks).append("% del tempo")
+                }
+                lastDiag = diag.toString()
+                Log.i(TAG, "diagnosi: $lastDiag")
             }
-        }, "rec-voice-call").apply { start() }
+        }, "rec-capture").apply { start() }
         return null
+    }
+
+    private fun sourceName(s: Int) = when (s) {
+        MediaRecorder.AudioSource.VOICE_CALL -> "audio chiamata"
+        MediaRecorder.AudioSource.VOICE_RECOGNITION -> "riconoscimento vocale"
+        MediaRecorder.AudioSource.VOICE_COMMUNICATION -> "comunicazione"
+        MediaRecorder.AudioSource.UNPROCESSED -> "non elaborato"
+        MediaRecorder.AudioSource.CAMCORDER -> "microfono secondario"
+        MediaRecorder.AudioSource.MIC -> "microfono"
+        else -> "sorgente $s"
     }
 
     /** false se Android non consente il servizio in primo piano (l'app non deve chiudersi per questo). */
@@ -158,6 +239,8 @@ class RecordingService : Service() {
         if (wasRecording && System.currentTimeMillis() - startedAt > 3000) {
             val peak = runCatching { NativeCore.lastPeak() }.getOrDefault(-1)
             lastPeak = peak
+            lastDiag = (lastDiag ?: "") + " · picco $peak"
+            Prefs(this).lastDiag = lastDiag ?: ""
             if (peak in 0 until SILENCE_PEAK) warnSilent()
         }
         running = false
@@ -186,7 +269,7 @@ class RecordingService : Service() {
             .setSmallIcon(android.R.drawable.stat_sys_warning)
             .setContentTitle("Registrazione muta")
             .setContentText(msg)
-            .setStyle(Notification.BigTextStyle().bigText(msg))
+            .setStyle(Notification.BigTextStyle().bigText(msg + "\n\nDiagnosi: " + (lastDiag ?: "-")))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
@@ -199,6 +282,9 @@ class RecordingService : Service() {
         /** Picco sotto cui la registrazione è considerata muta (rumore di fondo ~ centinaia). */
         const val SILENCE_PEAK = 40
         @Volatile var lastPeak = -1
+            private set
+        /** Diagnosi dell'ultima registrazione (sorgente, silenziamento, picco). */
+        @Volatile var lastDiag: String? = null
             private set
         private const val NOTIF_ID = 20
         private const val EXTRA_NUMBER = "number"

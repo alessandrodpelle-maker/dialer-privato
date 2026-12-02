@@ -39,7 +39,7 @@ class InCallActivity : BaseActivity() {
     private lateinit var dtmfDigits: TextView
     private lateinit var incoming: LinearLayout
     private lateinit var endBtn: View
-    private lateinit var swipe: SwipeAnswerView
+    private var swipe: SwipeAnswerView? = null
     private var ringingShown: Call? = null
     private val toggles = mutableMapOf<String, Pair<FrameLayout, ImageView>>()
 
@@ -170,17 +170,35 @@ class InCallActivity : BaseActivity() {
 
     /** Chiamata in arrivo a tutto schermo: cerchio da scorrere (su = rispondi, giù = rifiuta). */
     private fun buildIncoming(): LinearLayout {
-        swipe = SwipeAnswerView(
-            this,
-            onAnswer = {
-                android.util.Log.i("InCall", "risposta a scorrimento")
-                CallManager.calls.firstOrNull { it.st() == Call.STATE_RINGING }?.let(CallManager::answer)
-            },
-            onDecline = {
-                android.util.Log.i("InCall", "rifiuto a scorrimento")
-                CallManager.calls.firstOrNull { it.st() == Call.STATE_RINGING }?.let(CallManager::hangup)
-            },
-        )
+        val answer = {
+            android.util.Log.i("InCall", "risposta")
+            CallManager.calls.firstOrNull { it.st() == Call.STATE_RINGING }?.let(CallManager::answer)
+            Unit
+        }
+        val decline = {
+            android.util.Log.i("InCall", "rifiuto")
+            CallManager.calls.firstOrNull { it.st() == Call.STATE_RINGING }?.let(CallManager::hangup)
+            Unit
+        }
+        val style = Prefs(this).answerStyle
+        val gesture: View = if (style == 2) {
+            fun labeled(v: View, label: String) = vbox().apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                addView(v, LinearLayout.LayoutParams(dp(72), dp(72)))
+                addView(text(label, 14f, fg2, gravity = Gravity.CENTER), lp(MATCH, WRAP).apply { topMargin = dp(8) })
+            }
+            hbox(
+                labeled(fab(R.drawable.ic_call_end, 0xFFD93025.toInt(), 0xFFFFFFFF.toInt(), 72, 32) { decline() }
+                    .apply { contentDescription = "Rifiuta" }, "Rifiuta"),
+                labeled(fab(R.drawable.ic_call, 0xFF1E8E3E.toInt(), 0xFFFFFFFF.toInt(), 72, 32) { answer() }
+                    .apply { contentDescription = "Rispondi" }, "Rispondi"),
+            ).apply {
+                for (i in 0 until childCount) getChildAt(i).layoutParams = lp(0, WRAP, 1f)
+                setPadding(0, dp(24), 0, dp(24))
+            }
+        } else {
+            SwipeAnswerView(this, onAnswer = answer, onDecline = decline, horizontal = style == 1).also { swipe = it }
+        }
         val msg = hbox(
             icon(R.drawable.ic_message, fg, 20),
             text("Rispondi con un messaggio", 14f, fg).apply { setPadding(dp(8), 0, 0, 0) },
@@ -194,7 +212,7 @@ class InCallActivity : BaseActivity() {
         return vbox().apply {
             gravity = Gravity.CENTER_HORIZONTAL
             addView(msg, lp(WRAP, WRAP).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(16) })
-            addView(swipe, lp(MATCH, dp(340)))
+            addView(gesture, lp(MATCH, if (style == 2) WRAP else dp(if (style == 1) 240 else 340)))
         }
     }
 
@@ -318,7 +336,7 @@ class InCallActivity : BaseActivity() {
         }
 
         val ringing = st == Call.STATE_RINGING
-        if (ringing && ringingShown !== call) { ringingShown = call; swipe.reset() }
+        if (ringing && ringingShown !== call) { ringingShown = call; swipe?.reset() }
         if (!ringing) ringingShown = null
         incoming.visibility = if (ringing) View.VISIBLE else View.GONE
         controls.visibility = if (ringing) View.GONE else View.VISIBLE

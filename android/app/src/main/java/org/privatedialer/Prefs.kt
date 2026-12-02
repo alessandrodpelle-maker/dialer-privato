@@ -54,6 +54,10 @@ class Prefs(ctx: Context) {
     fun quickResponses(): List<String> = (0 until 4).map { str("qr_$it", DEFAULT_QR[it]) }
     fun setQuickResponse(i: Int, v: String) = setStr("qr_$i", v)
 
+    // --- Chiamata in arrivo ---
+    /** 0 scorrimento verticale, 1 orizzontale, 2 pulsanti */
+    var answerStyle get() = int("answer_style", 0); set(v) = setInt("answer_style", v)
+
     // --- Account di chiamata ---
     /** "" = chiedi ogni volta, altrimenti PhoneAccountHandle serializzato */
     var callAccount get() = str("call_account", ""); set(v) = setStr("call_account", v)
@@ -89,6 +93,7 @@ class Prefs(ctx: Context) {
     var unlockToPlay get() = bool("rec_unlock", false); set(v) = setBool("rec_unlock", v)
     /** Passo della procedura guidata del connettore (0 prova, 1 sblocca, 2 attiva). */
     var connectorStep get() = int("connector_step", 0); set(v) = setInt("connector_step", v)
+    var lastDiag get() = str("rec_diag", ""); set(v) = setStr("rec_diag", v)
     var connectorHintShown get() = bool("connector_hint", false); set(v) = setBool("connector_hint", v)
     /** giorni dopo cui eliminare le registrazioni, 0 = mai */
     var retentionDays get() = int("rec_retention", 0); set(v) = setInt("rec_retention", v)

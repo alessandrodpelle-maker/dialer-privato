@@ -178,6 +178,17 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun calls() {
+        header("Chiamata in arrivo")
+        choice(
+            "Come rispondere",
+            listOf(
+                0 to "Scorri in verticale (su rispondi, giù rifiuta)",
+                1 to "Scorri in orizzontale (destra rispondi, sinistra rifiuta)",
+                2 to "Pulsanti (tocca Rispondi o Rifiuta)",
+            ),
+            prefs.answerStyle,
+        ) { prefs.answerStyle = it }
+
         header("Account di chiamata")
         val accounts = Telephony.accounts(this)
         val opts = listOf("" to "Chiedi ogni volta") + accounts.map { Telephony.serialize(it.handle) to it.label }
@@ -282,6 +293,13 @@ class SettingsActivity : BaseActivity() {
         if (RecordingService.lastPeak in 0 until RecordingService.SILENCE_PEAK) {
             note("⚠ L'ultima registrazione è risultata muta.")
         }
+        if (prefs.lastDiag.isNotEmpty()) {
+            row("Diagnosi ultima registrazione", prefs.lastDiag, null) {
+                val cm = getSystemService(android.content.ClipboardManager::class.java)
+                cm?.setPrimaryClip(android.content.ClipData.newPlainText("diagnosi", prefs.lastDiag))
+                Toast.makeText(this, "Diagnosi copiata", Toast.LENGTH_SHORT).show()
+            }
+        }
         switchRow("Registra automaticamente", "Tutte le chiamate, senza alcun segnale acustico", { prefs.autoRecord }) { prefs.autoRecord = it }
         choice(
             "Modalità", listOf(
@@ -292,7 +310,7 @@ class SettingsActivity : BaseActivity() {
         ) { if (it == RecMode.ROOT && !full) Toast.makeText(this, "Serve il modulo Magisk", Toast.LENGTH_LONG).show(); prefs.mode = it }
         switchRow("Vivavoce automatico (stock)", "Cattura anche la voce dell'altra persona", { prefs.autoSpeaker }) { prefs.autoSpeaker = it }
         choice(
-            "Sorgente microfono (stock)",
+            "Sorgente preferita (stock)",
             listOf(0 to "Riconoscimento vocale (consigliata)", 1 to "Comunicazione", 2 to "Non elaborato", 3 to "Generico"), prefs.preset,
         ) { prefs.preset = it }
 

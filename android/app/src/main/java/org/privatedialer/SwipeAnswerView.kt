@@ -26,6 +26,8 @@ class SwipeAnswerView(
     ctx: Context,
     private val onAnswer: () -> Unit,
     private val onDecline: () -> Unit,
+    /** true = destra risponde, sinistra rifiuta; false = su risponde, giù rifiuta. */
+    private val horizontal: Boolean = false,
 ) : FrameLayout(ctx) {
 
     private val neutral = 0xFFFFFFFF.toInt()
@@ -43,10 +45,23 @@ class SwipeAnswerView(
         elevation = ctx.dpf(8f)
         addView(phone, LayoutParams(ctx.dp(36), ctx.dp(36), Gravity.CENTER))
     }
-    private val upHint: TextView = ctx.text("Scorri verso l'alto per rispondere", 14f, 0xFFE8EAED.toInt(), gravity = Gravity.CENTER)
-    private val downHint: TextView = ctx.text("Scorri verso il basso per rifiutare", 14f, 0xFF9AA0A6.toInt(), gravity = Gravity.CENTER)
+    private val upHint: TextView = ctx.text(
+        if (horizontal) "Scorri a destra per rispondere" else "Scorri verso l'alto per rispondere",
+        14f, 0xFFE8EAED.toInt(), gravity = Gravity.CENTER,
+    )
+    private val downHint: TextView = ctx.text(
+        if (horizontal) "Scorri a sinistra per rifiutare" else "Scorri verso il basso per rifiutare",
+        14f, 0xFF9AA0A6.toInt(), gravity = Gravity.CENTER,
+    )
 
-    private var downY = 0f
+    private var downPos = 0f
+
+    /** Spostamento del cerchio: negativo = verso "rispondi" (in alto o a destra). */
+    private var offset: Float
+        get() = if (horizontal) -circle.translationX else circle.translationY
+        set(v) { if (horizontal) circle.translationX = -v else circle.translationY = v }
+
+    private fun pos(e: MotionEvent) = if (horizontal) -e.x else e.y
     private var dragging = false
     private var done = false
     private var hapticSent = false
@@ -94,14 +109,14 @@ class SwipeAnswerView(
             duration = 2200
             repeatCount = ValueAnimator.INFINITE
             interpolator = DecelerateInterpolator()
-            addUpdateListener { if (!dragging && !done) circle.translationY = it.animatedValue as Float }
+            addUpdateListener { if (!dragging && !done) offset = it.animatedValue as Float }
             start()
         }
     }
 
     private fun apply(dy: Float) {
         val t = dy.coerceIn(-maxTravel, maxTravel)
-        circle.translationY = t
+        offset = t
         val f = (abs(t) / threshold).coerceIn(0f, 1f)
         val target = if (t < 0) green else red
         circleBg.setColor(argb.evaluate(f, neutral, target) as Int)
@@ -120,19 +135,19 @@ class SwipeAnswerView(
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 // il gesto parte solo dal cerchio (con un po' di margine)
-                val cx = circle.left + circle.width / 2f
+                val cx = circle.left + circle.width / 2f + circle.translationX
                 val cy = circle.top + circle.height / 2f + circle.translationY
                 val r = circle.width / 2f + dp(32)
                 if (abs(e.x - cx) > r || abs(e.y - cy) > r) return false
                 dragging = true
-                downY = e.y - circle.translationY
+                downPos = pos(e) - offset
                 parent?.requestDisallowInterceptTouchEvent(true)
             }
-            MotionEvent.ACTION_MOVE -> if (dragging) apply(e.y - downY)
+            MotionEvent.ACTION_MOVE -> if (dragging) apply(pos(e) - downPos)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (!dragging) return false
                 dragging = false
-                val dy = e.y - downY
+                val dy = pos(e) - downPos
                 when {
                     e.actionMasked == MotionEvent.ACTION_UP && dy <= -threshold -> finishGesture(-maxTravel, onAnswer)
                     e.actionMasked == MotionEvent.ACTION_UP && dy >= threshold -> finishGesture(maxTravel, onDecline)
@@ -151,7 +166,7 @@ class SwipeAnswerView(
     }
 
     private fun springBack() {
-        val from = circle.translationY
+        val from = offset
         ValueAnimator.ofFloat(from, 0f).apply {
             duration = 250
             interpolator = DecelerateInterpolator()
