@@ -28,6 +28,12 @@ class SwipeAnswerView(
     private val onDecline: () -> Unit,
     /** true = destra risponde, sinistra rifiuta; false = su risponde, giù rifiuta. */
     private val horizontal: Boolean = false,
+    answerHint: String? = null,
+    declineHint: String? = null,
+    iconRes: Int = R.drawable.ic_call,
+    /** false = gesto solo verso "rispondi" (per lo sblocco). */
+    private val allowDecline: Boolean = true,
+    description: String = "Scorri per rispondere",
 ) : FrameLayout(ctx) {
 
     private val neutral = 0xFFFFFFFF.toInt()
@@ -37,7 +43,7 @@ class SwipeAnswerView(
 
     private val circleBg = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(neutral) }
     private val phone = ImageView(ctx).apply {
-        setImageResource(R.drawable.ic_call)
+        setImageResource(iconRes)
         imageTintList = ColorStateList.valueOf(iconNeutral)
     }
     private val circle = FrameLayout(ctx).apply {
@@ -46,11 +52,11 @@ class SwipeAnswerView(
         addView(phone, LayoutParams(ctx.dp(36), ctx.dp(36), Gravity.CENTER))
     }
     private val upHint: TextView = ctx.text(
-        if (horizontal) "Scorri a destra per rispondere" else "Scorri verso l'alto per rispondere",
+        answerHint ?: if (horizontal) "Scorri a destra per rispondere" else "Scorri verso l'alto per rispondere",
         14f, 0xFFE8EAED.toInt(), gravity = Gravity.CENTER,
     )
     private val downHint: TextView = ctx.text(
-        if (horizontal) "Scorri a sinistra per rifiutare" else "Scorri verso il basso per rifiutare",
+        declineHint ?: if (horizontal) "Scorri a sinistra per rifiutare" else "Scorri verso il basso per rifiutare",
         14f, 0xFF9AA0A6.toInt(), gravity = Gravity.CENTER,
     )
 
@@ -79,7 +85,7 @@ class SwipeAnswerView(
         addView(upHint, LayoutParams(MATCH, WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         addView(circle, LayoutParams(size, size, Gravity.CENTER))
         addView(downHint, LayoutParams(MATCH, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
-        contentDescription = "Scorri per rispondere"
+        contentDescription = description
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         circle.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
@@ -150,7 +156,7 @@ class SwipeAnswerView(
                 val dy = pos(e) - downPos
                 when {
                     e.actionMasked == MotionEvent.ACTION_UP && dy <= -threshold -> finishGesture(-maxTravel, onAnswer)
-                    e.actionMasked == MotionEvent.ACTION_UP && dy >= threshold -> finishGesture(maxTravel, onDecline)
+                    allowDecline && e.actionMasked == MotionEvent.ACTION_UP && dy >= threshold -> finishGesture(maxTravel, onDecline)
                     else -> springBack()
                 }
             }
@@ -185,7 +191,7 @@ class SwipeAnswerView(
 
     override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean = when (action) {
         ACTION_ANSWER -> { if (!done) finishGesture(-maxTravel, onAnswer); true }
-        ACTION_DECLINE -> { if (!done) finishGesture(maxTravel, onDecline); true }
+        ACTION_DECLINE -> { if (!done && allowDecline) finishGesture(maxTravel, onDecline); true }
         else -> super.performAccessibilityAction(action, arguments)
     }
 

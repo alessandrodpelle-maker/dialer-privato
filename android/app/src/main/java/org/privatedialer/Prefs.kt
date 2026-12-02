@@ -45,6 +45,11 @@ class Prefs(ctx: Context) {
     /** true = mostra "Cognome, Nome" */
     var nameLastFirst get() = bool("name_last_first", false); set(v) = setBool("name_last_first", v)
 
+    // --- Blocco app (spento di default) ---
+    var lockMode get() = int("lock_mode", AppLock.OFF); set(v) = setInt("lock_mode", v)
+    var lockTimeoutSec get() = int("lock_timeout", 30); set(v) = setInt("lock_timeout", v)
+    var lockPinHash get() = str("lock_pin", ""); set(v) = setStr("lock_pin", v)
+
     // --- Suoni ---
     var dialpadTones get() = bool("dialpad_tones", false); set(v) = setBool("dialpad_tones", v)
     var dialpadHaptics get() = bool("dialpad_haptics", true); set(v) = setBool("dialpad_haptics", v)

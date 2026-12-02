@@ -68,6 +68,7 @@ class SettingsActivity : BaseActivity() {
             "spam" -> spam()
             "recording" -> recording()
             "about" -> about()
+            "lock" -> lock()
             else -> main()
         }
     }
@@ -158,6 +159,7 @@ class SettingsActivity : BaseActivity() {
         row("Registrazione chiamate", "${prefs.format.label} · " + if (prefs.encrypt) "cifrate" else "in chiaro", R.drawable.ic_record) { open("recording") }
         row("Segreteria", Telephony.voicemailNumber(this), R.drawable.ic_voicemail) { Telephony.openVoicemail(this) }
         row("Accessibilità", "Modalità TTY, apparecchi acustici", R.drawable.ic_person) { Telephony.openAccessibility(this) }
+        row("Blocco app", lockLabel(), R.drawable.ic_block) { open("lock") }
         row("Informazioni", "Versione, licenza, privacy", R.drawable.ic_history) { open("about") }
     }
 
@@ -532,6 +534,64 @@ class SettingsActivity : BaseActivity() {
         }
     }
 
+    private fun lockLabel() = when (prefs.lockMode) {
+        AppLock.SYSTEM -> "Impronta, volto o PIN del telefono"
+        AppLock.PIN -> "PIN dell'app"
+        AppLock.SWIPE -> "Scorrimento"
+        else -> "Disattivato"
+    }
+
+    private fun lock() {
+        note("Chiede di sbloccare il dialer quando lo apri. La schermata di chiamata non è mai bloccata: puoi sempre rispondere, e dal blocco puoi chiamare il 112.")
+        choice(
+            "Metodo di sblocco",
+            listOf(
+                AppLock.OFF to "Nessuno",
+                AppLock.SYSTEM to "Impronta, volto o PIN del telefono",
+                AppLock.PIN to "PIN dell'app",
+                AppLock.SWIPE to "Scorrimento (contro le aperture accidentali)",
+            ),
+            prefs.lockMode,
+        ) { m ->
+            when (m) {
+                AppLock.PIN -> askNewPin { prefs.lockMode = AppLock.PIN; AppLock.markUnlocked(); build() }
+                AppLock.SYSTEM -> {
+                    val km = getSystemService(android.app.KeyguardManager::class.java)
+                    if (km?.isDeviceSecure != true) {
+                        Toast.makeText(this, "Imposta prima un blocco schermo nel telefono", Toast.LENGTH_LONG).show()
+                    } else Security.requireUnlock(this, "Conferma") { prefs.lockMode = m; AppLock.markUnlocked(); build() }
+                }
+                else -> { prefs.lockMode = m; AppLock.markUnlocked() }
+            }
+        }
+        if (prefs.lockMode == AppLock.PIN) row("Cambia PIN", null) { askNewPin { build() } }
+        choice(
+            "Blocca di nuovo dopo",
+            listOf(0 to "Subito", 30 to "30 secondi", 300 to "5 minuti", 1800 to "30 minuti"),
+            prefs.lockTimeoutSec,
+        ) { prefs.lockTimeoutSec = it }
+    }
+
+    private fun askNewPin(onSet: () -> Unit) {
+        fun field(h: String) = EditText(this).apply {
+            hint = h
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        }
+        val a = field("Nuovo PIN (almeno 4 cifre)")
+        val b = field("Ripeti il PIN")
+        AlertDialog.Builder(this).setTitle("PIN dell'app")
+            .setView(vbox(a, b).apply { setPadding(dp(20), dp(8), dp(20), 0) })
+            .setPositiveButton("Salva") { _, _ ->
+                val p = a.text.toString()
+                when {
+                    p.length < 4 -> Toast.makeText(this, "Il PIN deve avere almeno 4 cifre", Toast.LENGTH_LONG).show()
+                    p != b.text.toString() -> Toast.makeText(this, "I due PIN non coincidono", Toast.LENGTH_LONG).show()
+                    else -> { AppLock.setPin(this, p); onSet() }
+                }
+            }
+            .setNegativeButton("Annulla", null).show()
+    }
+
     private fun estimate(): String {
         val f = prefs.format
         val ch = if (prefs.stereo && f != RecFormat.AMR_NB && f != RecFormat.AMR_WB) 2 else 1
@@ -554,7 +614,7 @@ class SettingsActivity : BaseActivity() {
         private val TITLES = mapOf(
             "main" to "Impostazioni", "display" to "Opzioni di visualizzazione", "sounds" to "Suoni e vibrazione",
             "quick" to "Risposte rapide", "calls" to "Chiamate", "blocked" to "Numeri bloccati",
-            "spam" to "Filtro spam e ID chiamante", "recording" to "Registrazione chiamate", "about" to "Informazioni",
+            "spam" to "Filtro spam e ID chiamante", "recording" to "Registrazione chiamate", "about" to "Informazioni", "lock" to "Blocco app",
         )
     }
 }

@@ -85,6 +85,27 @@ def shot(name):
             f.write(r.stdout)
 
 
+USAGE = []
+
+
+def usage(label):
+    """Annota RAM (PSS) e CPU dell'app in questo momento."""
+    pid = sh(f"pidof {PKG}").strip()
+    if not pid:
+        USAGE.append(f"{label}: app non in esecuzione")
+        return
+    mem = sh(f"dumpsys meminfo {PKG}")
+    m = re.search(r"TOTAL PSS:\s+(\d+)", mem) or re.search(r"TOTAL\s+(\d+)", mem)
+    pss = f"{int(m.group(1)) // 1024} MB" if m else "?"
+    top = sh(f"top -b -n 1 -p {pid.split()[0]}")
+    cpu = "?"
+    for line in top.splitlines():
+        if pid.split()[0] in line.split()[:1]:
+            parts = line.split()
+            cpu = parts[8] + "%" if len(parts) > 8 else "?"
+    USAGE.append(f"{label}: RAM {pss}, CPU {cpu}")
+
+
 def back(wait=1.0):
     sh("input keyevent KEYCODE_BACK")
     time.sleep(wait)
@@ -115,6 +136,7 @@ def main(apk):
     sh(f"settings put secure enabled_accessibility_services {PKG}/{PKG}.RecorderConnector")
     sh("settings put secure accessibility_enabled 1")
     adb("logcat", "-c")
+    sh("dumpsys batterystats --reset")
 
     step("avvio", lambda: (sh(f"am start -W -n {PKG}/.MainActivity"), time.sleep(5)))
     shot("01-recenti")
@@ -159,6 +181,8 @@ def main(apk):
         shot("05-in-arrivo")
         swipe_answer("destra")
         shot("06-in-chiamata")
+        time.sleep(5)
+        usage("durante chiamata con registrazione")
         adb("emu", "gsm", "accept", "3331234567")
         time.sleep(4)
         for t in ("Disattiva audio", "Vivavoce", "Tastiera", "Tastiera", "Attesa", "Attesa"):
@@ -196,6 +220,16 @@ def main(apk):
     step("chiamata spam", rejected)
 
     step("riavvio", lambda: (sh(f"am force-stop {PKG}"), sh(f"am start -W -n {PKG}/.MainActivity"), time.sleep(4)))
+    usage("schermata principale aperta")
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(15)
+    usage("in background dopo 15 s")
+    bs = sh(f"dumpsys batterystats {PKG}", timeout=90)
+    wl = [l.strip() for l in bs.splitlines() if "Wake lock" in l or "wake lock" in l.lower() and PKG in l]
+    print("=== CONSUMI")
+    for u in USAGE:
+        print("  " + u)
+    print("  wakelock dell'app: " + ("; ".join(wl[:5]) if wl else "nessuno"))
 
     log = adb("logcat", "-d", "-v", "brief", "AndroidRuntime:E", "DEBUG:F", "libc:F", "dialer_core:I",
               "RecordingService:I", "SpamScreening:W", "InCall:I", "*:S")

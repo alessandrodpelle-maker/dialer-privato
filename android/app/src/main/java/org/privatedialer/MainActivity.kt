@@ -176,13 +176,35 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    /** Lettura di rubrica e cronologia fuori dal thread grafico; una sola alla volta. */
+    private val loader = java.util.concurrent.Executors.newSingleThreadExecutor()
+    @Volatile private var loadPending = false
+
     private fun reload() {
-        all = Contacts.all(this)
-        contactsAdapter.update(Contacts.people(all))
-        favAdapter.items = Contacts.favorites(all); favAdapter.notifyDataSetChanged()
-        emptyFav.visibility = if (favAdapter.items.isEmpty()) View.VISIBLE else View.GONE
-        recentsAdapter.update(Contacts.recents(this))
-        emptyRecents.visibility = if (recentsAdapter.items.isEmpty()) View.VISIBLE else View.GONE
+        if (loadPending) return
+        loadPending = true
+        val app = applicationContext
+        loader.execute {
+            val contacts = runCatching { Contacts.all(app) }.getOrDefault(emptyList())
+            val people = Contacts.people(contacts)
+            val favs = Contacts.favorites(contacts)
+            val recents = runCatching { Contacts.recents(app) }.getOrDefault(emptyList())
+            runOnUiThread {
+                loadPending = false
+                if (isDestroyed) return@runOnUiThread
+                all = contacts
+                contactsAdapter.update(people)
+                favAdapter.items = favs; favAdapter.notifyDataSetChanged()
+                emptyFav.visibility = if (favs.isEmpty()) View.VISIBLE else View.GONE
+                recentsAdapter.update(recents)
+                emptyRecents.visibility = if (recents.isEmpty()) View.VISIBLE else View.GONE
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        loader.shutdown()
+        super.onDestroy()
     }
 
     // ---------- barra di ricerca ----------

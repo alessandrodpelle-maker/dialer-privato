@@ -1,0 +1,10 @@
+# Dialer Privato - lista di base: numerazioni italiane a sovrapprezzo
+# Formato: uno schema per riga, * = qualsiasi seguito, # = commento.
+# Importala dall'app: Impostazioni > Filtro spam > Aggiungi lista da file.
++39892*   # servizi a sovrapprezzo
++39893*
++39894*
++39895*
++39899*
++39166*   # vecchie numerazioni a pagamento
++39144*

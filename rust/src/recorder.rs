@@ -244,12 +244,12 @@ fn writer_loop(
 
     let mut total = 0u64;
     let mut peak = 0u16;
-    let mut scratch: Vec<i16> = Vec::with_capacity(8192);
+    let mut scratch: Vec<i16> = Vec::with_capacity(16384);
     loop {
         let finishing = stop.load(Ordering::Acquire);
         let avail = consumer.slots();
         if avail > 0 {
-            if let Ok(chunk) = consumer.read_chunk(avail.min(8192)) {
+            if let Ok(chunk) = consumer.read_chunk(avail.min(16384)) {
                 let (a, b) = chunk.as_slices();
                 scratch.clear();
                 scratch.extend_from_slice(a);
@@ -266,7 +266,8 @@ fn writer_loop(
         if finishing {
             break;
         }
-        std::thread::sleep(Duration::from_millis(20));
+        // 100 ms: 10 risvegli al secondo bastano (il buffer ne contiene diversi secondi)
+        std::thread::sleep(Duration::from_millis(100));
     }
     encoder.finish(&mut encoded).map_err(|e| RecError::Codec(e.0))?;
     sink.write(&encoded)?;

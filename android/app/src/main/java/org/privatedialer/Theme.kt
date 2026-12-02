@@ -40,6 +40,14 @@ fun Context.isDarkTheme(): Boolean = when (Prefs(this).theme) {
 open class BaseActivity : Activity() {
     lateinit var pal: Palette
 
+    /** false per la schermata di chiamata: le chiamate non si bloccano mai. */
+    open val lockable = true
+
+    override fun onResume() {
+        super.onResume()
+        if (lockable && AppLock.needsUnlock(this)) AppLock.showOverlay(this) else AppLock.hideOverlay(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val dark = isDarkTheme()
         setTheme(

@@ -158,6 +158,7 @@ class RecordingService : Service() {
                     rec.startRecording()
                     var switchSource = false
                     var run = 0
+                    var lastSilenced = false
                     while (capturing) {
                         val n = rec.read(buf, 0, buf.size)
                         if (n < 0) break
@@ -167,7 +168,9 @@ class RecordingService : Service() {
                         // un microfono vero non dà mai zeri esatti: zeri = audio bloccato dal sistema
                         var allZero = true
                         for (i in 0 until n) if (buf[i].toInt() != 0) { allZero = false; break }
-                        val sil = silenced(rec) == true || allZero
+                        // la verifica di sistema (chiamata binder) solo ogni 500 ms
+                        if (blocks % 5 == 0) lastSilenced = silenced(rec) == true
+                        val sil = lastSilenced || allZero
                         if (sil) { silentBlocks++; run++ } else run = 0
                         // 1,5 s di fila silenziati (anche a metà chiamata): proviamo la sorgente successiva
                         if (probe && run >= 15 && sources.size > 1 && switches < 10) {

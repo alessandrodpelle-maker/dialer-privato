@@ -23,6 +23,8 @@ import android.widget.TextView
  */
 class InCallActivity : BaseActivity() {
 
+    override val lockable = false
+
     private val bg = 0xFF0E0E10.toInt()
     private val fg = 0xFFE8EAED.toInt()
     private val fg2 = 0xFF9AA0A6.toInt()
@@ -47,8 +49,31 @@ class InCallActivity : BaseActivity() {
     private var shownKey: String? = null
     private val ui = Handler(Looper.getMainLooper())
     private val listener: () -> Unit = { ui.post { refresh() } }
+    /** Ogni secondo aggiorna solo il cronometro (niente query: consumi minimi). */
     private val ticker = object : Runnable {
-        override fun run() { refresh(); ui.postDelayed(this, 1000) }
+        override fun run() { updateTimer(); ui.postDelayed(this, 1000) }
+    }
+    /** Cache dei dati che non cambiano durante la chiamata (rubrica, account). */
+    private val contactCache = HashMap<String, Pair<String, String?>?>()
+    private val accountCache = HashMap<android.telecom.PhoneAccountHandle, String?>()
+
+    private fun contactFor(num: String): Pair<String, String?>? {
+        if (!contactCache.containsKey(num)) contactCache[num] = Contacts.lookup(this, num)
+        return contactCache[num]
+    }
+    private fun accountFor(h: android.telecom.PhoneAccountHandle?): String? {
+        if (h == null) return null
+        if (!accountCache.containsKey(h)) accountCache[h] = Telephony.accounts(this).firstOrNull { it.handle == h }?.label
+        return accountCache[h]
+    }
+
+    private fun updateTimer() {
+        val st = CallManager.primary()?.st() ?: return
+        val t = if (activeSince > 0 && st != Call.STATE_DISCONNECTED) {
+            val s = (SystemClock.elapsedRealtime() - activeSince) / 1000
+            if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%02d:%02d".format(s / 60, s % 60)
+        } else ""
+        if (timer.text.toString() != t) timer.text = t
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -112,6 +137,7 @@ class InCallActivity : BaseActivity() {
     override fun onStart() {
         super.onStart()
         CallManager.addListener(listener)
+        refresh()
         ui.post(ticker)
     }
 
@@ -297,7 +323,7 @@ class InCallActivity : BaseActivity() {
         val st = call.st()
         val num = call.number()
         val key = num.ifEmpty { "privato" }
-        val contact = Contacts.lookup(this, num)
+        val contact = contactFor(num)
         name.text = contact?.first ?: num.ifEmpty { "Numero privato" }
         number.text = if (contact != null) num else ""
         number.visibility = if (contact != null) View.VISIBLE else View.GONE
@@ -305,9 +331,7 @@ class InCallActivity : BaseActivity() {
             avatar.setAvatar(contact?.first, key, contact?.second)
             shownKey = key
         }
-        val account = call.details.accountHandle?.let { h ->
-            Telephony.accounts(this).firstOrNull { it.handle == h }?.label
-        }
+        val account = accountFor(call.details.accountHandle)
         status.text = when (st) {
             Call.STATE_RINGING -> "Chiamata in arrivo" + (account?.let { " tramite $it" } ?: "")
             Call.STATE_DIALING, Call.STATE_CONNECTING -> "Chiamata in corso" + (account?.let { " tramite $it" } ?: "")
@@ -316,10 +340,7 @@ class InCallActivity : BaseActivity() {
             else -> stateLabel(st)
         }
         if (st == Call.STATE_ACTIVE && activeSince == 0L) activeSince = SystemClock.elapsedRealtime()
-        timer.text = if (activeSince > 0 && st != Call.STATE_DISCONNECTED) {
-            val s = (SystemClock.elapsedRealtime() - activeSince) / 1000
-            if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%02d:%02d".format(s / 60, s % 60)
-        } else ""
+        updateTimer()
 
         val mode = Prefs.effectiveMode(this)
         recBadge.text = when {
@@ -331,7 +352,7 @@ class InCallActivity : BaseActivity() {
         val second = CallManager.secondary()
         secondaryBar.visibility = if (second != null) View.VISIBLE else View.GONE
         if (second != null) {
-            val who = Contacts.nameFor(this, second.number()) ?: second.number().ifEmpty { "Numero privato" }
+            val who = contactFor(second.number())?.first ?: second.number().ifEmpty { "Numero privato" }
             secondaryBar.text = "${stateLabel(second.st())}: $who · tocca per scambiare"
         }
 
