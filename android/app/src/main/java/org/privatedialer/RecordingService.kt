@@ -31,10 +31,19 @@ class RecordingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (running) return START_NOT_STICKY
-        goForeground()
+        if (!goForeground()) {
+            stopSelf()
+            CallManager.notifyChanged()
+            return START_NOT_STICKY
+        }
         val number = intent?.getStringExtra(EXTRA_NUMBER) ?: ""
         val incoming = intent?.getBooleanExtra(EXTRA_INCOMING, false) ?: false
-        val err = begin(number, incoming)
+        val err = try {
+            begin(number, incoming)
+        } catch (e: Throwable) {
+            Log.w(TAG, "errore nell'avvio della registrazione", e)
+            e.message ?: e.javaClass.simpleName
+        }
         if (err != null) {
             Log.w(TAG, "registrazione non avviata: $err")
             lastError = err
@@ -105,7 +114,8 @@ class RecordingService : Service() {
         return null
     }
 
-    private fun goForeground() {
+    /** false se Android non consente il servizio in primo piano (l'app non deve chiudersi per questo). */
+    private fun goForeground(): Boolean {
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, InCallActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
@@ -115,20 +125,27 @@ class RecordingService : Service() {
             .setContentIntent(open)
             .setOngoing(true)
             .build()
-        if (Build.VERSION.SDK_INT >= 30) {
-            startForeground(
-                NOTIF_ID, n,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL,
-            )
-        } else {
-            startForeground(NOTIF_ID, n)
+        val attempts = if (Build.VERSION.SDK_INT >= 30) listOf(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL,
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL,
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
+        ) else listOf(0)
+        for (type in attempts) {
+            try {
+                if (Build.VERSION.SDK_INT >= 30) startForeground(NOTIF_ID, n, type) else startForeground(NOTIF_ID, n)
+                return true
+            } catch (e: Exception) {
+                Log.w(TAG, "startForeground tipo $type rifiutato", e)
+                lastError = "Android non consente la registrazione in questo momento"
+            }
         }
+        return false
     }
 
     override fun onDestroy() {
         capturing = false
         rootThread?.join(2000)
-        if (NativeCore.isRecording()) NativeCore.stopRecording()
+        runCatching { if (NativeCore.isRecording()) NativeCore.stopRecording() }
         running = false
         applyRetention(this)
         CallManager.notifyChanged()
@@ -162,7 +179,9 @@ class RecordingService : Service() {
             val i = Intent(ctx, RecordingService::class.java)
                 .putExtra(EXTRA_NUMBER, call.number())
                 .putExtra(EXTRA_INCOMING, call.isIncoming())
-            runCatching { ctx.startForegroundService(i) }
+            // startService (non startForegroundService): se Android rifiuta il primo piano
+            // il servizio si ferma da solo invece di far chiudere l'app.
+            runCatching { ctx.startService(i) }
                 .onFailure { lastError = it.message; Log.w(TAG, "avvio non consentito", it) }
         }
 

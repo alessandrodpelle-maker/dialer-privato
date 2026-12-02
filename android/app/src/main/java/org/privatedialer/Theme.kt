@@ -47,19 +47,43 @@ open class BaseActivity : Activity() {
         pal = Palette(dark)
         super.onCreate(savedInstanceState)
         window.setBackgroundDrawable(ColorDrawable(pal.bg))
-        @Suppress("DEPRECATION")
-        window.statusBarColor = pal.bg
-        @Suppress("DEPRECATION")
-        window.navigationBarColor = pal.bg
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(if (dark) 0 else light, light)
-        } else if (!dark) {
+    }
+
+    /** Colore e contrasto delle barre di sistema: va fatto quando la finestra ha già la sua vista. */
+    open fun styleSystemBars(color: Int, darkBars: Boolean) {
+        runCatching {
             @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility =
-                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            window.statusBarColor = color
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = color
+            val decor = window.decorView
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                decor.windowInsetsController?.setSystemBarsAppearance(if (darkBars) 0 else light, light)
+            } else {
+                @Suppress("DEPRECATION")
+                decor.systemUiVisibility = if (darkBars) 0
+                else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            }
         }
+    }
+
+    /** Il contenuto evita barra di stato, barra di navigazione e tastiera (anche con l'edge-to-edge di Android 15). */
+    override fun setContentView(view: View) {
+        super.setContentView(view)
+        view.setOnApplyWindowInsetsListener { v, insets ->
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                val i = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.ime())
+                v.setPadding(i.left, i.top, i.right, i.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+            }
+            insets
+        }
+        view.requestApplyInsets()
+        styleSystemBars(pal.bg, pal.dark)
     }
 }
 

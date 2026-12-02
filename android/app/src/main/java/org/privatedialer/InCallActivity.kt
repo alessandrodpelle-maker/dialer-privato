@@ -51,20 +51,6 @@ class InCallActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        @Suppress("DEPRECATION")
-        window.statusBarColor = bg
-        @Suppress("DEPRECATION")
-        window.navigationBarColor = bg
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            window.insetsController?.setSystemBarsAppearance(
-                0,
-                android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                    android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = 0
-        }
 
         status = text("", 14f, fg2, gravity = Gravity.CENTER)
         name = text("", 32f, fg, gravity = Gravity.CENTER).apply { maxLines = 2 }
@@ -88,7 +74,7 @@ class InCallActivity : BaseActivity() {
         incoming = buildIncoming()
         endBtn = fab(R.drawable.ic_call_end, 0xFFD93025.toInt(), 0xFFFFFFFF.toInt(), 72, 32) {
             CallManager.primary()?.let(CallManager::hangup)
-        }
+        }.apply { contentDescription = "Chiudi chiamata" }
 
         val center = FrameLayout(this).apply {
             addView(avatar, FrameLayout.LayoutParams(dp(128), dp(128), Gravity.CENTER))
@@ -104,6 +90,7 @@ class InCallActivity : BaseActivity() {
             addView(endBtn, lp(dp(72), dp(72)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(40) })
         }
         setContentView(root)
+        styleSystemBars(bg, true)
         handleAction(intent)
     }
 
@@ -137,6 +124,7 @@ class InCallActivity : BaseActivity() {
     private fun roundToggle(key: String, res: Int, label: String, onClick: () -> Unit): View {
         val ic = icon(res, fg, 28)
         val circle = FrameLayout(this).apply {
+            contentDescription = label
             background = ripple(0x33FFFFFF, oval(0xFF3C4043.toInt()))
             isClickable = true
             setOnClickListener { onClick() }
@@ -171,10 +159,10 @@ class InCallActivity : BaseActivity() {
     private fun buildIncoming(): LinearLayout {
         val decline = fab(R.drawable.ic_call_end, 0xFFD93025.toInt(), 0xFFFFFFFF.toInt(), 72, 32) {
             CallManager.primary()?.let(CallManager::hangup)
-        }
+        }.apply { contentDescription = "Rifiuta" }
         val answer = fab(R.drawable.ic_call, 0xFF1E8E3E.toInt(), 0xFFFFFFFF.toInt(), 72, 32) {
             CallManager.primary()?.let(CallManager::answer)
-        }
+        }.apply { contentDescription = "Rispondi" }
         val msg = vbox(
             icon(R.drawable.ic_message, fg, 24).apply { (layoutParams as LinearLayout.LayoutParams).gravity = Gravity.CENTER_HORIZONTAL },
             text("Messaggio", 13f, fg2, gravity = Gravity.CENTER),

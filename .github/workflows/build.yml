@@ -8,7 +8,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -63,12 +63,55 @@ jobs:
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             dist/PrivateDialer-magisk.zip
+            android/app/build.gradle.kts
 
+      - name: Rimuovi i file di firma
+        if: always()
+        run: rm -f android/keystore.properties android/release.p12
+
+  # Prova automatica su Android 14: avvio, navigazione, impostazioni, chiamate
+  # simulate (in arrivo, in uscita, spam). Se l'app si chiude la release non esce.
+  emulator-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-dialer
+          path: artifact
+      - name: Abilita KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prova su emulatore Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics
+          script: python3 scripts/ui_smoke.py artifact/android/app/build/outputs/apk/release/app-release.apk
+
+  release:
+    needs: emulator-test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-dialer
+          path: artifact
       - name: Pubblica nella pagina Releases
-        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cd artifact
           VERSION=$(grep -m1 versionName android/app/build.gradle.kts | cut -d'"' -f2)
           TAG="v${VERSION}-build${GITHUB_RUN_NUMBER}"
           mkdir -p release
@@ -76,11 +119,8 @@ jobs:
           cp dist/PrivateDialer-magisk.zip "release/PrivateDialer-${VERSION}-magisk.zip"
           (cd release && sha256sum * > SHA256SUMS.txt)
           gh release create "$TAG" release/* \
+            --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Dialer Privato ${VERSION} (build ${GITHUB_RUN_NUMBER})" \
-            --notes "APK per telefoni stock e modulo Magisk per la modalità root. Firmato con la chiave del progetto." \
+            --notes "APK per telefoni stock e modulo Magisk per la modalità root. Firmato con la chiave del progetto. Superata la prova automatica su Android 14." \
             --latest
-
-      - name: Rimuovi i file di firma
-        if: always()
-        run: rm -f android/keystore.properties android/release.p12

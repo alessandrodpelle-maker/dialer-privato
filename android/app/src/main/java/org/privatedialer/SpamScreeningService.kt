@@ -14,6 +14,16 @@ import android.telecom.TelecomManager
 class SpamScreeningService : CallScreeningService() {
 
     override fun onScreenCall(details: Call.Details) {
+        // qualunque errore: la chiamata passa (meglio uno spam in più che una chiamata persa)
+        try {
+            screen(details)
+        } catch (e: Throwable) {
+            android.util.Log.w("SpamScreening", "errore nel filtro", e)
+            runCatching { respondToCall(details, CallResponse.Builder().build()) }
+        }
+    }
+
+    private fun screen(details: Call.Details) {
         val allow = CallResponse.Builder().build()
         if (details.callDirection != Call.Details.DIRECTION_INCOMING) {
             respondToCall(details, allow); return
@@ -60,6 +70,6 @@ class SpamScreeningService : CallScreeningService() {
             .setContentText("$who · $why")
             .setAutoCancel(true)
             .build()
-        getSystemService(NotificationManager::class.java)!!.notify(who.hashCode(), n)
+        runCatching { getSystemService(NotificationManager::class.java)?.notify(who.hashCode(), n) }
     }
 }

@@ -7,6 +7,7 @@ import android.app.NotificationManager
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        CrashReporter.install(this)
         val nm = getSystemService(NotificationManager::class.java)!!
         // Canali senza suono: la suoneria la riproduce Telecom, la registrazione è muta.
         nm.createNotificationChannel(

@@ -59,12 +59,12 @@ class DialerInCallService : InCallService() {
     }
 
     private fun openUi() {
-        startActivity(Intent(this, InCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        runCatching { startActivity(Intent(this, InCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
     /** Notifica a schermo intero (le app non possono aprire activity dallo sfondo). */
     private fun showIncoming(call: Call) {
-        val who = Contacts.nameFor(this, call.number()) ?: call.number().ifEmpty { "Numero privato" }
+        val who = runCatching { Contacts.nameFor(this, call.number()) }.getOrNull() ?: call.number().ifEmpty { "Numero privato" }
         fun pi(action: String?, code: Int) = PendingIntent.getActivity(
             this, code,
             Intent(this, InCallActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -81,10 +81,15 @@ class DialerInCallService : InCallService() {
             .addAction(Notification.Action.Builder(null, "Rifiuta", pi(InCallActivity.ACTION_DECLINE, 1)).build())
             .addAction(Notification.Action.Builder(null, "Rispondi", pi(InCallActivity.ACTION_ANSWER, 2)).build())
             .build()
-        getSystemService(NotificationManager::class.java)!!.notify(NOTIF_INCOMING, n)
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        runCatching { nm.notify(NOTIF_INCOMING, n) }
+        // senza permesso notifiche la schermata non comparirebbe: proviamo ad aprirla direttamente
+        if (!nm.areNotificationsEnabled()) runCatching { openUi() }
     }
 
-    private fun cancelIncoming() = getSystemService(NotificationManager::class.java)!!.cancel(NOTIF_INCOMING)
+    private fun cancelIncoming() {
+        runCatching { getSystemService(NotificationManager::class.java)?.cancel(NOTIF_INCOMING) }
+    }
 
     companion object {
         const val NOTIF_INCOMING = 10

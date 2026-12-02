@@ -31,6 +31,7 @@ class RecordingsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val back = icon(R.drawable.ic_arrow_back, pal.text).apply {
+            contentDescription = "Indietro"
             setPadding(dp(12), dp(12), dp(12), dp(12))
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
             background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))

@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Prova automatica su emulatore: naviga l'interfaccia, simula chiamate e
+fallisce se l'app si chiude per un errore. Uso: ui_smoke.py <apk>"""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+PKG = "org.privatedialer"
+failures = []
+
+
+def adb(*args, check=False, timeout=60):
+    r = subprocess.run(["adb", *args], capture_output=True, text=True, timeout=timeout)
+    if check and r.returncode != 0:
+        raise RuntimeError(f"adb {' '.join(args)}: {r.stderr}")
+    return r.stdout
+
+
+def sh(cmd, timeout=60):
+    return adb("shell", cmd, timeout=timeout)
+
+
+def alive():
+    return sh(f"pidof {PKG}").strip() != ""
+
+
+def nodes():
+    sh("uiautomator dump /sdcard/ui.xml", timeout=30)
+    xml = adb("exec-out", "cat /sdcard/ui.xml")
+    try:
+        root = ET.fromstring(xml[xml.find("<"):]) if "<" in xml else None
+    except ET.ParseError:
+        return []
+    return list(root.iter("node")) if root is not None else []
+
+
+def center(n):
+    a, b, c, d = map(int, re.findall(r"\d+", n.get("bounds")))
+    return (a + c) // 2, (b + d) // 2
+
+
+def tap(label, desc=False, wait=1.5, required=True):
+    for _ in range(3):
+        for n in nodes():
+            v = n.get("content-desc" if desc else "text") or ""
+            if v == label or (not desc and v.startswith(label)):
+                x, y = center(n)
+                sh(f"input tap {x} {y}")
+                time.sleep(wait)
+                return True
+        time.sleep(1)
+    if required:
+        print(f"  ! elemento non trovato: {label}")
+    return False
+
+
+def back(wait=1.0):
+    sh("input keyevent KEYCODE_BACK")
+    time.sleep(wait)
+
+
+def step(name, fn):
+    print(f"== {name}")
+    try:
+        fn()
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! errore dello script: {e}")
+    time.sleep(1)
+    if not alive():
+        failures.append(name)
+        print(f"  !!! l'app non è più in esecuzione dopo: {name}")
+        sh(f"am start -n {PKG}/.MainActivity")
+        time.sleep(4)
+
+
+def main(apk):
+    adb("install", "-r", apk, check=True, timeout=180)
+    for p in ["CALL_PHONE", "READ_PHONE_STATE", "READ_CONTACTS", "READ_CALL_LOG", "WRITE_CALL_LOG",
+              "RECORD_AUDIO", "POST_NOTIFICATIONS"]:
+        sh(f"pm grant {PKG} android.permission.{p}")
+    print(sh(f"cmd role add-role-holder --user 0 android.app.role.DIALER {PKG}", timeout=90))
+    print("ruolo dialer:", sh("cmd role get-role-holders --user 0 android.app.role.DIALER").strip())
+    adb("logcat", "-c")
+
+    step("avvio", lambda: (sh(f"am start -W -n {PKG}/.MainActivity"), time.sleep(5)))
+    step("schede", lambda: [tap(t) for t in ("Preferiti", "Contatti", "Recenti")])
+    step("ricerca", lambda: (tap("Cerca contatti"), sh("input text mario"), time.sleep(1), back(), back()))
+
+    def dialpad():
+        tap("Tastierino", desc=True)
+        for d in "3331":
+            tap(d, wait=0.3)
+        tap("Cancella", desc=True)
+        back()
+    step("tastierino", dialpad)
+
+    def settings():
+        tap("Altre opzioni", desc=True)
+        tap("Impostazioni")
+        for page in ("Opzioni di visualizzazione", "Suoni e vibrazione", "Risposte rapide", "Chiamate",
+                     "Numeri bloccati", "Filtro spam", "Registrazione chiamate", "Informazioni"):
+            if tap(page, wait=2):
+                if page == "Registrazione chiamate":
+                    for fmt in ("MP3", "Opus (OGG)", "AMR-NB (molto leggero)", "AAC (M4A/ADTS)"):
+                        if tap("Formato"):
+                            tap(fmt)
+                back()
+        back()
+    step("impostazioni", settings)
+
+    def recordings():
+        tap("Altre opzioni", desc=True)
+        tap("Registrazioni")
+        back()
+    step("registrazioni", recordings)
+
+    def incoming():
+        adb("emu", "gsm", "call", "3331234567")
+        time.sleep(5)
+        tap("Rispondi", desc=True, wait=4)
+        adb("emu", "gsm", "accept", "3331234567")
+        time.sleep(4)
+        for t in ("Disattiva audio", "Vivavoce", "Tastiera", "Tastiera", "Attesa", "Attesa"):
+            tap(t, desc=True, wait=1)
+        time.sleep(4)
+        tap("Chiudi chiamata", desc=True, wait=3)
+        adb("emu", "gsm", "cancel", "3331234567")
+        time.sleep(4)
+    step("chiamata in arrivo", incoming)
+
+    def outgoing():
+        sh("am start -a android.intent.action.CALL -d tel:5551234")
+        time.sleep(6)
+        adb("emu", "gsm", "accept", "5551234")
+        time.sleep(5)
+        adb("emu", "gsm", "cancel", "5551234")
+        time.sleep(4)
+    step("chiamata in uscita", outgoing)
+
+    def rejected():
+        adb("emu", "gsm", "call", "+398991234567")  # schema spam predefinito +39899*
+        time.sleep(5)
+        adb("emu", "gsm", "cancel", "+398991234567")
+        time.sleep(2)
+    step("chiamata spam", rejected)
+
+    step("riavvio", lambda: (sh(f"am force-stop {PKG}"), sh(f"am start -W -n {PKG}/.MainActivity"), time.sleep(4)))
+
+    log = adb("logcat", "-d", "-v", "brief", "AndroidRuntime:E", "DEBUG:F", "libc:F", "dialer_core:I",
+              "RecordingService:W", "SpamScreening:W", "*:S")
+    print("=== LOGCAT ===")
+    print(log[-20000:])
+    crashed = f"Process: {PKG}" in log
+    if crashed or failures:
+        print(f"PROVA FALLITA: crash={crashed} passi={failures}")
+        sys.exit(1)
+    print("PROVA SUPERATA")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

@@ -52,6 +52,8 @@ class MainActivity : BaseActivity() {
     private var all: List<Contact> = emptyList()
     private var currentTab = 1
     private var tone: ToneGenerator? = null
+    private var roleAsked = false
+    private var permsAsked = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,6 +110,7 @@ class MainActivity : BaseActivity() {
         root.addView(column)
 
         dialFab = fab(R.drawable.ic_dialpad, pal.primary, pal.onPrimary) { showDialpad(true) }.apply {
+            contentDescription = "Tastierino"
             layoutParams = FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.END).apply {
                 setMargins(0, 0, dp(16), dp(88))
             }
@@ -121,6 +124,7 @@ class MainActivity : BaseActivity() {
         setContentView(root)
         selectTab(1)
         handleIntent(intent)
+        CrashReporter.showIfAny(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -187,6 +191,7 @@ class MainActivity : BaseActivity() {
             })
         }
         val more = icon(R.drawable.ic_more_vert, pal.textSecondary).apply {
+            contentDescription = "Altre opzioni"
             setPadding(dp(12), dp(12), dp(12), dp(12))
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
             background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))
@@ -370,6 +375,7 @@ class MainActivity : BaseActivity() {
     private fun buildDialpad(): LinearLayout {
         digits = text("", 32f, pal.text, gravity = Gravity.CENTER).apply { maxLines = 1 }
         val back = icon(R.drawable.ic_backspace, pal.textSecondary).apply {
+            contentDescription = "Cancella"
             setPadding(dp(12), dp(12), dp(12), dp(12))
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
             background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))
@@ -467,8 +473,11 @@ class MainActivity : BaseActivity() {
     // ---------- ruolo e permessi ----------
 
     private fun ensureRoleAndPermissions() {
-        val rm = getSystemService(RoleManager::class.java)!!
+        val rm = getSystemService(RoleManager::class.java) ?: return
         if (rm.isRoleAvailable(RoleManager.ROLE_DIALER) && !rm.isRoleHeld(RoleManager.ROLE_DIALER)) {
+            // una sola richiesta per avvio: se l'utente rifiuta non riproponiamo il dialogo in loop
+            if (roleAsked) return
+            roleAsked = true
             @Suppress("DEPRECATION")
             startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER), REQ_ROLE)
             return
@@ -481,7 +490,10 @@ class MainActivity : BaseActivity() {
         )
         if (Build.VERSION.SDK_INT >= 33) wanted += Manifest.permission.POST_NOTIFICATIONS
         val missing = wanted.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-        if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), REQ_PERMS)
+        if (missing.isNotEmpty() && !permsAsked) {
+            permsAsked = true
+            requestPermissions(missing.toTypedArray(), REQ_PERMS)
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
