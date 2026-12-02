@@ -1,12 +1,16 @@
-# Avvisi e aggiornamenti automatici quando una dipendenza ha una vulnerabilità nota.
+# Solo aggiornamenti di sicurezza (vulnerabilità note): open-pull-requests-limit 0 disattiva
+# gli aggiornamenti di versione ordinari, che cambierebbero l'app senza un motivo di sicurezza.
 version: 2
 updates:
   - package-ecosystem: cargo
     directory: /rust
     schedule: { interval: weekly }
+    open-pull-requests-limit: 0
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    open-pull-requests-limit: 0
   - package-ecosystem: gradle
     directory: /android
     schedule: { interval: weekly }
+    open-pull-requests-limit: 0
