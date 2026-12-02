@@ -39,10 +39,10 @@ jobs:
           cargo audit
 
       # Database "numero → attività" da OpenStreetMap Italia. Generarlo richiede ~30 minuti:
-      # viene riusato per 5 giorni (cache), poi rigenerato con dati aggiornati.
+      # viene riusato per 30 giorni (cache), poi rigenerato con dati aggiornati.
       - name: Periodo del database delle attività
         id: osm
-        run: echo "periodo=$(( $(date -u +%s) / 432000 ))" >> "$GITHUB_OUTPUT"
+        run: echo "periodo=$(( $(date -u +%s) / 2592000 ))" >> "$GITHUB_OUTPUT"
 
       - name: Database delle attività dalla cache
         id: osmcache
