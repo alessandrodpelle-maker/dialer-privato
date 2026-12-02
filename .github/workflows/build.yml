@@ -38,9 +38,22 @@ jobs:
           cargo install cargo-audit --locked
           cargo audit
 
-      # Database "numero → attività" da OpenStreetMap Italia, rigenerato a ogni versione.
+      # Database "numero → attività" da OpenStreetMap Italia. Generarlo richiede ~30 minuti:
+      # viene riusato per 5 giorni (cache), poi rigenerato con dati aggiornati.
+      - name: Periodo del database delle attività
+        id: osm
+        run: echo "periodo=$(( $(date -u +%s) / 432000 ))" >> "$GITHUB_OUTPUT"
+
+      - name: Database delle attività dalla cache
+        id: osmcache
+        uses: actions/cache@v4
+        with:
+          path: android/app/src/main/assets/aziende.bin
+          key: aziende-${{ steps.osm.outputs.periodo }}
+
       # Se il download non riesce l'app esce comunque, senza il database (con un avviso).
       - name: Database delle attività (OpenStreetMap)
+        if: steps.osmcache.outputs.cache-hit != 'true'
         run: |
           set -e
           mkdir -p android/app/src/main/assets
