@@ -20,7 +20,7 @@ mp3 = ["dep:mp3lame-encoder"]
 chacha20poly1305 = "0.10"
 getrandom = "0.2"
 zeroize = "1"
-rtrb = "0.3"
+rtrb = "0.4"
 thiserror = "2"
 mp3lame-encoder = { version = "0.3.0", optional = true }
 
