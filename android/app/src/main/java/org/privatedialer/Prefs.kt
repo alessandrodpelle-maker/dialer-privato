@@ -87,6 +87,8 @@ class Prefs(ctx: Context) {
     var stereo get() = bool("rec_stereo", false); set(v) = setBool("rec_stereo", v)
     var encrypt get() = bool("rec_encrypt", true); set(v) = setBool("rec_encrypt", v)
     var unlockToPlay get() = bool("rec_unlock", false); set(v) = setBool("rec_unlock", v)
+    /** Passo della procedura guidata del connettore (0 prova, 1 sblocca, 2 attiva). */
+    var connectorStep get() = int("connector_step", 0); set(v) = setInt("connector_step", v)
     var connectorHintShown get() = bool("connector_hint", false); set(v) = setBool("connector_hint", v)
     /** giorni dopo cui eliminare le registrazioni, 0 = mai */
     var retentionDays get() = int("rec_retention", 0); set(v) = setInt("rec_retention", v)

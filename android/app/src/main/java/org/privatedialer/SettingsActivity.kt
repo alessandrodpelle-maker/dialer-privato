@@ -21,6 +21,8 @@ class SettingsActivity : BaseActivity() {
 
     private lateinit var body: LinearLayout
     private lateinit var prefs: Prefs
+    /** true se l'utente è uscito per seguire un passo della procedura del connettore. */
+    private var guideReturn = false
     private val page by lazy { intent.getStringExtra(EXTRA_PAGE) ?: "main" }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,6 +47,7 @@ class SettingsActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         build()
+        if (guideReturn && page == "recording") connectorHelp(RecorderConnector.isEnabled(this))
     }
 
     private fun build() {
@@ -272,7 +275,7 @@ class SettingsActivity : BaseActivity() {
             row(
                 "Connettore di registrazione",
                 if (on) "Attivo: il microfono non viene silenziato durante le chiamate"
-                else "DISATTIVATO: senza connettore Android rende mute le registrazioni. Tocca per attivarlo",
+                else "DISATTIVATO: senza connettore le registrazioni sono mute. Tocca per la procedura guidata",
                 R.drawable.ic_record,
             ) { connectorHelp(on) }
         }
@@ -341,25 +344,73 @@ class SettingsActivity : BaseActivity() {
         note("Registrare una conversazione senza avvisare l'interlocutore può essere illegale in alcuni Paesi.")
     }
 
+    /**
+     * Procedura guidata del connettore. Da Android 13, per le app installate da file,
+     * il sistema blocca l'interruttore ("Impostazioni con limitazioni") finché non si
+     * consente dalla pagina Info app; quella voce compare solo dopo un primo tentativo.
+     */
     private fun connectorHelp(on: Boolean) {
-        val msg = (if (on) "Il connettore è attivo.\n\n" else "") +
-            "Da Android 10 il microfono viene silenziato per le app durante una chiamata. " +
-            "Il connettore (un servizio di accessibilità che non legge lo schermo e non invia dati) toglie questo blocco.\n\n" +
-            "1. Tocca \"Apri Accessibilità\", poi \"App installate\" (o \"Servizi scaricati\").\n" +
-            "2. Scegli \"Dialer Privato: registrazione chiamate\" e attivalo.\n\n" +
-            "Se l'interruttore è grigio (Android 13 e successivi, app installata da file): tocca \"Info app\", " +
-            "poi il menu ⋮ in alto a destra e \"Consenti impostazioni con restrizioni\", quindi riprova.\n\n" +
-            "Durante la chiamata tieni aperta la schermata di chiamata (anche a schermo spento va bene): " +
-            "se passi a un'altra app Android può silenziare di nuovo il microfono. " +
-            "La voce dell'altra persona si sente bene solo in vivavoce."
-        AlertDialog.Builder(this)
-            .setTitle("Connettore di registrazione")
-            .setMessage(msg)
-            .setPositiveButton("Apri Accessibilità") { _, _ -> RecorderConnector.openSettings(this) }
-            .setNeutralButton("Info app") { _, _ -> RecorderConnector.openAppInfo(this) }
+        guideReturn = false
+        if (on) {
+            AlertDialog.Builder(this)
+                .setTitle("Connettore attivo")
+                .setMessage(
+                    "Il microfono non viene più silenziato durante le chiamate.\n\n" +
+                        "Durante la chiamata tieni aperta la schermata di chiamata (anche a schermo spento va bene): " +
+                        "se passi a un'altra app Android può silenziare di nuovo il microfono. " +
+                        "La voce dell'altra persona si sente bene solo in vivavoce."
+                )
+                .setPositiveButton("OK", null)
+                .setNeutralButton("Accessibilità") { _, _ -> RecorderConnector.openSettings(this) }
+                .show()
+            return
+        }
+        val restricted = android.os.Build.VERSION.SDK_INT >= 33
+        val step = if (restricted) prefs.connectorStep else 2
+        val intro = "Da Android 10 il microfono viene silenziato per le app durante una chiamata. " +
+            "Il connettore toglie questo blocco: non legge lo schermo e non invia dati.\n\n"
+        val (title, body, button, action) = when (step) {
+            0 -> Quad(
+                "Passo 1 di 3",
+                intro + "Android blocca questa impostazione per le app installate da file, e per sbloccarla " +
+                    "bisogna prima provare ad attivarla una volta.\n\n" +
+                    "Tocca \"Apri Accessibilità\", poi \"Dialer Privato: registrazione chiamate\". " +
+                    "Comparirà \"Impostazioni con limitazioni\": premi OK e torna qui con il tasto Indietro.",
+                "Apri Accessibilità",
+            ) { prefs.connectorStep = 1; RecorderConnector.openSettings(this) }
+            1 -> Quad(
+                "Passo 2 di 3",
+                "Ora sblocchiamo l'impostazione.\n\n" +
+                    "1. Tocca \"Apri Info app\".\n" +
+                    "2. Tocca il menu ⋮ in alto a destra.\n" +
+                    "3. Scegli \"Consenti impostazioni con limitazioni\" e conferma con PIN o impronta.\n" +
+                    "4. Torna qui con il tasto Indietro.\n\n" +
+                    "Se il menu ⋮ non c'è, ripeti il passo 1.",
+                "Apri Info app",
+            ) { prefs.connectorStep = 2; RecorderConnector.openAppInfo(this) }
+            else -> Quad(
+                if (restricted) "Passo 3 di 3" else "Attiva il connettore",
+                (if (restricted) "" else intro) +
+                    "Tocca \"Apri Accessibilità\", poi \"Dialer Privato: registrazione chiamate\" e attiva l'interruttore.\n\n" +
+                    "Se compare ancora \"Impostazioni con limitazioni\", torna al passo 2 con il pulsante \"Info app\".",
+                "Apri Accessibilità",
+            ) { RecorderConnector.openSettings(this) }
+        }
+        val d = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(body)
+            .setPositiveButton(button) { _, _ -> guideReturn = true; action() }
             .setNegativeButton("Chiudi", null)
-            .show()
+        if (restricted && step == 2) d.setNeutralButton("Info app") { _, _ ->
+            prefs.connectorStep = 1; connectorHelp(false)
+        }
+        if (restricted && step == 1) d.setNeutralButton("Ripeti passo 1") { _, _ ->
+            prefs.connectorStep = 0; connectorHelp(false)
+        }
+        d.show()
     }
+
+    private data class Quad(val a: String, val b: String, val c: String, val d: () -> Unit)
 
     private fun estimate(): String {
         val f = prefs.format
