@@ -268,16 +268,22 @@ def main(apk):
         if chip is None:
             failures.append("filtro Recenti assente")
             return
-        x, y = center(chip)
-        # pressione lunga sulla prima chiamata, sotto i filtri
-        sh(f"input swipe 360 {y + 160} 360 {y + 160} 900")
+        _, cy = center(chip)
+        # pressione lunga sulla prima chiamata (il primo testo sotto i filtri)
+        rows = [center(n) for n in nodes() if (n.get("text") or "") and center(n)[1] > cy + 20
+                and n.get("text") not in ("Preferiti", "Recenti", "Contatti")]
+        if not rows:
+            failures.append("nessuna chiamata nei Recenti")
+            return
+        x, y = rows[0]
+        sh(f"input swipe {x} {y} {x} {y} 900")
         time.sleep(1.5)
         if not tap("Seleziona tutto", wait=1):
             failures.append("selezione multipla non attivata")
             return
         shot("08-selezione")
         tap("Annulla selezione", desc=True)
-        sh(f"input swipe 360 {y + 160} 360 {y + 160} 900")
+        sh(f"input swipe {x} {y} {x} {y} 900")
         time.sleep(1.5)
         tap("Elimina le chiamate selezionate", desc=True)
         if not (tap("Elimina", wait=2, required=False) or tap("ELIMINA", wait=2, required=False)):
