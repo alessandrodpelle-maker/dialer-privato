@@ -25,7 +25,7 @@ thiserror = "2"
 mp3lame-encoder = { version = "0.3.0", optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
-jni = "0.21"
+jni = "0.22"
 ndk = { version = "0.9", features = ["audio", "media", "api-level-28"] }
 android_log-sys = "0.3"
 
