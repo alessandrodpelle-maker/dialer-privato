@@ -225,7 +225,7 @@ def main(apk):
     time.sleep(15)
     usage("in background dopo 15 s")
     bs = sh(f"dumpsys batterystats {PKG}", timeout=90)
-    wl = [l.strip() for l in bs.splitlines() if "Wake lock" in l or "wake lock" in l.lower() and PKG in l]
+    wl = [l.strip() for l in bs.splitlines() if "wake lock" in l.lower() and PKG in l]
     print("=== CONSUMI")
     for u in USAGE:
         print("  " + u)

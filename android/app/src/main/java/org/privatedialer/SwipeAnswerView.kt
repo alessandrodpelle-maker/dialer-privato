@@ -126,7 +126,7 @@ class SwipeAnswerView(
         val f = (abs(t) / threshold).coerceIn(0f, 1f)
         val target = if (t < 0) green else red
         circleBg.setColor(argb.evaluate(f, neutral, target) as Int)
-        phone.imageTintList = ColorStateList.valueOf(argb.evaluate(f, if (t < 0) iconNeutral else red, neutral) as Int)
+        phone.imageTintList = ColorStateList.valueOf(argb.evaluate(f, iconNeutral, neutral) as Int)
         phone.rotation = if (t > 0) 135f * f else 0f
         upHint.alpha = if (t > 0) 1f - f else 1f
         downHint.alpha = if (t < 0) 1f - f else 1f
