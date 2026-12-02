@@ -17,7 +17,7 @@ default = ["mp3"]
 mp3 = ["dep:mp3lame-encoder"]
 
 [dependencies]
-chacha20poly1305 = "0.10"
+chacha20poly1305 = "0.11"
 getrandom = "0.2"
 zeroize = "1"
 rtrb = "0.3"
