@@ -138,11 +138,9 @@ Ogni compilazione sul ramo `main` pubblica APK e modulo Magisk nella pagina
 Releases, con un numero di versione crescente.
 
 1. Installa [Obtainium](https://github.com/ImranR98/Obtainium) (open source, anche su F-Droid).
-2. Su GitHub crea un token *fine-grained* di sola lettura limitato a questo
-   repository (Settings → Developer settings → Fine-grained tokens; permesso
-   "Contents: Read-only").
-3. In Obtainium: Impostazioni → GitHub → incolla il token.
-4. Aggiungi app → URL del repository; filtro APK: `PrivateDialer-.*\.apk$`.
+2. In Obtainium: Aggiungi app → `https://github.com/alessandrodpelle-maker/dialer-privato`.
+3. Installa da Obtainium (non aprendo l'APK dal browser): così Android 13+ non
+   blocca l'attivazione del connettore di registrazione ("impostazioni con limitazioni").
 
 Obtainium controlla le Releases e aggiorna l'app; il dialer non ha bisogno di
 Internet. Anche installata come app di sistema (modulo Magisk) l'aggiornamento

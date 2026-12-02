@@ -211,6 +211,12 @@ def main(apk):
     if crashed or failures:
         print(f"PROVA FALLITA: crash={crashed} passi={failures}")
         sys.exit(1)
+    # schermate nel log (gli artefatti non sono sempre scaricabili): base64 tra marcatori
+    import base64, glob, os
+    for f in sorted(glob.glob("screenshots/*.png")):
+        print(f"=== SHOT {os.path.basename(f)}")
+        print(base64.b64encode(open(f, "rb").read()).decode())
+        print("=== END")
     print("PROVA SUPERATA")
 
 
