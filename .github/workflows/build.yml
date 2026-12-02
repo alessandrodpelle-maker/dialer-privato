@@ -38,6 +38,16 @@ jobs:
           cargo install cargo-audit --locked
           cargo audit
 
+      # Nessun segreto o file di configurazione locale deve finire nel repository.
+      - name: Controllo segreti nel repository
+        run: |
+          bad=$(git ls-files | grep -E '(^|/)\.claude/|(^|/)\.env($|\.)|\.(jks|p12|keystore|pem|key)$|keystore\.properties$|local\.properties$' || true)
+          if [ -n "$bad" ]; then echo "::error::file da non pubblicare nel repository:"; echo "$bad"; exit 1; fi
+          if git grep -nIE 'ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|gh[osu]_[A-Za-z0-9]{30,}|sk-ant-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY' -- . ':!.github/workflows/build.yml'; then
+            echo "::error::possibile segreto nel codice"; exit 1
+          fi
+          echo "Nessun segreto trovato"
+
       # Database "numero → attività" da OpenStreetMap Italia. Generarlo richiede ~30 minuti:
       # viene riusato per 30 giorni (cache), poi rigenerato con dati aggiornati.
       - name: Periodo del database delle attività

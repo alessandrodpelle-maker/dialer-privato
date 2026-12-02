@@ -11,3 +11,15 @@ android/keystore.properties
 dist/
 screenshots/
 android/app/src/main/assets/aziende.bin
+
+# Mai nel repository: configurazioni locali di Claude Code/IDE, segreti e log
+.claude/
+CLAUDE.local.md
+.env
+.env.*
+*.pem
+*.key
+*.log
+*.hprof
+.idea/
+.vscode/
