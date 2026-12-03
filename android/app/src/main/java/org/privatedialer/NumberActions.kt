@@ -15,7 +15,7 @@ object NumberActions {
         val items = mutableListOf<MenuEntry>()
         items += MenuEntry(R.drawable.ic_call, tr("Chiama")) { Telephony.placeCall(a, number) }
         items += MenuEntry(R.drawable.ic_message, tr("Invia messaggio")) {
-            a.startActivity(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)))
+            a.launch(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)))
         }
         items += MenuEntry(R.drawable.ic_copy, tr("Copia numero")) {
             a.getSystemService(ClipboardManager::class.java)!!.setPrimaryClip(ClipData.newPlainText("numero", number))
@@ -30,7 +30,7 @@ object NumberActions {
             }
         }
         if (!known) items += MenuEntry(R.drawable.ic_person_add, tr("Aggiungi ai contatti")) {
-            a.startActivity(
+            a.launch(
                 Intent(Intent.ACTION_INSERT_OR_EDIT).setType(ContactsContract.Contacts.CONTENT_ITEM_TYPE)
                     .putExtra(ContactsContract.Intents.Insert.PHONE, number)
             )

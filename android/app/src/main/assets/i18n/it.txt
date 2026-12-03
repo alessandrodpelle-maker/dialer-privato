@@ -472,3 +472,4 @@
 472	Codice sorgente e versioni · si apre nel browser
 473	Persa
 474	Rifiutata
+475	Nessuna app disponibile per questa azione

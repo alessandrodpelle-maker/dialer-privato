@@ -472,3 +472,4 @@
 472	Source code and releases · opens in the browser
 473	Missed
 474	Declined
+475	No app available for this action

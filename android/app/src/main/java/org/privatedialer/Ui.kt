@@ -17,6 +17,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /** Helper per costruire la UI da codice, senza AndroidX. */
+/** Avvia un'app esterna (messaggi, rubrica...) senza chiudersi se sul telefono non ce n'è una adatta. */
+fun Context.launch(i: android.content.Intent) {
+    runCatching { startActivity(i) }.onFailure {
+        android.widget.Toast.makeText(this, tr("Nessuna app disponibile per questa azione"), android.widget.Toast.LENGTH_LONG).show()
+    }
+}
+
 fun Context.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 fun Context.dpf(v: Float) = v * resources.displayMetrics.density
 

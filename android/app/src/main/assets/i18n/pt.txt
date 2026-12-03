@@ -472,3 +472,4 @@
 472	Código-fonte e versões · abre no navegador
 473	Perdida
 474	Recusada
+475	Nenhum app disponível para esta ação

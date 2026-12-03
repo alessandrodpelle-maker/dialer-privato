@@ -409,7 +409,12 @@ class InCallActivity : BaseActivity() {
             Call.STATE_ACTIVE -> account ?: ""
             else -> stateLabel(st)
         }
-        if (st == Call.STATE_ACTIVE && activeSince == 0L) activeSince = SystemClock.elapsedRealtime()
+        if (st == Call.STATE_ACTIVE && activeSince == 0L) {
+            // dall'ora di inizio della chiamata: il cronometro non riparte da zero se la schermata viene ricreata (rotazione)
+            val connected = call.details.connectTimeMillis
+            val elapsed = System.currentTimeMillis() - connected
+            activeSince = SystemClock.elapsedRealtime() - (if (connected > 0 && elapsed in 0..86_400_000L) elapsed else 0L)
+        }
         updateTimer()
 
         val spam = if (st == Call.STATE_RINGING || st == Call.STATE_ACTIVE) SpamFlags.reasonFor(num) else null

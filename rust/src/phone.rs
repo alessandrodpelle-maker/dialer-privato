@@ -26,6 +26,10 @@ pub fn to_e164(raw: &str, default_cc: &str) -> String {
         return n;
     }
     let cc = default_cc.trim_start_matches('+');
+    // prefisso di casa non valido (vuoto o non numerico): numero lasciato com'è
+    if cc.is_empty() || cc.len() > 3 || !cc.bytes().all(|b| b.is_ascii_digit()) {
+        return n;
+    }
     format!("+{cc}{}", strip_trunk(&n, cc))
 }
 
@@ -47,12 +51,16 @@ pub fn strip_trunk<'a>(n: &'a str, cc: &str) -> &'a str {
 }
 
 /// Confronta due numeri ignorando formattazione e prefisso internazionale:
-/// coincidono se le ultime `min(len, 9)` cifre sono uguali.
+/// coincidono se le ultime `min(len, 9)` cifre sono uguali. I numeri brevi (meno di 7 cifre:
+/// emergenze, servizi, codici) devono coincidere per intero: "112" non è "333 123 4112".
 pub fn same_number(a: &str, b: &str) -> bool {
     let da: Vec<char> = normalize(a).chars().filter(char::is_ascii_digit).collect();
     let db: Vec<char> = normalize(b).chars().filter(char::is_ascii_digit).collect();
     if da.is_empty() || db.is_empty() {
         return false;
+    }
+    if da.len() < 7 || db.len() < 7 {
+        return da == db;
     }
     let k = da.len().min(db.len()).min(9);
     da[da.len() - k..] == db[db.len() - k..]
@@ -100,6 +108,39 @@ mod tests {
         assert!(same_number("+39 333 1234567", "3331234567"));
         assert!(!same_number("3331234567", "3331234568"));
         assert!(!same_number("", "123"));
+        // numeri brevi: solo se identici
+        assert!(same_number("112", "112"));
+        assert!(!same_number("112", "+39 333 123 4112"));
+        assert!(!same_number("12", "3331234512"));
+        assert!(same_number("4916", "4916"));
+        assert!(same_number("02 1234567", "+39 02 1234567"));
+    }
+
+    #[test]
+    fn numeri_strani() {
+        let strani = [
+            "", " ", "+", "++", "00", "0000", "+00", "*", "#", "*#06#", "+-+-", "()", "abc",
+            "١٢٣٤٥٦٧٨٩", "３３３１２３４５６７", "📞333", "+39\u{0}333", "\n\t+39 333\r\n",
+            "+393331234567890123456789012345678901234567890", "-1", "1e10", "0x1F",
+        ];
+        let lungo = "9".repeat(10_000);
+        for a in strani.iter().copied().chain([lungo.as_str()]) {
+            for cc in ["", "39", "+39", "1", "7", "36", "378", "999", "abc"] {
+                let n = normalize(a);
+                assert!(n.chars().all(|c| c.is_ascii_digit() || "*#+".contains(c)), "{a:?}");
+                assert!(n.find('+').is_none_or(|i| i == 0), "{a:?}");
+                let e = to_e164(a, cc);
+                assert!(e.chars().all(|c| c.is_ascii_digit() || "*#+".contains(c)), "{a:?} {cc}");
+                let _ = strip_trunk(&n, cc);
+                for b in strani {
+                    assert_eq!(same_number(a, b), same_number(b, a), "{a:?} {b:?}");
+                }
+                let f = recording_file_name(a, i64::MIN, true);
+                assert!(!f.contains('/') && !f.contains(".."), "{f}");
+            }
+        }
+        // cifre non latine ignorate, nessun panico
+        assert_eq!(normalize("١٢٣"), "");
     }
 
     #[test]

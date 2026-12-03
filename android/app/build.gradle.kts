@@ -43,7 +43,7 @@ android {
         // Numero di build crescente (GitHub Actions) così Obtainium riconosce gli aggiornamenti.
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = build
-        versionName = "0.6.5"
+        versionName = "0.6.6"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -86,9 +86,18 @@ android {
             "UnspecifiedImmutableFlag", "InsecureBaseConfiguration", "UnprotectedSMSBroadcastReceiver",
             "AddJavascriptInterface", "EasterEgg", "UseCheckPermission", "SignatureOrSystemPermissions",
         )
-        checkOnly += security
-        error += security
-        abortOnError = true
+        if (project.hasProperty("lintCompleto")) {
+            // tutte le regole, solo rapporto (passo separato della CI): non ferma la build
+            abortOnError = false
+            textReport = true
+            textOutput = file("build/reports/lint-completo.txt")
+            htmlOutput = file("build/reports/lint-completo.html")
+            error += security
+        } else {
+            checkOnly += security
+            error += security
+            abortOnError = true
+        }
         checkReleaseBuilds = true
     }
 

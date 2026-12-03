@@ -472,3 +472,4 @@
 472	Quellcode und Versionen · öffnet sich im Browser
 473	Verpasst
 474	Abgelehnt
+475	Keine App für diese Aktion verfügbar

@@ -258,14 +258,146 @@ def languages():
     if "Recenti" not in [n.get("text") or "" for n in nodes()]:
         failures.append("ritorno all'italiano non riuscito")
 
+SDK = 0
+
+
+def texts():
+    return [n.get("text") or "" for n in nodes()]
+
+
+def italian_system_locale():
+    """Android 10-12 non ha la lingua per app da shell: lingua di sistema italiana (emulatore con root)."""
+    print(adb("root", timeout=60).strip())
+    time.sleep(3)
+    adb("wait-for-device", timeout=120)
+    sh("setprop persist.sys.locale it-IT")
+    sh("setprop ctl.restart zygote")
+    time.sleep(10)
+    adb("wait-for-device", timeout=180)
+    for _ in range(60):
+        if sh("getprop sys.boot_completed").strip() == "1":
+            break
+        time.sleep(2)
+    time.sleep(5)
+    print("lingua di sistema:", sh("getprop persist.sys.locale").strip())
+
+
+def in_app_language():
+    """Cambio lingua dalle impostazioni dell'app: inglese e ritorno alla lingua del telefono."""
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(2)
+    tap("Altre opzioni", desc=True)
+    tap("Impostazioni")
+    tap("Aspetto", wait=2)
+    tap("Lingua dell'app", exact=True)
+    tap("English", exact=True, wait=4)
+    if "App language" not in texts():
+        failures.append("cambio lingua nell'app: inglese non applicato")
+    shot("11-lingua-app-en")
+    tap("App language", exact=True)
+    tap("Automatic (phone language)", exact=True, wait=4)
+    if "Lingua dell'app" not in texts():
+        failures.append("cambio lingua nell'app: ritorno all'italiano non riuscito")
+    back()
+    back()
+    back()
+
+
+def rotation_in_call():
+    """Rotazione dello schermo durante una chiamata: la schermata viene ricreata senza chiudersi."""
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(2)
+    adb("emu", "gsm", "call", "3339990000")
+    time.sleep(5)
+    swipe_answer("destra")
+    adb("emu", "gsm", "accept", "3339990000")
+    time.sleep(4)
+    sh("settings put system accelerometer_rotation 0")
+    for rot in (1, 0, 3, 0):
+        sh(f"settings put system user_rotation {rot}")
+        time.sleep(3)
+        if rot == 1:
+            shot("12-chiamata-orizzontale")
+        if not alive():
+            failures.append(f"chiusura dopo rotazione {rot}")
+            break
+    if "Chiudi chiamata" not in [n.get("content-desc") or "" for n in nodes()]:
+        failures.append("schermata di chiamata assente dopo la rotazione")
+    tap("Chiudi chiamata", desc=True, wait=3)
+    adb("emu", "gsm", "cancel", "3339990000")
+    time.sleep(3)
+
+
+def process_death():
+    """Memoria scarsa e processo chiuso dal sistema in background, poi ripristino."""
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(2)
+    tap("Altre opzioni", desc=True)
+    tap("Impostazioni")
+    tap("Registrazione", wait=2)
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(2)
+    for level in ("RUNNING_LOW", "RUNNING_CRITICAL", "BACKGROUND", "COMPLETE"):
+        sh(f"am send-trim-memory {PKG} {level}")
+        time.sleep(1)
+    if not alive():
+        failures.append("chiusura con memoria scarsa")
+    pid = sh(f"pidof {PKG}").strip()
+    sh(f"am kill {PKG}")
+    time.sleep(2)
+    if pid and sh(f"pidof {PKG}").strip() == pid:
+        # il servizio di accessibilità tiene vivo il processo: chiusura forzata come farebbe il sistema
+        sh(f"su 0 kill -9 {pid}")
+        time.sleep(3)
+    print("  processo:", pid, "->", sh(f"pidof {PKG}").strip() or "chiuso")
+    # riapertura dal launcher: Android ricrea le schermate salvate (impostazioni › registrazione)
+    sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+    time.sleep(5)
+    shot("13-ripristino")
+    if not alive():
+        failures.append("ripristino dopo chiusura del processo non riuscito")
+    for _ in range(4):
+        back()
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(2)
+
+
+MONKEY = {}
+
+
+def monkey(events=4000):
+    """Migliaia di tocchi e gesti casuali solo dentro l'app: nessun crash né blocco ammesso."""
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(2)
+    out = sh(f"monkey -p {PKG} -s 6606 --throttle 60 --pct-syskeys 0 --pct-appswitch 2 "
+             f"--ignore-security-exceptions -v {events}", timeout=900)
+    done = re.search(r"Events injected: (\d+)", out)
+    MONKEY["eventi"] = int(done.group(1)) if done else 0
+    for bad in ("// CRASH", "// NOT RESPONDING", "ANR in"):
+        if bad in out:
+            failures.append(f"monkey: {bad.strip('/ ')}")
+            print(out[-4000:])
+    USAGE.append(f"monkey: {MONKEY['eventi']} eventi casuali, " +
+                 ("nessun crash" if not any(b in out for b in ("// CRASH", "// NOT RESPONDING")) else "PROBLEMI"))
+    # eventuali chiamate partite dal tastierino durante la prova
+    for num in re.findall(r"(?:inbound from|outbound to)\s+(\S+)", adb("emu", "gsm", "list")):
+        adb("emu", "gsm", "cancel", num)
+    sh("settings put system user_rotation 0")
+
 
 def main(apk):
     adb("install", "-r", apk, check=True, timeout=180)
     for p in ["CALL_PHONE", "READ_PHONE_STATE", "READ_CONTACTS", "READ_CALL_LOG", "WRITE_CALL_LOG",
               "RECORD_AUDIO", "POST_NOTIFICATIONS"]:
         sh(f"pm grant {PKG} android.permission.{p}")
+    global SDK
+    SDK = int(sh("getprop ro.build.version.sdk").strip() or 0)
+    print("Android API", SDK)
     # le prove toccano i testi italiani: lingua dell'app italiana anche se l'emulatore è in inglese
-    print(sh(f"cmd locale set-app-locales {PKG} --locales it-IT").strip())
+    if SDK >= 33:
+        print(sh(f"cmd locale set-app-locales {PKG} --locales it-IT").strip())
+    else:
+        italian_system_locale()
     print(sh(f"cmd role add-role-holder --user 0 android.app.role.DIALER {PKG}", timeout=90))
     print("ruolo dialer:", sh("cmd role get-role-holders --user 0 android.app.role.DIALER").strip())
     # connettore di registrazione (servizio di accessibilità) attivo, come sul telefono reale
@@ -409,11 +541,16 @@ def main(apk):
         shot("09-dopo-eliminazione")
     step("recenti: filtri e selezione multipla", recents_select)
     step("tempi e ricaricamenti", timings)
-    step("lingue", languages)
+    if SDK >= 33:
+        step("lingue", languages)
+    step("lingua cambiata dall'app", in_app_language)
+    step("rotazione durante la chiamata", rotation_in_call)
+    step("memoria scarsa e ripristino", process_death)
     step("uso ripetuto", endurance)
     sh("input keyevent KEYCODE_HOME")
     time.sleep(15)
     usage("in background dopo 15 s")
+    step("tocchi casuali (monkey)", monkey)
     bs = sh(f"dumpsys batterystats {PKG}", timeout=90)
     wl = [l.strip() for l in bs.splitlines() if "wake lock" in l.lower() and PKG in l]
     print("=== CONSUMI")

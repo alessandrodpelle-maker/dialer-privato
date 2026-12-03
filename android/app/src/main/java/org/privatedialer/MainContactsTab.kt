@@ -60,7 +60,7 @@ internal fun MainActivity.pickNumber(c: Contact) {
 }
 
 internal fun MainActivity.createContact(number: String) {
-    startActivity(
+    launch(
         Intent(Intent.ACTION_INSERT_OR_EDIT).setType(android.provider.ContactsContract.Contacts.CONTENT_ITEM_TYPE)
             .putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, number)
     )

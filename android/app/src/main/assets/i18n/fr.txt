@@ -472,3 +472,4 @@
 472	Code source et versions · s'ouvre dans le navigateur
 473	Manqué
 474	Refusé
+475	Aucune application disponible pour cette action

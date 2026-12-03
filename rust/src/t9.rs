@@ -135,6 +135,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn input_strani() {
+        let strani = ["", "*", "#", "+", "0", "١٢٣", "３３３", "📞", "ß", "İ", "Ǆ", "\u{0}", "a\u{301}"];
+        for q in strani {
+            for name in strani {
+                for num in strani {
+                    let _ = score(q, name, num);
+                }
+            }
+        }
+        let lungo = "7".repeat(5000);
+        let _ = score(&lungo, &"pqrs".repeat(2000), &lungo);
+        for k in strani {
+            let _ = crate::aziende::key(k, "39");
+            let _ = crate::aziende::key(k, "");
+        }
+    }
+
+    #[test]
     fn indice_uguale_al_calcolo_diretto() {
         let names: Vec<(String, String)> = (0..500)
             .map(|i| (format!("Nome{} Cognome{} Élise", i, i * 7), format!("+39 3{:09}", i * 12345)))

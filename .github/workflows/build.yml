@@ -118,6 +118,22 @@ jobs:
           export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
           (cd android && gradle lintRelease)
 
+      # Stabilità: tutte le regole di Android Lint, solo come rapporto (non ferma la build).
+      - name: Android Lint (tutte le regole, rapporto)
+        continue-on-error: true
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
+          (cd android && gradle lintRelease -PlintCompleto)
+          f=android/app/build/reports/lint-completo.txt
+          if [ -f "$f" ]; then grep -E "^[^ ].*: (Error|Warning)" "$f" | sed -E 's/.*\[([A-Za-z0-9]+)\]$/\1/' | sort | uniq -c | sort -rn || true; tail -1 "$f"; fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lint-completo
+          path: android/app/build/reports/lint-completo.*
+          retention-days: 14
+
       # Sicurezza: niente Internet, solo permessi previsti, nessun componente esposto senza protezione.
       - name: Controllo del manifest dell'APK
         run: ./scripts/check_apk.sh android/app/build/outputs/apk/release/app-release.apk
@@ -140,12 +156,17 @@ jobs:
         if: always()
         run: rm -f android/keystore.properties android/release.p12
 
-  # Prova automatica su Android 14: avvio, navigazione, impostazioni, chiamate
-  # simulate (in arrivo, in uscita, spam). Se l'app si chiude la release non esce.
+  # Prova automatica su Android 10 e Android 14: avvio, navigazione, impostazioni, chiamate
+  # simulate (in arrivo, in uscita, spam), rotazione, memoria scarsa, cambio lingua e
+  # migliaia di tocchi casuali. Se l'app si chiude la release non esce.
   emulator-test:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 34]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -157,10 +178,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Prova su emulatore Android 14
+      - name: Prova su emulatore (API ${{ matrix.api }})
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           disable-animations: true
@@ -171,7 +192,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: schermate
+          name: schermate-api${{ matrix.api }}
           path: screenshots/
           retention-days: 7
 
@@ -202,7 +223,7 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "release/PrivateDialer-${VERSION}.apk"
           cp dist/PrivateDialer-magisk.zip "release/PrivateDialer-${VERSION}-magisk.zip"
           (cd release && sha256sum * > SHA256SUMS.txt)
-          NOTES="APK per telefoni stock e modulo Magisk per la modalità root. Firmato con la chiave del progetto. Superata la prova automatica su Android 14."
+          NOTES="APK per telefoni stock e modulo Magisk per la modalità root. Firmato con la chiave del progetto. Superata la prova automatica su Android 10 e Android 14."
           if [ -f "../src/notes/${VERSION}.md" ]; then NOTES="$(cat "../src/notes/${VERSION}.md")"$'\n\n'"$NOTES"; fi
           gh release create "$TAG" release/* \
             --repo "$GITHUB_REPOSITORY" \

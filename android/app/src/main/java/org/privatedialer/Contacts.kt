@@ -121,7 +121,7 @@ object Contacts {
 
     fun deleteCallsFrom(ctx: Context, number: String) {
         if (!can(ctx, Manifest.permission.WRITE_CALL_LOG)) return
-        ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI, "${CallLog.Calls.NUMBER} = ?", arrayOf(number))
+        runCatching { ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI, "${CallLog.Calls.NUMBER} = ?", arrayOf(number)) }
     }
 
     /**
@@ -156,7 +156,7 @@ object Contacts {
 
     fun clearCallLog(ctx: Context) {
         if (!can(ctx, Manifest.permission.WRITE_CALL_LOG)) return
-        ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI, null, null)
+        runCatching { ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI, null, null) }
     }
 
     /** Ricerca smart-dial: cifre → T9 in Rust; testo → nome o numero. */
