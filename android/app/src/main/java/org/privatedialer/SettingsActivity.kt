@@ -61,14 +61,14 @@ class SettingsActivity : BaseActivity() {
         body.removeAllViews()
         when (page) {
             "display" -> display()
-            "sounds" -> sounds()
-            "quick" -> quick()
             "calls" -> calls()
+            "quick" -> quick()
+            "network" -> network()
+            "recording" -> recording()
+            "security" -> security()
             "blocked" -> blocked()
             "spam" -> spam()
-            "recording" -> recording()
             "about" -> about()
-            "lock" -> lock()
             else -> main()
         }
     }
@@ -157,37 +157,40 @@ class SettingsActivity : BaseActivity() {
 
     // ---------- pagine ----------
 
+    /** Sei sezioni, ognuna con la sua icona e lo stato attuale sotto il titolo. */
     private fun main() {
-        row("Opzioni di visualizzazione", "Tema, ordinamento e formato dei nomi", R.drawable.ic_person) { open("display") }
-        row("Suoni e vibrazione", "Suoneria, toni del tastierino", R.drawable.ic_volume_up) { open("sounds") }
-        row("Risposte rapide", "Messaggi per rifiutare una chiamata", R.drawable.ic_message) { open("quick") }
-        row("Chiamate", "Account, VoIP, VoLTE, chiamate Wi-Fi, deviazioni", R.drawable.ic_call) { open("calls") }
-        row("Numeri bloccati", null, R.drawable.ic_block) { open("blocked") }
-        row("Filtro spam e ID chiamante", if (prefs.spamEnabled) "Attivo" else "Disattivato", R.drawable.ic_block) { open("spam") }
-        row("Registrazione chiamate", "${prefs.format.label} · " + if (prefs.encrypt) "cifrate" else "in chiaro", R.drawable.ic_record) { open("recording") }
-        row("Segreteria", Telephony.voicemailNumber(this), R.drawable.ic_voicemail) { Telephony.openVoicemail(this) }
-        row("Accessibilità", "Modalità TTY, apparecchi acustici", R.drawable.ic_person) { Telephony.openAccessibility(this) }
-        row("Blocco app", lockLabel(), R.drawable.ic_block) { open("lock") }
-        row("Informazioni", "Versione, licenza, privacy", R.drawable.ic_history) { open("about") }
+        val theme = listOf("tema di sistema", "tema chiaro", "tema scuro").getOrElse(prefs.theme) { "tema di sistema" }
+        val anim = listOf("animazioni complete", "animazioni limitate", "animazioni disattivate").getOrElse(prefs.animations) { "" }
+        row("Aspetto", "${theme.replaceFirstChar { it.uppercase() }} · $anim", R.drawable.ic_palette) { open("display") }
+        val answer = listOf("scorri in verticale", "scorri in orizzontale", "pulsanti").getOrElse(prefs.answerStyle) { "" }
+        row("Chiamate", "Risposta: $answer · risposte rapide, suoni, segreteria", R.drawable.ic_call) { open("calls") }
+        row("Rete e SIM", "Account, VoLTE, chiamate Wi-Fi, deviazioni", R.drawable.ic_signal) { open("network") }
+        row(
+            "Registrazione",
+            (if (prefs.autoRecord) "Automatica" else "Manuale") + " · ${prefs.format.label} · " + if (prefs.encrypt) "cifrate" else "in chiaro",
+            R.drawable.ic_mic,
+        ) { open("recording") }
+        row(
+            "Sicurezza e privacy",
+            "Spam: " + (if (prefs.spamEnabled) "attivo" else "spento") + " · Blocco app: " + (if (prefs.lockMode == AppLock.OFF) "spento" else "attivo"),
+            R.drawable.ic_shield,
+        ) { open("security") }
+        val v = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()
+        row("Informazioni", "Versione $v · licenze, batteria", R.drawable.ic_info) { open("about") }
     }
 
     private fun display() {
+        header("Tema e animazioni")
         choice("Tema", listOf(0 to "Predefinito di sistema", 1 to "Chiaro", 2 to "Scuro"), prefs.theme) {
             prefs.theme = it; recreate()
         }
-        choice("Ordina per", listOf(false to "Nome", true to "Cognome"), prefs.sortByLastName) { prefs.sortByLastName = it }
-        choice("Formato nome", listOf(false to "Prima il nome", true to "Prima il cognome"), prefs.nameLastFirst) { prefs.nameLastFirst = it }
         choice("Animazioni", listOf(0 to "Complete", 1 to "Limitate (più reattiva)", 2 to "Disattivate (massima reattività)"), prefs.animations) {
             prefs.animations = it; recreate()
         }
+        header("Contatti e Recenti")
+        choice("Ordina per", listOf(false to "Nome", true to "Cognome"), prefs.sortByLastName) { prefs.sortByLastName = it }
+        choice("Formato nome", listOf(false to "Prima il nome", true to "Prima il cognome"), prefs.nameLastFirst) { prefs.nameLastFirst = it }
         switchRow("Durata delle chiamate nei Recenti", "Mostra quanto è durata ogni chiamata nell'elenco", { prefs.showCallDuration }) { prefs.showCallDuration = it }
-    }
-
-    private fun sounds() {
-        row("Suoneria e vibrazione del telefono", "Si cambiano nelle impostazioni audio di sistema") { Telephony.openSounds(this) }
-        switchRow("Toni del tastierino", "Suono alla pressione dei tasti (disattivato per discrezione)", { prefs.dialpadTones }) { prefs.dialpadTones = it }
-        switchRow("Vibrazione del tastierino", null, { prefs.dialpadHaptics }) { prefs.dialpadHaptics = it }
-        choice("Durata toni DTMF in chiamata", listOf(false to "Normale", true to "Lunghi (finché tieni premuto)"), prefs.longDtmf) { prefs.longDtmf = it }
     }
 
     private fun quick() {
@@ -198,8 +201,9 @@ class SettingsActivity : BaseActivity() {
         row("Ripristina predefinite", null) { Prefs.DEFAULT_QR.forEachIndexed { i, s -> prefs.setQuickResponse(i, s) }; build() }
     }
 
+    /** Chiamate: risposta, messaggi, suoni del tastierino, segreteria. */
     private fun calls() {
-        header("Chiamata in arrivo")
+        header("Risposta")
         choice(
             "Come rispondere",
             listOf(
@@ -209,7 +213,22 @@ class SettingsActivity : BaseActivity() {
             ),
             prefs.answerStyle,
         ) { prefs.answerStyle = it }
+        val qr = prefs.quickResponses()
+        row("Risposte rapide", "${qr.size} messaggi per rifiutare con un SMS", R.drawable.ic_message) { open("quick") }
 
+        header("Suoni e tastierino")
+        row("Suoneria e vibrazione del telefono", "Si cambiano nelle impostazioni audio di sistema", R.drawable.ic_volume_up) { Telephony.openSounds(this) }
+        note("La suoneria di un singolo contatto si sceglie tenendo premuto il contatto › Card di chiamata e suoneria.")
+        switchRow("Toni del tastierino", "Suono alla pressione dei tasti (disattivato per discrezione)", { prefs.dialpadTones }) { prefs.dialpadTones = it }
+        switchRow("Vibrazione del tastierino", null, { prefs.dialpadHaptics }) { prefs.dialpadHaptics = it }
+        choice("Durata toni DTMF in chiamata", listOf(false to "Normale", true to "Lunghi (finché tieni premuto)"), prefs.longDtmf) { prefs.longDtmf = it }
+
+        header("Segreteria")
+        row("Segreteria", Telephony.voicemailNumber(this), R.drawable.ic_voicemail) { Telephony.openVoicemail(this) }
+    }
+
+    /** Rete e SIM: account, VoIP, VoLTE, Wi-Fi, operatore, accessibilità di sistema. */
+    private fun network() {
         header("Account di chiamata")
         val accounts = Telephony.accounts(this)
         val opts = listOf("" to "Chiedi ogni volta") + accounts.map { Telephony.serialize(it.handle) to it.label }
@@ -249,6 +268,30 @@ class SettingsActivity : BaseActivity() {
 
         header("Operatore")
         row("Deviazione, avviso di chiamata, ID chiamante", "Impostazioni di chiamata dell'operatore") { Telephony.openCarrierCallSettings(this) }
+
+        header("Accessibilità")
+        row("TTY e apparecchi acustici", "Impostazioni di sistema per l'accessibilità delle chiamate") { Telephony.openAccessibility(this) }
+    }
+
+    /** Sicurezza e privacy: filtro spam e ID chiamante, numeri bloccati, blocco dell'app. */
+    private fun security() {
+        header("Chiamate indesiderate")
+        val lists = SpamLists.all(this).count { it.enabled }
+        row(
+            "Filtro spam e ID chiamante",
+            (if (prefs.spamEnabled) "Attivo" else "Disattivato") + (if (lists > 0) " · $lists liste" else "") +
+                (if (prefs.businessIds) " · riconosce le attività" else ""),
+            R.drawable.ic_shield,
+        ) { open("spam") }
+        val blocked = if (Blocked.available(this)) Blocked.list(this).size else -1
+        row(
+            "Numeri bloccati",
+            if (blocked < 0) "Disponibile quando il dialer è l'app Telefono predefinita" else if (blocked == 1) "1 numero" else "$blocked numeri",
+            R.drawable.ic_block,
+        ) { open("blocked") }
+
+        header("Blocco app")
+        lock()
     }
 
     private fun stateText(v: Boolean?) = when (v) { true -> "Attive"; false -> "Disattivate"; null -> "Stato non leggibile" }
@@ -361,7 +404,6 @@ class SettingsActivity : BaseActivity() {
                 Toast.makeText(this, "Diagnosi copiata", Toast.LENGTH_SHORT).show()
             }
         }
-        batteryRow()
         switchRow("Registra automaticamente", "Tutte le chiamate, senza alcun segnale acustico", { prefs.autoRecord }) { prefs.autoRecord = it }
         choice(
             "Modalità", listOf(
@@ -646,20 +688,41 @@ class SettingsActivity : BaseActivity() {
 
     private fun about() {
         val v = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        row("Versione", "${v?.versionName} (build ${v?.longVersionCode})", null, null)
+        header("Dialer Privato")
+        row("Versione", "${v?.versionName} (build ${v?.longVersionCode})", R.drawable.ic_info, null)
+        row("Progetto", "$PROJECT_URL\nCodice sorgente e versioni · si apre nel browser", R.drawable.ic_link) {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://$PROJECT_URL"))) }
+                .onFailure { Toast.makeText(this, "Nessun browser installato", Toast.LENGTH_LONG).show() }
+        }
+        row("Segnala un bug", "Apre nel browser un modulo già compilato con versione e telefono. Nulla viene inviato senza la tua conferma", R.drawable.ic_message) {
+            val body = "**Cosa è successo**\n\n\n**Cosa ti aspettavi**\n\n\n**Come riprodurlo**\n1. \n\n" +
+                "---\nApp: ${v?.versionName} (build ${v?.longVersionCode})\n" +
+                "Android: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})\n" +
+                "Telefono: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\n"
+            val uri = android.net.Uri.parse("https://$PROJECT_URL/issues/new").buildUpon()
+                .appendQueryParameter("title", "Bug: ")
+                .appendQueryParameter("body", body)
+                .build()
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                .onFailure { Toast.makeText(this, "Nessun browser installato", Toast.LENGTH_LONG).show() }
+        }
+        header("Licenze e privacy")
         row("Licenza", "GNU GPL v3 o successiva. Software libero, senza alcuna garanzia.", null, null)
         row("Privacy", "Nessun permesso Internet, nessuna telemetria, nessun servizio Google. Tutto resta sul telefono.", null, null)
         row("Componenti", "Logica in Rust (dialer_core), encoder MP3 LAME (LGPL), encoder AAC/Opus/AMR di Android.", null, null)
         row("Dati attività", "Nomi e numeri delle attività © contributori OpenStreetMap, licenza ODbL (openstreetmap.org/copyright).", null, null)
+        header("Batteria")
+        batteryRow()
     }
 
     companion object {
         const val EXTRA_PAGE = "page"
+        const val PROJECT_URL = "github.com/alessandrodpelle-maker/dialer-privato"
         private const val REQ_LIST = 7
         private val TITLES = mapOf(
-            "main" to "Impostazioni", "display" to "Opzioni di visualizzazione", "sounds" to "Suoni e vibrazione",
-            "quick" to "Risposte rapide", "calls" to "Chiamate", "blocked" to "Numeri bloccati",
-            "spam" to "Filtro spam e ID chiamante", "recording" to "Registrazione chiamate", "about" to "Informazioni", "lock" to "Blocco app",
+            "main" to "Impostazioni", "display" to "Aspetto", "calls" to "Chiamate", "quick" to "Risposte rapide",
+            "network" to "Rete e SIM", "recording" to "Registrazione", "security" to "Sicurezza e privacy",
+            "blocked" to "Numeri bloccati", "spam" to "Filtro spam e ID chiamante", "about" to "Informazioni",
         )
     }
 }

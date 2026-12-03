@@ -275,10 +275,14 @@ def main(apk):
         tap("Altre opzioni", desc=True)
         tap("Impostazioni")
         shot("04-impostazioni")
-        for page in ("Opzioni di visualizzazione", "Suoni e vibrazione", "Risposte rapide", "Chiamate",
-                     "Numeri bloccati", "Filtro spam", "Registrazione chiamate", "Informazioni"):
+        for page in ("Aspetto", "Chiamate", "Rete e SIM", "Registrazione", "Sicurezza e privacy", "Informazioni"):
             if tap(page, wait=2):
-                if page == "Registrazione chiamate":
+                shot("04-" + page.split()[0].lower())
+                if page == "Sicurezza e privacy":
+                    for sub in ("Filtro spam e ID chiamante", "Numeri bloccati"):
+                        if tap(sub, wait=2):
+                            back()
+                if page == "Registrazione":
                     for fmt in ("MP3", "Opus (OGG)", "AMR-NB (molto leggero)", "AAC (M4A/ADTS)"):
                         if tap("Formato"):
                             tap(fmt)
@@ -301,9 +305,13 @@ def main(apk):
         swipe_answer("destra")
         shot("06-in-chiamata")
         time.sleep(5)
-        usage("durante chiamata con registrazione")
         adb("emu", "gsm", "accept", "3331234567")
         time.sleep(4)
+        # registrazione manuale (quella automatica è spenta di default): 8 secondi di chiamata
+        if not tap("Registra", desc=True, wait=1):
+            failures.append("pulsante Registra assente")
+        time.sleep(8)
+        usage("durante chiamata con registrazione")
         for t in ("Disattiva audio", "Vivavoce", "Tastiera", "Tastiera", "Attesa", "Attesa"):
             tap(t, desc=True, wait=1)
         time.sleep(4)
@@ -392,8 +400,20 @@ def main(apk):
 
     log = adb("logcat", "-d", "-v", "brief", "AndroidRuntime:E", "DEBUG:F", "libc:F", "dialer_core:I",
               "RecordingService:I", "SpamScreening:W", "InCall:I", "*:S")
-    if "picco" not in log:
-        print("  ! nessuna registrazione chiusa durante la prova")
+    # la registrazione deve essere stata scritta e chiusa correttamente
+    rec = re.findall(r"registrazione chiusa: (\d+) campioni, (\d+) persi, picco (-?\d+)", log)
+    if not rec:
+        failures.append("registrazione non creata o non chiusa")
+    else:
+        samples, dropped, peak = map(int, rec[-1])
+        secs = samples / 16000
+        USAGE.append(f"registrazione di prova: {samples} campioni (circa {secs:.0f} s a 16 kHz), {dropped} persi, picco {peak}")
+        if samples < 16000 * 5:
+            failures.append(f"registrazione troppo corta: {samples} campioni")
+        if dropped > samples // 100:
+            failures.append(f"registrazione con campioni persi: {dropped}")
+    if "errore chiusura" in log:
+        failures.append("errore nella chiusura della registrazione")
     print("=== LOGCAT ===")
     print(log[-20000:])
     for what in ("): risposta", "): rifiuto"):
