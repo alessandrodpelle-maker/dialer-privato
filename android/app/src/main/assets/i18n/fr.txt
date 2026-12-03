@@ -470,3 +470,5 @@
 470	Autorisation refusée : {0}
 471	Paramètre non disponible sur ce téléphone
 472	Code source et versions · s'ouvre dans le navigateur
+473	Manqué
+474	Refusé

@@ -92,8 +92,8 @@ internal fun MainActivity.bindRecent(row: ListRow, c: RecentCall) {
     row.subIcon.imageTintList = android.content.res.ColorStateList.valueOf(tint)
     val whenTxt = DateUtils.getRelativeTimeSpanString(c.date, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
     val status = when (c.type) {
-        CallLog.Calls.MISSED_TYPE -> "Persa"
-        CallLog.Calls.REJECTED_TYPE -> "Rifiutata"
+        CallLog.Calls.MISSED_TYPE -> tr("Persa")
+        CallLog.Calls.REJECTED_TYPE -> tr("Rifiutata")
         else -> ""
     }
     val dur = if (showDuration && c.type != CallLog.Calls.MISSED_TYPE && c.type != CallLog.Calls.REJECTED_TYPE) durationLabel(c.duration) else ""

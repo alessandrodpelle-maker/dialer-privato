@@ -470,3 +470,5 @@
 470	Permissão negada: {0}
 471	Definição não disponível neste telefone
 472	Código-fonte e versões · abre no navegador
+473	Perdida
+474	Recusada

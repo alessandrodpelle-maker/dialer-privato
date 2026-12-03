@@ -470,3 +470,5 @@
 470	Berechtigung verweigert: {0}
 471	Einstellung auf diesem Telefon nicht verfügbar
 472	Quellcode und Versionen · öffnet sich im Browser
+473	Verpasst
+474	Abgelehnt

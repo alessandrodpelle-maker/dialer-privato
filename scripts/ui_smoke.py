@@ -43,11 +43,11 @@ def center(n):
     return (a + c) // 2, (b + d) // 2
 
 
-def tap(label, desc=False, wait=1.5, required=True):
+def tap(label, desc=False, wait=1.5, required=True, exact=False):
     for _ in range(3):
         for n in nodes():
             v = n.get("content-desc" if desc else "text") or ""
-            if v == label or (not desc and v.startswith(label)):
+            if v == label or (not desc and not exact and v.startswith(label)):
                 x, y = center(n)
                 sh(f"input tap {x} {y}")
                 time.sleep(wait)
@@ -306,8 +306,8 @@ def main(apk):
                             back()
                 if page == "Registrazione":
                     for fmt in ("MP3", "Opus (OGG)", "AMR-NB (molto leggero)", "AAC (M4A/ADTS)"):
-                        if tap("Formato"):
-                            tap(fmt)
+                        if tap("Formato", exact=True):
+                            tap(fmt, exact=True)
                 back()
         back()
     step("impostazioni", settings)

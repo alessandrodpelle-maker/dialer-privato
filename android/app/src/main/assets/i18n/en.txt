@@ -470,3 +470,5 @@
 470	Permission denied: {0}
 471	Setting not available on this phone
 472	Source code and releases · opens in the browser
+473	Missed
+474	Declined

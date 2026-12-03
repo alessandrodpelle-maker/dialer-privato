@@ -470,3 +470,5 @@
 470	Permesso negato: {0}
 471	Impostazione non disponibile su questo telefono
 472	Codice sorgente e versioni · si apre nel browser
+473	Persa
+474	Rifiutata

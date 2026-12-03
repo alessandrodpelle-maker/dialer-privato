@@ -470,3 +470,5 @@
 470	Permiso denegado: {0}
 471	Ajuste no disponible en este teléfono
 472	Código fuente y versiones · se abre en el navegador
+473	Perdida
+474	Rechazada
