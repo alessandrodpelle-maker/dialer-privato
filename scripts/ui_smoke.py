@@ -132,6 +132,81 @@ def endurance(rounds=20):
         failures.append(f"memoria in crescita di {grow} MB")
 
 
+def add_contacts(n=60):
+    """Rubrica di prova (nomi finti) per misurare la ricerca: un solo script sul dispositivo."""
+    base = "content://com.android.contacts"
+    sh(f"for i in $(seq 1 {n}); do content insert --uri {base}/raw_contacts "
+       f"--bind account_type:n: --bind account_name:n:; done", timeout=300)
+    ids = re.findall(r"_id=(\d+)", sh(f"content query --uri {base}/raw_contacts --projection _id", timeout=60))
+    script = []
+    for k, rid in enumerate(ids[:n]):
+        script.append(f"content insert --uri {base}/data --bind raw_contact_id:i:{rid} "
+                      f"--bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'Prova{k} Contatto{k}'")
+        script.append(f"content insert --uri {base}/data --bind raw_contact_id:i:{rid} "
+                      f"--bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:+39333{k:07d} --bind data2:i:2")
+    for i in range(0, len(script), 40):
+        sh("; ".join(script[i:i + 40]), timeout=300)
+    return len(ids)
+
+
+def dialer_log():
+    return adb("logcat", "-d", "-s", "Dialer:I", timeout=60)
+
+
+def timings():
+    """Tempi di apertura, ricaricamenti evitati e ricerca dal tastierino."""
+    n = add_contacts()
+    time.sleep(2)
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(8)  # la rubrica appena scritta si assesta (avvisi di sistema ritardati)
+    adb("logcat", "-c")
+    # 1) ritorno all'app senza cambiamenti: deve saltare la rilettura
+    starts = []
+    for _ in range(5):
+        sh("input keyevent KEYCODE_HOME")
+        time.sleep(1.5)
+        out = sh(f"am start -W -n {PKG}/.MainActivity")
+        m = re.search(r"TotalTime:\s*(\d+)", out)
+        if m:
+            starts.append(int(m.group(1)))
+        time.sleep(1.5)
+    log = dialer_log()
+    skipped = log.count("ricarica saltata")
+    full = len(re.findall(r"ricarica: \d+ ms", log))
+    USAGE.append(f"ritorno all'app (5 volte): riletture evitate {skipped}, riletture fatte {full}")
+    if starts:
+        USAGE.append(f"tempo di ritorno all'app: medio {sum(starts) // len(starts)} ms (min {min(starts)}, max {max(starts)})")
+    if skipped < 3:
+        failures.append("rilettura non evitata al ritorno nell'app")
+    # 2) nuova chiamata mentre l'app è chiusa: al ritorno deve rileggere
+    adb("logcat", "-c")
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(1)
+    adb("emu", "gsm", "call", "3339998888")
+    time.sleep(4)
+    adb("emu", "gsm", "cancel", "3339998888")
+    time.sleep(4)
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(1)
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(3)
+    log = dialer_log()
+    ms = [int(x) for x in re.findall(r"ricarica: (\d+) ms", log)]
+    if not ms:
+        failures.append("dopo una nuova chiamata l'elenco non è stato aggiornato")
+    else:
+        USAGE.append(f"rilettura completa ({n} contatti + registro): {max(ms)} ms")
+    # 3) ricerca dal tastierino
+    adb("logcat", "-c")
+    tap("Tastierino", desc=True)
+    for d in "7768":  # "Prov" in T9
+        tap(d, wait=0.4)
+    back()
+    found = [float(x.replace(",", ".")) for x in re.findall(r"ricerca: ([\d.,]+) ms", dialer_log())]
+    if found:
+        USAGE.append(f"ricerca T9 su {n} contatti: media {sum(found) / len(found):.2f} ms per tasto (max {max(found):.2f})")
+
+
 def back(wait=1.0):
     sh("input keyevent KEYCODE_BACK")
     time.sleep(wait)
@@ -290,6 +365,7 @@ def main(apk):
             print("  ! pulsante di conferma non trovato (non bloccante)")
         shot("09-dopo-eliminazione")
     step("recenti: filtri e selezione multipla", recents_select)
+    step("tempi e ricaricamenti", timings)
     step("uso ripetuto", endurance)
     sh("input keyevent KEYCODE_HOME")
     time.sleep(15)

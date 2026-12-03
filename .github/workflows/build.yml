@@ -29,7 +29,10 @@ jobs:
 
       - name: Test della logica Rust
         working-directory: rust
-        run: cargo test
+        run: |
+          cargo test
+          # misura della ricerca dal tastierino (5000 contatti finti)
+          cargo test -q indice_veloce -- --nocapture | grep "T9 su" || true
 
       # Sicurezza: vulnerabilità note nelle librerie Rust (database RustSec, aggiornato ogni giorno).
       - name: Controllo vulnerabilità delle librerie Rust

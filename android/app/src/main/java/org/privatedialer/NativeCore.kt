@@ -67,6 +67,10 @@ object NativeCore {
     ): Int
 
     /** Nome dell'attività dal database incluso (asset non compresso), null se sconosciuto. */
+    /** Prepara in Rust la rubrica per la ricerca dal tastierino (righe "nome\u0001numero"). */
+    @JvmStatic external fun t9SetContacts(contacts: String)
+    /** Punteggi T9 di tutta la rubrica preparata, in un'unica chiamata (-1 = nessuna corrispondenza). */
+    @JvmStatic external fun t9ScoreAll(query: String): IntArray?
     @JvmStatic external fun businessName(fd: Int, offset: Long, length: Long, number: String, cc: String): String?
 
     @JvmStatic external fun matchesPattern(pattern: String, number: String): Boolean

@@ -7,7 +7,7 @@ use crate::crypto::{decrypt_to_file, read_format};
 use crate::recorder::Session;
 use crate::{phone, t9};
 use jni::objects::{JByteArray, JClass, JShortArray, JString};
-use jni::sys::{jboolean, jint, jlong, jstring, JNI_FALSE, JNI_TRUE};
+use jni::sys::{jboolean, jint, jintArray, jlong, jstring, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
 use std::cell::RefCell;
 use std::ffi::CString;
@@ -374,4 +374,41 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_businessName<'l>(
         Some(s) => s.into_raw(),
         None => std::ptr::null_mut(),
     }
+}
+
+/// Rubrica per la ricerca dal tastierino, preparata una volta a ogni caricamento.
+static T9_INDEX: Mutex<Option<t9::Index>> = Mutex::new(None);
+
+/// `contacts`: righe "nome\u{1}numero" separate da '\n', nell'ordine dell'elenco Kotlin.
+#[no_mangle]
+pub extern "system" fn Java_org_privatedialer_NativeCore_t9SetContacts<'l>(
+    mut env: JNIEnv<'l>,
+    _c: JClass<'l>,
+    contacts: JString<'l>,
+) {
+    let all = jstr(&mut env, &contacts);
+    guard((), || {
+        let idx = t9::Index::new(all.split('\n').filter(|l| !l.is_empty()).map(|l| l.split_once('\u{1}').unwrap_or((l, ""))));
+        if let Ok(mut g) = T9_INDEX.lock() {
+            *g = Some(idx);
+        }
+    })
+}
+
+/// Punteggi T9 di tutta la rubrica in una sola chiamata (-1 = nessuna corrispondenza).
+#[no_mangle]
+pub extern "system" fn Java_org_privatedialer_NativeCore_t9ScoreAll<'l>(
+    mut env: JNIEnv<'l>,
+    _c: JClass<'l>,
+    query: JString<'l>,
+) -> jintArray {
+    let q = jstr(&mut env, &query);
+    let scores = guard(Vec::new(), || {
+        T9_INDEX.lock().ok().and_then(|g| g.as_ref().map(|i| i.scores(&q))).unwrap_or_default()
+    });
+    let Ok(arr) = env.new_int_array(scores.len() as i32) else { return std::ptr::null_mut() };
+    if env.set_int_array_region(&arr, 0, &scores).is_err() {
+        return std::ptr::null_mut();
+    }
+    arr.into_raw()
 }

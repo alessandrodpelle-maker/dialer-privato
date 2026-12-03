@@ -17,7 +17,10 @@ data class Contact(
     val typeLabel: String,
     val photo: String?,
     val starred: Boolean,
-)
+) {
+    /** Nome in minuscolo, calcolato una volta sola (ricerca per testo). */
+    val nameLower: String by lazy { name.lowercase() }
+}
 
 data class RecentCall(
     val id: Long,
@@ -104,7 +107,12 @@ object Contacts {
                     last.ids += c.getLong(0)
                     continue
                 }
-                val label = if (c.isNull(7)) "" else Phone.getTypeLabel(ctx.resources, c.getInt(7), c.getString(8)).toString()
+                // tipo di numero solo per i contatti in rubrica; "Personalizzato" senza etichetta non dice nulla
+                val label = when {
+                    c.isNull(7) || c.getString(2).isNullOrBlank() -> ""
+                    c.getInt(7) == Phone.TYPE_CUSTOM && c.getString(8).isNullOrBlank() -> ""
+                    else -> Phone.getTypeLabel(ctx.resources, c.getInt(7), c.getString(8)).toString()
+                }
                 out += RecentCall(c.getLong(0), number, c.getString(2), type, c.getLong(4), c.getLong(5), c.getString(6), label)
             }
         }
@@ -134,19 +142,36 @@ object Contacts {
     }
 
     /** Ricerca smart-dial: cifre → T9 in Rust; testo → nome o numero. */
+    /** Elenco per cui è stato preparato l'indice T9 in Rust (stesso ordine). */
+    @Volatile private var indexed: List<Contact>? = null
+
+    /** Da chiamare fuori dal thread grafico dopo ogni caricamento della rubrica. */
+    fun prepareSearch(contacts: List<Contact>) {
+        val sb = StringBuilder(contacts.size * 32)
+        contacts.forEach { c ->
+            sb.append(c.name.replace('\n', ' ').replace('\u0001', ' ')).append('\u0001')
+                .append(c.number.replace('\n', ' ')).append('\n')
+        }
+        runCatching { NativeCore.t9SetContacts(sb.toString()) }.onSuccess { indexed = contacts }
+    }
+
     fun search(contacts: List<Contact>, query: String, limit: Int = 50): List<Contact> {
         val q = query.trim()
         if (q.isEmpty()) return emptyList()
         val digitsOnly = q.all { it.isDigit() || it == '+' || it == '*' || it == '#' }
         val scored = if (digitsOnly) {
-            contacts.asSequence().map { it to NativeCore.t9Score(q, it.name, it.number) }
+            // una sola chiamata a Rust per tutta la rubrica, se l'indice corrisponde a questo elenco
+            val all = if (indexed === contacts) NativeCore.t9ScoreAll(q)?.takeIf { it.size == contacts.size } else null
+            if (all != null) contacts.asSequence().mapIndexed { i, c -> c to all[i] }
+            else contacts.asSequence().map { it to NativeCore.t9Score(q, it.name, it.number) }
         } else {
             val low = q.lowercase()
             contacts.asSequence().map {
+                val n = it.nameLower
                 it to when {
-                    it.name.lowercase().startsWith(low) -> 3
-                    it.name.lowercase().split(' ').any { w -> w.startsWith(low) } -> 2
-                    it.name.lowercase().contains(low) -> 1
+                    n.startsWith(low) -> 3
+                    n.split(' ').any { w -> w.startsWith(low) } -> 2
+                    n.contains(low) -> 1
                     else -> -1
                 }
             }

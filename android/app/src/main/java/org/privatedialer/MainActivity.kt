@@ -62,6 +62,19 @@ class MainActivity : BaseActivity() {
     private lateinit var selCount: TextView
     private lateinit var selAll: TextView
     private var createdAnim = Anim.level
+    /** Rubrica o registro cambiati dall'ultimo caricamento (avvisi di sistema). */
+    @Volatile private var dataDirty = true
+    private var loadedSig = ""
+    private var resumed = false
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    private val reloadSoon = Runnable { if (resumed) reload() }
+    private val changes = object : android.database.ContentObserver(ui) {
+        override fun onChange(selfChange: Boolean) {
+            dataDirty = true
+            // schermata aperta: si aggiorna subito (raggruppando avvisi ravvicinati)
+            if (resumed) { ui.removeCallbacks(reloadSoon); ui.postDelayed(reloadSoon, 400) }
+        }
+    }
 
     private var all: List<Contact> = emptyList()
     private var currentTab = 1
@@ -191,6 +204,10 @@ class MainActivity : BaseActivity() {
         dialpad.visibility = View.GONE
 
         setContentView(root)
+        runCatching {
+            contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, changes)
+            contentResolver.registerContentObserver(android.provider.ContactsContract.Contacts.CONTENT_URI, true, changes)
+        }
         selectTab(1)
         handleIntent(intent)
         CrashReporter.showIfAny(this)
@@ -208,10 +225,28 @@ class MainActivity : BaseActivity() {
         ensureRoleAndPermissions()
         runCatching { SpamLists.refreshDue(this) }
         tone = if (Prefs(this).dialpadTones) runCatching { ToneGenerator(AudioManager.STREAM_DTMF, 70) }.getOrNull() else null
-        reload()
+        resumed = true
+        if (dataDirty || dataSignature() != loadedSig) reload()
+        else {
+            // niente da rileggere: si aggiornano solo gli orari relativi ("5 minuti fa") e il filtro
+            applyRecentFilter()
+            android.util.Log.i(TAG, "ricarica saltata: nessun cambiamento")
+        }
+    }
+
+    /** Impostazioni e permessi che cambiano il contenuto degli elenchi. */
+    private fun dataSignature(): String {
+        val p = Prefs(this)
+        return listOf(
+            p.nameLastFirst, p.sortByLastName, p.businessIds,
+            checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED,
+            checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED,
+        ).joinToString()
     }
 
     override fun onPause() {
+        resumed = false
+        ui.removeCallbacks(reloadSoon)
         tone?.release(); tone = null
         super.onPause()
     }
@@ -244,15 +279,20 @@ class MainActivity : BaseActivity() {
     private fun reload() {
         if (loadPending) return
         loadPending = true
+        dataDirty = false
+        loadedSig = dataSignature()
         val app = applicationContext
         loader.execute {
+            val t0 = android.os.SystemClock.elapsedRealtime()
             val contacts = runCatching { Contacts.all(app) }.getOrDefault(emptyList())
+            Contacts.prepareSearch(contacts)
             val people = Contacts.people(contacts)
             val favs = Contacts.favorites(contacts)
             val recents = runCatching { Contacts.recents(app) }.getOrDefault(emptyList())
             if (Prefs(app).businessIds) recents.forEach { r ->
                 if (r.name.isNullOrBlank() && r.number.isNotEmpty()) r.business = BusinessDb.name(app, r.number)
             }
+            android.util.Log.i(TAG, "ricarica: ${android.os.SystemClock.elapsedRealtime() - t0} ms, ${contacts.size} numeri in rubrica, ${recents.size} righe di registro")
             runOnUiThread {
                 loadPending = false
                 if (isDestroyed) return@runOnUiThread
@@ -270,6 +310,7 @@ class MainActivity : BaseActivity() {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            dataDirty = true
             all = emptyList()
             contactsAdapter.update(emptyList())
             resultsAdapter.update(emptyList())
@@ -280,6 +321,8 @@ class MainActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        runCatching { contentResolver.unregisterContentObserver(changes) }
+        ui.removeCallbacks(reloadSoon)
         loader.shutdown()
         super.onDestroy()
     }
@@ -341,7 +384,10 @@ class MainActivity : BaseActivity() {
         results.visibility = if (searching) View.VISIBLE else View.GONE
         pages.forEachIndexed { i, v -> v.visibility = if (!searching && i == currentTab) View.VISIBLE else View.GONE }
         if (!searching) return
+        val t0 = System.nanoTime()
         val found = Contacts.search(all, q).toMutableList()
+        // solo durata e lunghezza: mai il testo cercato nel registro
+        android.util.Log.i(TAG, "ricerca: %.2f ms, %d caratteri, %d contatti".format((System.nanoTime() - t0) / 1e6, q.length, all.size))
         val digitsQuery = q.all { it.isDigit() || it in "+*#" }
         if (digitsQuery) found += Contact(-1, "Crea nuovo contatto", q, "", null, false)
         resultsAdapter.update(found)
@@ -784,6 +830,7 @@ class MainActivity : BaseActivity() {
     }
 
     companion object {
+        private const val TAG = "Dialer"
         private const val REQ_ROLE = 1
         private const val REQ_PERMS = 2
     }
