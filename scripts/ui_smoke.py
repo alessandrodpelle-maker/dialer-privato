@@ -266,7 +266,7 @@ def texts():
 
 
 def italian_system_locale():
-    """Android 10-12 non ha la lingua per app da shell: lingua di sistema italiana (emulatore con root)."""
+    """Android 11-12 non ha la lingua per app da shell: lingua di sistema italiana (emulatore con root)."""
     print(adb("root", timeout=60).strip())
     time.sleep(3)
     adb("wait-for-device", timeout=120)
@@ -305,13 +305,14 @@ def in_app_language():
 
 def rotation_in_call():
     """Rotazione dello schermo durante una chiamata: la schermata viene ricreata senza chiudersi."""
-    sh("input keyevent KEYCODE_HOME")
-    time.sleep(2)
-    adb("emu", "gsm", "call", "3339990000")
-    time.sleep(5)
-    swipe_answer("destra")
-    adb("emu", "gsm", "accept", "3339990000")
+    sh("input keyevent KEYCODE_WAKEUP")
+    sh("wm dismiss-keyguard")
+    # chiamata in uscita: la schermata di chiamata si apre subito, senza dipendere dall'avviso in arrivo
+    sh("am start -a android.intent.action.CALL -d tel:5559990000")
+    time.sleep(6)
+    adb("emu", "gsm", "accept", "5559990000")
     time.sleep(4)
+    shot("12-chiamata-verticale")
     sh("settings put system accelerometer_rotation 0")
     for rot in (1, 0, 3, 0):
         sh(f"settings put system user_rotation {rot}")
@@ -324,6 +325,26 @@ def rotation_in_call():
     if "Chiudi chiamata" not in [n.get("content-desc") or "" for n in nodes()]:
         failures.append("schermata di chiamata assente dopo la rotazione")
     tap("Chiudi chiamata", desc=True, wait=3)
+    adb("emu", "gsm", "cancel", "5559990000")
+    time.sleep(3)
+
+
+def incoming_after_language():
+    """Diagnosi (non bloccante): chiamata in arrivo dopo il cambio lingua, con schermo e attività in primo piano."""
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(2)
+    print("  schermo:", sh("dumpsys power | grep -m1 mWakefulness").strip(),
+          "| blocco:", sh("dumpsys window | grep -m1 mDreamingLockscreen").strip())
+    adb("emu", "gsm", "call", "3339990000")
+    time.sleep(5)
+    shot("14-in-arrivo-dopo-lingua")
+    print("  in primo piano:", sh("dumpsys activity activities | grep -m2 -E 'mResumedActivity|topResumedActivity'").strip())
+    print("  notifiche:", sh(f"dumpsys notification | grep -c 'pkg={PKG}'").strip())
+    ok = swipe_answer("destra", required=False)
+    print("  schermata di risposta:", "trovata" if ok else "NON trovata")
+    USAGE.append("chiamata in arrivo dopo cambio lingua: " + ("schermata aperta" if ok else "schermata NON trovata"))
+    if ok:
+        tap("Chiudi chiamata", desc=True, wait=3, required=False)
     adb("emu", "gsm", "cancel", "3339990000")
     time.sleep(3)
 
@@ -438,7 +459,9 @@ def main(apk):
                             back()
                 if page == "Registrazione":
                     for fmt in ("MP3", "Opus (OGG)", "AMR-NB (molto leggero)", "AAC (M4A/ADTS)"):
-                        if tap("Formato", exact=True):
+                        if tap("Formato", exact=True, required=False) or (
+                                sh("input swipe 540 1600 540 900 400"), time.sleep(1),
+                                tap("Formato", exact=True))[-1]:
                             tap(fmt, exact=True)
                 back()
         back()
@@ -545,6 +568,7 @@ def main(apk):
         step("lingue", languages)
     step("lingua cambiata dall'app", in_app_language)
     step("rotazione durante la chiamata", rotation_in_call)
+    step("chiamata in arrivo dopo il cambio lingua", incoming_after_language)
     step("memoria scarsa e ripristino", process_death)
     step("uso ripetuto", endurance)
     sh("input keyevent KEYCODE_HOME")

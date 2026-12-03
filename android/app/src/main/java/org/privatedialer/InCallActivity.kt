@@ -471,7 +471,7 @@ class InCallActivity : BaseActivity() {
         return voipCache.getOrPut(h) { Telephony.accounts(this).firstOrNull { it.handle == h }?.isSim == false }
     }
 
-    @Suppress("MissingPermission")
+    @android.annotation.SuppressLint("MissingPermission") // protetta da runCatching: senza permesso nessuna etichetta
     private fun networkLabel(): String? = runCatching {
         val tm = getSystemService(android.telephony.TelephonyManager::class.java) ?: return null
         when (tm.voiceNetworkType) {
