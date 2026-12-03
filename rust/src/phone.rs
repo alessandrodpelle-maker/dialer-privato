@@ -32,7 +32,7 @@ pub fn to_e164(raw: &str, default_cc: &str) -> String {
 /// Toglie il prefisso nazionale ("trunk") prima di aggiungere quello internazionale:
 /// in quasi tutti i paesi lo 0 iniziale sparisce (030… in Germania → +49 30…), ma non in
 /// Italia, San Marino e Vaticano (02… → +39 02…). Alcuni paesi usano altre cifre.
-fn strip_trunk<'a>(n: &'a str, cc: &str) -> &'a str {
+pub fn strip_trunk<'a>(n: &'a str, cc: &str) -> &'a str {
     match cc {
         // lo 0 fa parte del numero
         "39" | "378" | "379" => n,

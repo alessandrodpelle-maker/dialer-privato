@@ -58,7 +58,7 @@ class SpamScreeningService : CallScreeningService() {
             )
         }.getOrDefault(0)
         val allowed = number.isNotEmpty() && prefs.spamAllow.lineSequence().map { it.substringBefore('#').trim() }
-            .filter { it.isNotEmpty() }.any { runCatching { NativeCore.matchesPattern(it, number) }.getOrDefault(false) }
+            .filter { it.isNotEmpty() }.any { runCatching { NativeCore.matchesPattern(it, number, prefs.countryCode) }.getOrDefault(false) }
         // verifica dell'operatore (STIR/SHAKEN): solo un esito "fallito" conta, "non verificato" è normale in Italia
         if (verdict == 0 && !allowed && prefs.flagSpoofed && android.os.Build.VERSION.SDK_INT >= 30 &&
             details.callerNumberVerificationStatus == android.telecom.Connection.VERIFICATION_STATUS_FAILED
@@ -67,7 +67,7 @@ class SpamScreeningService : CallScreeningService() {
         if (verdict == 0 && !allowed && !inContacts && prefs.flagRiskyPrefixes && number.isNotEmpty() &&
             prefs.riskyPrefixes.lineSequence().map { it.substringBefore('#').trim() }
                 .filter { it.isNotEmpty() && it.substringBefore(" ").trimEnd('*') != "+" + prefs.countryCode }
-                .any { runCatching { NativeCore.matchesPattern(it, number) }.getOrDefault(false) }
+                .any { runCatching { NativeCore.matchesPattern(it, number, prefs.countryCode) }.getOrDefault(false) }
         ) verdict = V_RISKY
         if (verdict == 0) {
             respondToCall(details, allow)

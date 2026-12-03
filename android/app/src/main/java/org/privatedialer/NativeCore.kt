@@ -73,5 +73,5 @@ object NativeCore {
     @JvmStatic external fun t9ScoreAll(query: String): IntArray?
     @JvmStatic external fun businessName(fd: Int, offset: Long, length: Long, number: String, cc: String): String?
 
-    @JvmStatic external fun matchesPattern(pattern: String, number: String): Boolean
+    @JvmStatic external fun matchesPattern(pattern: String, number: String, homeCc: String): Boolean
 }

@@ -1,7 +1,7 @@
 //! Filtro chiamate spam, tutto in locale: nessun database online.
 //! Le regole arrivano da Kotlin; qui si decide se una chiamata va bloccata.
 
-use crate::phone::{normalize, same_number};
+use crate::phone::{normalize, same_number, strip_trunk, to_e164};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
@@ -45,19 +45,32 @@ impl Rules {
     }
 }
 
-/// `true` se `number` corrisponde allo schema.
+/// `true` se `number` corrisponde allo schema (senza prefisso di casa: confronto letterale).
 pub fn matches(pattern: &str, number: &str) -> bool {
+    matches_cc(pattern, number, "")
+}
+
+/// `true` se `number` corrisponde allo schema. Con il prefisso di casa `cc` (es. "39")
+/// schema e numero si confrontano in formato internazionale: "+39899*" vale anche per
+/// "899123456" e "0212*" anche per "+39 02 12…".
+pub fn matches_cc(pattern: &str, number: &str, cc: &str) -> bool {
     let p = pattern.trim();
     let wildcard = p.ends_with('*') || p.contains('?');
     if !wildcard {
         return same_number(p, number);
     }
-    let num = canonical(number);
     let prefix_mode = p.ends_with('*');
     let core: String = p.trim_end_matches('*').chars().filter(|c| c.is_ascii_digit() || *c == '?' || *c == '+').collect();
-    let core = canonical_pattern(&core);
-    let pc: Vec<char> = core.chars().collect();
-    let nc: Vec<char> = num.chars().collect();
+    let cc = cc.trim_start_matches('+');
+    let canon = canonical_pattern(&core, cc);
+    // schemi troppo corti ("*", "+*", "3*", "00*") bloccherebbero quasi tutto: ignorati.
+    // Si contano le cifre dello schema originale e di quello canonico ("00*" -> "+").
+    let digits = |s: &str| s.chars().filter(char::is_ascii_digit).count();
+    if digits(&core) < 2 || digits(&canon) < 2 {
+        return false;
+    }
+    let pc: Vec<char> = canon.chars().collect();
+    let nc: Vec<char> = if cc.is_empty() { normalize(number) } else { to_e164(number, cc) }.chars().collect();
     if prefix_mode {
         if nc.len() < pc.len() {
             return false;
@@ -68,15 +81,20 @@ pub fn matches(pattern: &str, number: &str) -> bool {
     pc.iter().zip(&nc).all(|(p, n)| *p == '?' || p == n)
 }
 
-fn canonical(n: &str) -> String {
-    normalize(n)
-}
-
-fn canonical_pattern(p: &str) -> String {
+fn canonical_pattern(p: &str, cc: &str) -> String {
     if let Some(rest) = p.strip_prefix("00") {
         format!("+{rest}")
+    } else if p.starts_with('+') || cc.is_empty() {
+        // un '+' in mezzo allo schema non ha senso: resta solo quello iniziale
+        let mut out = String::with_capacity(p.len());
+        for (i, c) in p.chars().enumerate() {
+            if c != '+' || i == 0 {
+                out.push(c);
+            }
+        }
+        out
     } else {
-        p.to_string()
+        format!("+{cc}{}", strip_trunk(p, cc))
     }
 }
 
@@ -84,10 +102,11 @@ pub fn verdict(number: &str, in_contacts: bool, hidden: bool, rules: &Rules) -> 
     if hidden || normalize(number).is_empty() {
         return if rules.block_hidden { Verdict::Hidden } else { Verdict::Allow };
     }
-    if rules.allow_list.iter().any(|p| matches(p, number)) {
+    let cc = rules.home_cc.as_str();
+    if rules.allow_list.iter().any(|p| matches_cc(p, number, cc)) {
         return Verdict::Allow;
     }
-    if rules.block_list.iter().any(|p| matches(p, number)) {
+    if rules.block_list.iter().any(|p| matches_cc(p, number, cc)) {
         return Verdict::Listed;
     }
     if in_contacts {
@@ -126,6 +145,32 @@ mod tests {
         assert!(matches("+3933?1234567", "+393351234567"));
         assert!(!matches("+3933?1234567", "+3933512345678"));
         assert!(matches("3331234567", "+39 333 1234567"));
+    }
+
+    #[test]
+    fn schemi_con_prefisso_di_casa() {
+        // numero arrivato in formato nazionale
+        assert!(matches_cc("+39899*", "899123456", "39"));
+        assert!(matches_cc("0212*", "+39 02 1234567", "39"));
+        assert!(matches_cc("0039899*", "899000111", "39"));
+        assert!(!matches_cc("+39899*", "3331234567", "39"));
+        // Germania: lo 0 iniziale sparisce
+        assert!(matches_cc("030*", "+49 30 1234567", "49"));
+        assert!(matches_cc("+4930*", "030 1234567", "49"));
+        assert!(!matches_cc("+4930*", "+39 030 1234567", "49"));
+    }
+
+    #[test]
+    fn schemi_strani() {
+        for p in ["*", "+*", "3*", "?", "??*", "", "   ", "+", "00*", "#*", "0*", "000*"] {
+            assert!(!matches_cc(p, "+393331234567", "39"), "schema {p:?}");
+        }
+        for n in ["", "+", "abc", "+++", "0000000000000000000000000000000000", "*#06#", "١٢٣٤٥٦٧"] {
+            let _ = matches_cc("+39899*", n, "39");
+            let _ = matches_cc("+3933?1234567", n, "");
+            let _ = verdict(n, false, false, &rules());
+        }
+        assert!(matches_cc("++39899*", "+39899123", "39"));
     }
 
     #[test]

@@ -326,9 +326,10 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_matchesPattern<'l>(
     _c: JClass<'l>,
     pattern: JString<'l>,
     number: JString<'l>,
+    home_cc: JString<'l>,
 ) -> jboolean {
-    let (p, n) = (jstr(&mut env, &pattern), jstr(&mut env, &number));
-    if guard(false, || crate::spam::matches(&p, &n)) { JNI_TRUE } else { JNI_FALSE }
+    let (p, n, cc) = (jstr(&mut env, &pattern), jstr(&mut env, &number), jstr(&mut env, &home_cc));
+    if guard(false, || crate::spam::matches_cc(&p, &n, &cc)) { JNI_TRUE } else { JNI_FALSE }
 }
 
 /// Indice del database delle attività in memoria (si ricarica se cambia il file).
