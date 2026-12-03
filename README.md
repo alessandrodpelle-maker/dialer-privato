@@ -65,9 +65,9 @@ dipendenze** oltre alla libreria standard Kotlin (niente AndroidX).
   una chiamata si selezionano più chiamate (anche "Seleziona tutto") da eliminare.
 - **Animazioni**: complete, limitate (predefinite) o disattivate, per la massima
   reattività anche sui telefoni vecchi.
-- **Lingue**: italiano, più inglese, tedesco, francese, spagnolo, portoghese, russo,
-  cinese e giapponese. Queste otto traduzioni sono **sperimentali**: se trovi un
-  errore segnalalo da Informazioni › Segnala un bug. La lingua segue quella del
+- **Lingue**: italiano, inglese, tedesco, francese e spagnolo; in più portoghese,
+  russo, cinese e giapponese, ancora **sperimentali**: se trovi un errore
+  segnalalo da Informazioni › Segnala un bug. La lingua segue quella del
   telefono (o la "Lingua delle app" di Android 13+) e si può scegliere in Aspetto.
   I testi stanno in `android/app/src/main/assets/i18n/`; `scripts/i18n.py check`
   verifica che ogni testo abbia la traduzione in tutte le lingue.

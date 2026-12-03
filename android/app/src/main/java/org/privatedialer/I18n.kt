@@ -7,7 +7,7 @@ import android.util.Log
  * Traduzioni dell'interfaccia. Il testo italiano nel codice è la chiave; le altre
  * lingue stanno in assets/i18n/<lingua>.txt (righe "id<TAB>testo") e si collegano
  * alle chiavi di assets/i18n/it.txt tramite l'id. Si carica una sola lingua, una volta.
- * Testo mancante: resta l'italiano. Le lingue diverse dall'italiano sono sperimentali.
+ * Testo mancante: resta l'italiano. Portoghese, russo, cinese e giapponese sono sperimentali.
  */
 object I18n {
     /** Lingue disponibili: codice e nome nella lingua stessa. */
@@ -38,7 +38,10 @@ object I18n {
         lang = want
     }
 
-    val experimental get() = lang != "it"
+    /** Lingue ancora da confermare da chi le parla: mostrano l'avviso "sperimentale". */
+    private val EXPERIMENTAL = setOf("pt", "ru", "zh", "ja")
+
+    val experimental get() = lang in EXPERIMENTAL
 
     fun t(s: String): String = table[s] ?: s
 
