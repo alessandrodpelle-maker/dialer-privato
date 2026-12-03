@@ -87,12 +87,12 @@ object SpamLists {
             ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                 if (c.moveToFirst()) c.getString(0) else null
             }
-        }.getOrNull() ?: "Lista"
+        }.getOrNull() ?: tr("Lista")
         val id = "l" + System.currentTimeMillis()
         val list = SpamList(id, name.substringBeforeLast('.'), uri.toString(), true, true, 0, 0, null)
         save(ctx, all(ctx) + list)
         val n = refreshOne(ctx, list)
-        return if (n >= 0) "Importati $n numeri da \"${list.name}\"" else "File non leggibile: ${all(ctx).firstOrNull { it.id == id }?.error}"
+        return if (n >= 0) tr("Importati {0} numeri da \"{1}\"", n, list.name) else tr("File non leggibile: {0}", all(ctx).firstOrNull { it.id == id }?.error)
     }
 
     /** Rilegge il file della lista. Numero di voci, oppure -1 se non riesce (resta la copia precedente). */
@@ -100,9 +100,9 @@ object SpamLists {
         return try {
             val bytes = ctx.contentResolver.openInputStream(Uri.parse(l.uri))?.use { s ->
                 val buf = s.readNBytesCompat(MAX_BYTES + 1)
-                if (buf.size > MAX_BYTES) throw IllegalStateException("file oltre 20 MB")
+                if (buf.size > MAX_BYTES) throw IllegalStateException(tr("file oltre 20 MB"))
                 buf
-            } ?: throw IllegalStateException("file non trovato")
+            } ?: throw IllegalStateException(tr("file non trovato"))
             val text = String(bytes, Charsets.UTF_8)
             val count = countEntries(text)
             File(dir(ctx), l.id + ".txt").writeText(text)
@@ -153,21 +153,6 @@ object SpamLists {
         return out.toByteArray()
     }
 
-    const val FORMAT_HELP =
-        "Una lista è un semplice file di testo (.txt o .csv) con un numero per riga.\n\n" +
-            "Formati accettati per ogni riga:\n" +
-            "• numero esatto: +390212345678 oppure 0212345678\n" +
-            "• prefisso con *: +39899* blocca tutti i numeri che iniziano così\n" +
-            "• ? per una cifra qualsiasi: +3933?1234567\n" +
-            "• CSV: conta solo la prima colonna, es. +390212345678,call center\n" +
-            "• # inizia un commento: +39895* # sovrapprezzo\n\n" +
-            "Spazi, trattini e parentesi nei numeri vanno bene. Righe senza almeno 3 cifre " +
-            "(per esempio l'intestazione di un CSV) vengono ignorate.\n\n" +
-            "Esempio:\n" +
-            "# Lista di casa\n+39899*\n+39 02 1234 5678\n0039895*; sovrapprezzo\n\n" +
-            "Aggiornamento automatico: il dialer non usa Internet. Rilegge da solo il file una volta " +
-            "al giorno dalla posizione da cui l'hai importato. Per tenerlo aggiornato, salva la nuova " +
-            "versione con lo stesso nome nella stessa cartella (per esempio riscaricandola dal browser) " +
-            "oppure usa un'app di sincronizzazione come Syncthing. Puoi anche aggiornare a mano con \"Aggiorna ora\".\n\n" +
-            "Le liste valgono anche per i numeri in rubrica; i numeri in \"Eccezioni\" passano sempre."
+    val FORMAT_HELP get() =
+        tr("Una lista è un semplice file di testo (.txt o .csv) con un numero per riga.\n\nFormati accettati per ogni riga:\n• numero esatto: +390212345678 oppure 0212345678\n• prefisso con *: +39899* blocca tutti i numeri che iniziano così\n• ? per una cifra qualsiasi: +3933?1234567\n• CSV: conta solo la prima colonna, es. +390212345678,call center\n• # inizia un commento: +39895* # sovrapprezzo\n\nSpazi, trattini e parentesi nei numeri vanno bene. Righe senza almeno 3 cifre (per esempio l'intestazione di un CSV) vengono ignorate.\n\nEsempio:\n# Lista di casa\n+39899*\n+39 02 1234 5678\n0039895*; sovrapprezzo\n\nAggiornamento automatico: il dialer non usa Internet. Rilegge da solo il file una volta al giorno dalla posizione da cui l'hai importato. Per tenerlo aggiornato, salva la nuova versione con lo stesso nome nella stessa cartella (per esempio riscaricandola dal browser) oppure usa un'app di sincronizzazione come Syncthing. Puoi anche aggiornare a mano con \"Aggiorna ora\".\n\nLe liste valgono anche per i numeri in rubrica; i numeri in \"Eccezioni\" passano sempre.")
 }

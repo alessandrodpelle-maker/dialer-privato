@@ -65,6 +65,15 @@ dipendenze** oltre alla libreria standard Kotlin (niente AndroidX).
   una chiamata si selezionano più chiamate (anche "Seleziona tutto") da eliminare.
 - **Animazioni**: complete, limitate (predefinite) o disattivate, per la massima
   reattività anche sui telefoni vecchi.
+- **Lingue**: italiano, più inglese, tedesco, francese, spagnolo, portoghese, russo,
+  cinese e giapponese. Queste otto traduzioni sono **sperimentali**: se trovi un
+  errore segnalalo da Informazioni › Segnala un bug. La lingua segue quella del
+  telefono (o la "Lingua delle app" di Android 13+) e si può scegliere in Aspetto.
+  I testi stanno in `android/app/src/main/assets/i18n/`; `scripts/i18n.py check`
+  verifica che ogni testo abbia la traduzione in tutte le lingue.
+- **Paese di utilizzo**: rilevato dalla SIM o scelto a mano (Rete e SIM); decide il
+  prefisso di casa, come si toglie lo 0 iniziale dei numeri nazionali e quali numeri
+  sono "esteri" per il filtro spam. Il riconoscimento delle attività è solo per l'Italia.
 - **Registrazione**: WAV, MP3 (LAME), AAC (ADTS), Opus (Ogg), AMR-NB/WB; frequenza,
   bitrate, qualità MP3, stereo; cifratura attivabile, sblocco per l'ascolto,
   eliminazione automatica.

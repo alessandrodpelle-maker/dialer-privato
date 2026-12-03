@@ -87,7 +87,7 @@ class MainActivity : BaseActivity() {
         val column = vbox()
         run {
             // titolo grande in alto, contenuti più vicini al pollice
-            title = text("Telefono", 34f, pal.text, gravity = Gravity.CENTER).apply {
+            title = text(tr("Telefono"), 34f, pal.text, gravity = Gravity.CENTER).apply {
                 typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
             }
             column.addView(title, lp(MATCH, dp(150)))
@@ -114,7 +114,7 @@ class MainActivity : BaseActivity() {
                 favAdapter.items[pos].let { NumberActions.show(this@MainActivity, it.number, it.name, ::reload) }; true
             }
         }
-        emptyFav = emptyText("Nessun preferito.\nAggiungi una stella ai contatti nella rubrica.")
+        emptyFav = emptyText(tr("Nessun preferito.\nAggiungi una stella ai contatti nella rubrica."))
         val favPage = FrameLayout(this).apply { addView(favGrid); addView(emptyFav) }
 
         val recentsList = list(recentsAdapter).apply {
@@ -128,11 +128,11 @@ class MainActivity : BaseActivity() {
                 toggleSelected(recentsAdapter.items[pos]); true
             }
         }
-        emptyRecents = emptyText("Nessuna chiamata recente")
+        emptyRecents = emptyText(tr("Nessuna chiamata recente"))
         selCount = text("", 16f, pal.text, medium = true).apply {
             maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        selAll = text("Seleziona tutto", 14f, pal.primary, medium = true, gravity = Gravity.CENTER).apply {
+        selAll = text(tr("Seleziona tutto"), 14f, pal.primary, medium = true, gravity = Gravity.CENTER).apply {
             setPadding(dp(12), dp(8), dp(12), dp(8))
             isClickable = true
             setOnClickListener { toggleSelectAll() }
@@ -146,15 +146,15 @@ class MainActivity : BaseActivity() {
         selBar = hbox().apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(4), dp(2), dp(4), dp(2))
-            addView(barIcon(R.drawable.ic_close, "Annulla selezione") { endSelection() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(barIcon(R.drawable.ic_close, tr("Annulla selezione")) { endSelection() }, LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(selCount, lp(0, WRAP, 1f).apply { leftMargin = dp(4) })
             addView(selAll, lp(WRAP, WRAP))
-            addView(barIcon(R.drawable.ic_delete, "Elimina le chiamate selezionate") { confirmDelete() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(barIcon(R.drawable.ic_delete, tr("Elimina le chiamate selezionate")) { confirmDelete() }, LinearLayout.LayoutParams(dp(48), dp(48)))
             visibility = View.GONE
         }
         val chips = hbox().apply {
             setPadding(dp(12), dp(8), dp(12), dp(4))
-            listOf("Tutte", "In entrata", "In uscita").forEachIndexed { i, label ->
+            listOf(tr("Tutte"), tr("In entrata"), tr("In uscita")).forEachIndexed { i, label ->
                 val chip = text(label, 14f, pal.text, medium = true, gravity = Gravity.CENTER).apply {
                     setPadding(dp(14), dp(6), dp(14), dp(6))
                     isClickable = true
@@ -191,7 +191,7 @@ class MainActivity : BaseActivity() {
         root.addView(column)
 
         dialFab = fab(R.drawable.ic_dialpad, pal.primary, pal.onPrimary) { showDialpad(true) }.apply {
-            contentDescription = "Tastierino"
+            contentDescription = tr("Tastierino")
             layoutParams = FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.END).apply {
                 setMargins(0, 0, dp(16), dp(88))
             }
@@ -331,7 +331,7 @@ class MainActivity : BaseActivity() {
 
     internal fun searchBar(): View {
         search = EditText(this).apply {
-            hint = "Cerca contatti"
+            hint = tr("Cerca contatti")
             setHintTextColor(pal.textSecondary)
             setTextColor(pal.text)
             textSize = 16f
@@ -345,7 +345,7 @@ class MainActivity : BaseActivity() {
             })
         }
         val more = icon(R.drawable.ic_more_vert, pal.textSecondary).apply {
-            contentDescription = "Altre opzioni"
+            contentDescription = tr("Altre opzioni")
             setPadding(dp(12), dp(12), dp(12), dp(12))
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
             background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))
@@ -361,14 +361,14 @@ class MainActivity : BaseActivity() {
 
     internal fun overflow(@Suppress("UNUSED_PARAMETER") anchor: View) {
         iconMenu(null, listOf(
-            MenuEntry(R.drawable.ic_folder, "Registrazioni") { startActivity(Intent(this, RecordingsActivity::class.java)) },
-            MenuEntry(R.drawable.ic_delete, "Cancella cronologia chiamate") {
+            MenuEntry(R.drawable.ic_folder, tr("Registrazioni")) { startActivity(Intent(this, RecordingsActivity::class.java)) },
+            MenuEntry(R.drawable.ic_delete, tr("Cancella cronologia chiamate")) {
                 android.app.AlertDialog.Builder(this)
-                    .setMessage("Eliminare tutta la cronologia delle chiamate?")
-                    .setPositiveButton("Elimina") { _, _ -> Contacts.clearCallLog(this); reload() }
-                    .setNegativeButton("Annulla", null).show()
+                    .setMessage(tr("Eliminare tutta la cronologia delle chiamate?"))
+                    .setPositiveButton(tr("Elimina")) { _, _ -> Contacts.clearCallLog(this); reload() }
+                    .setNegativeButton(tr("Annulla"), null).show()
             },
-            MenuEntry(R.drawable.ic_settings, "Impostazioni") { startActivity(Intent(this, SettingsActivity::class.java)) },
+            MenuEntry(R.drawable.ic_settings, tr("Impostazioni")) { startActivity(Intent(this, SettingsActivity::class.java)) },
         ))
     }
 
@@ -382,14 +382,14 @@ class MainActivity : BaseActivity() {
         // solo durata e lunghezza: mai il testo cercato nel registro
         android.util.Log.i(TAG, "ricerca: %.2f ms, %d caratteri, %d contatti".format((System.nanoTime() - t0) / 1e6, q.length, all.size))
         val digitsQuery = q.all { it.isDigit() || it in "+*#" }
-        if (digitsQuery) found += Contact(-1, "Crea nuovo contatto", q, "", null, false)
+        if (digitsQuery) found += Contact(-1, tr("Crea nuovo contatto"), q, "", null, false)
         resultsAdapter.update(found)
     }
 
     // ---------- schede ----------
 
     internal fun bottomNavigation(): LinearLayout {
-        val items = listOf(R.drawable.ic_star to "Preferiti", R.drawable.ic_history to "Recenti", R.drawable.ic_person to "Contatti")
+        val items = listOf(R.drawable.ic_star to tr("Preferiti"), R.drawable.ic_history to tr("Recenti"), R.drawable.ic_person to tr("Contatti"))
         tabs = items.mapIndexed { i, (ic, label) ->
             vbox(
                 icon(ic, pal.textSecondary).apply { (layoutParams as LinearLayout.LayoutParams).gravity = Gravity.CENTER_HORIZONTAL },
@@ -417,7 +417,7 @@ class MainActivity : BaseActivity() {
     internal fun selectTab(i: Int) {
         if (i != 1) endSelection()
         currentTab = i
-        title?.text = listOf("Preferiti", "Recenti", "Contatti")[i]
+        title?.text = listOf(tr("Preferiti"), tr("Recenti"), tr("Contatti"))[i]
         tabs.forEachIndexed { idx, tab ->
             val color = if (idx == i) pal.primary else pal.textSecondary
             (tab.getChildAt(0) as ImageView).imageTintList = android.content.res.ColorStateList.valueOf(color)

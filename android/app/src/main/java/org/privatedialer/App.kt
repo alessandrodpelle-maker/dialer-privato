@@ -10,24 +10,8 @@ class App : Application() {
         CrashReporter.install(this)
         Anim.level = Prefs(this).animations
         AppLock.install(this)
-        val nm = getSystemService(NotificationManager::class.java)!!
-        // Canali senza suono: la suoneria la riproduce Telecom, la registrazione è muta.
-        nm.createNotificationChannel(
-            NotificationChannel(CH_INCOMING, "Chiamate in arrivo", NotificationManager.IMPORTANCE_HIGH)
-                .apply { setSound(null, null); enableVibration(false) }
-        )
-        nm.createNotificationChannel(
-            NotificationChannel(CH_SPAM, "Chiamate bloccate", NotificationManager.IMPORTANCE_LOW)
-                .apply { setSound(null, null); enableVibration(false) }
-        )
-        nm.createNotificationChannel(
-            NotificationChannel(CH_ONGOING, "Chiamata in corso", NotificationManager.IMPORTANCE_LOW)
-                .apply { setSound(null, null); enableVibration(false); setShowBadge(false) }
-        )
-        nm.createNotificationChannel(
-            NotificationChannel(CH_REC_WARN, "Avvisi registrazione", NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { setSound(null, null); enableVibration(false) }
-        )
+        I18n.ensure(this)
+        createChannels(this)
     }
 
     /** Android chiede memoria (o l'app è passata in background): liberiamo le cache. */
@@ -41,6 +25,28 @@ class App : Application() {
     }
 
     companion object {
+        /** Canali di notifica; si ricreano dopo un cambio di lingua per aggiornarne i nomi. */
+        fun createChannels(ctx: android.content.Context) {
+            val nm = ctx.getSystemService(NotificationManager::class.java)!!
+            // Canali senza suono: la suoneria la riproduce Telecom, la registrazione è muta.
+            nm.createNotificationChannel(
+                NotificationChannel(CH_INCOMING, tr("Chiamate in arrivo"), NotificationManager.IMPORTANCE_HIGH)
+                    .apply { setSound(null, null); enableVibration(false) }
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(CH_SPAM, tr("Chiamate bloccate"), NotificationManager.IMPORTANCE_LOW)
+                    .apply { setSound(null, null); enableVibration(false) }
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(CH_ONGOING, tr("Chiamata in corso"), NotificationManager.IMPORTANCE_LOW)
+                    .apply { setSound(null, null); enableVibration(false); setShowBadge(false) }
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(CH_REC_WARN, tr("Avvisi registrazione"), NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { setSound(null, null); enableVibration(false) }
+            )
+        }
+
         /** true se Android non applica le ottimizzazioni della batteria all'app. */
         fun batteryUnrestricted(ctx: android.content.Context) =
             ctx.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) == true

@@ -61,17 +61,12 @@ internal fun MainActivity.maybeBatteryHint(): Boolean {
     if (prefs.batteryAsked || App.batteryUnrestricted(this)) return false
     prefs.batteryAsked = true
     android.app.AlertDialog.Builder(this)
-        .setTitle("Batteria senza limitazioni")
+        .setTitle(tr("Batteria senza limitazioni"))
         .setMessage(
-            "Alcuni telefoni (Samsung, Motorola, Xiaomi…) fermano le app in background per risparmiare batteria, " +
-                "e questo può interrompere registrazioni e filtro spam.\n\n" +
-                "Nella prossima finestra scegli \"Consenti\": il dialer non consuma di più, " +
-                "lavora solo durante le chiamate.\n\n" +
-                "Su Samsung controlla anche che l'app non sia tra le \"App in sospensione\" " +
-                "(Impostazioni > Batteria > Limiti utilizzo in background)."
+            tr("Alcuni telefoni (Samsung, Motorola, Xiaomi…) fermano le app in background per risparmiare batteria, e questo può interrompere registrazioni e filtro spam.\n\nNella prossima finestra scegli \"Consenti\": il dialer non consuma di più, lavora solo durante le chiamate.\n\nSu Samsung controlla anche che l'app non sia tra le \"App in sospensione\" (Impostazioni > Batteria > Limiti utilizzo in background).")
         )
-        .setPositiveButton("Continua") { _, _ -> App.requestBatteryUnrestricted(this) }
-        .setNegativeButton("Più tardi", null)
+        .setPositiveButton(tr("Continua")) { _, _ -> App.requestBatteryUnrestricted(this) }
+        .setNegativeButton(tr("Più tardi"), null)
         .show()
     return true
 }
@@ -83,15 +78,13 @@ internal fun MainActivity.maybeConnectorHint() {
     if (Prefs.effectiveMode(this) != RecMode.STOCK || RecorderConnector.isEnabled(this)) return
     prefs.connectorHintShown = true
     android.app.AlertDialog.Builder(this)
-        .setTitle("Registrazione delle chiamate")
+        .setTitle(tr("Registrazione delle chiamate"))
         .setMessage(
-            "Senza root Android silenzia il microfono durante le chiamate e le registrazioni risultano mute.\n\n" +
-                "Per registrare attiva il \"Connettore di registrazione\" (serve un minuto, lo trovi anche in " +
-                "Impostazioni > Registrazione chiamate)."
+            tr("Senza root Android silenzia il microfono durante le chiamate e le registrazioni risultano mute.\n\nPer registrare attiva il \"Connettore di registrazione\" (serve un minuto, lo trovi anche in Impostazioni > Registrazione chiamate).")
         )
-        .setPositiveButton("Attiva") { _, _ ->
+        .setPositiveButton(tr("Attiva")) { _, _ ->
             startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "recording"))
         }
-        .setNegativeButton("Più tardi", null)
+        .setNegativeButton(tr("Più tardi"), null)
         .show()
 }

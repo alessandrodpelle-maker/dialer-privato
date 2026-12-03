@@ -40,17 +40,17 @@ class CardActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         key = CallCards.keyFor(this, number)
         if (key == null) {
-            Toast.makeText(this, "Le card sono disponibili solo per i contatti in rubrica", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr("Le card sono disponibili solo per i contatti in rubrica"), Toast.LENGTH_LONG).show()
             finish(); return
         }
         val back = icon(R.drawable.ic_arrow_back, pal.text).apply {
-            contentDescription = "Indietro"
+            contentDescription = tr("Indietro")
             setPadding(dp(12), dp(12), dp(12), dp(12))
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
             background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))
             setOnClickListener { finish() }
         }
-        val toolbar = hbox(back, text("Card di chiamata", 24f, pal.text).apply { setPadding(dp(12), 0, 0, 0) })
+        val toolbar = hbox(back, text(tr("Card di chiamata"), 24f, pal.text).apply { setPadding(dp(12), 0, 0, 0) })
             .apply { setPadding(dp(4), dp(24), dp(16), dp(16)) }
 
         previewImg = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
@@ -95,19 +95,19 @@ class CardActivity : BaseActivity() {
         previewName.typeface = CallCards.typeface(card?.font ?: 0)
 
         body.removeAllViews()
-        row(R.drawable.ic_image, "Scegli immagine", if (card?.image != null) "Immagine impostata (${card.image.length() / 1024} KB)" else "Dalla galleria, senza dare accesso alle foto") { pickImage() }
-        row(R.drawable.ic_color_fill, "Colore di sfondo", CallCards.COLORS.firstOrNull { it.second == card?.color }?.first ?: "Personalizzato") {
-            AlertDialog.Builder(this).setTitle("Colore di sfondo")
+        row(R.drawable.ic_image, tr("Scegli immagine"), if (card?.image != null) tr("Immagine impostata ({0} KB)", card.image.length() / 1024) else tr("Dalla galleria, senza dare accesso alle foto")) { pickImage() }
+        row(R.drawable.ic_color_fill, tr("Colore di sfondo"), CallCards.COLORS.firstOrNull { it.second == card?.color }?.first ?: tr("Personalizzato")) {
+            AlertDialog.Builder(this).setTitle(tr("Colore di sfondo"))
                 .setItems(CallCards.COLORS.map { it.first }.toTypedArray()) { _, i -> CallCards.setColor(this, k, CallCards.COLORS[i].second); build() }
                 .show()
         }
-        row(R.drawable.ic_font, "Carattere del nome", CallCards.FONTS[card?.font ?: 0]) {
-            AlertDialog.Builder(this).setTitle("Carattere del nome")
+        row(R.drawable.ic_font, tr("Carattere del nome"), CallCards.FONTS[card?.font ?: 0]) {
+            AlertDialog.Builder(this).setTitle(tr("Carattere del nome"))
                 .setItems(CallCards.FONTS.toTypedArray()) { _, i -> CallCards.setFont(this, k, i); build() }
                 .show()
         }
-        if (card != null) row(R.drawable.ic_delete, "Rimuovi card", "Torna alla schermata di chiamata normale") { CallCards.remove(this, k); build() }
-        row(R.drawable.ic_ringtone, "Suoneria del contatto", ringtoneLabel()) { chooseRingtone() }
+        if (card != null) row(R.drawable.ic_delete, tr("Rimuovi card"), tr("Torna alla schermata di chiamata normale")) { CallCards.remove(this, k); build() }
+        row(R.drawable.ic_ringtone, tr("Suoneria del contatto"), ringtoneLabel()) { chooseRingtone() }
     }
 
     private fun row(iconRes: Int, title: String, summary: String?, onClick: () -> Unit) {
@@ -127,7 +127,7 @@ class CardActivity : BaseActivity() {
         else Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
         runCatching {
             @Suppress("DEPRECATION") startActivityForResult(i, REQ_IMAGE)
-        }.onFailure { Toast.makeText(this, "Nessun selettore di immagini disponibile", Toast.LENGTH_LONG).show() }
+        }.onFailure { Toast.makeText(this, tr("Nessun selettore di immagini disponibile"), Toast.LENGTH_LONG).show() }
     }
 
     // ---------- suoneria (salvata nella scheda del contatto: la suona il sistema) ----------
@@ -143,8 +143,8 @@ class CardActivity : BaseActivity() {
     }.getOrNull()
 
     private fun ringtoneLabel(): String {
-        val uri = currentRingtone() ?: return "Predefinita del telefono"
-        return runCatching { RingtoneManager.getRingtone(this, uri)?.getTitle(this) }.getOrNull() ?: "Personalizzata"
+        val uri = currentRingtone() ?: return tr("Predefinita del telefono")
+        return runCatching { RingtoneManager.getRingtone(this, uri)?.getTitle(this) }.getOrNull() ?: tr("Personalizzata")
     }
 
     private fun chooseRingtone() {
@@ -158,26 +158,26 @@ class CardActivity : BaseActivity() {
             .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, Settings.System.DEFAULT_RINGTONE_URI)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentRingtone() ?: Settings.System.DEFAULT_RINGTONE_URI)
-            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Suoneria per $displayName")
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, tr("Suoneria per {0}", displayName))
         runCatching {
             @Suppress("DEPRECATION") startActivityForResult(i, REQ_RINGTONE)
-        }.onFailure { Toast.makeText(this, "Selettore delle suonerie non disponibile", Toast.LENGTH_LONG).show() }
+        }.onFailure { Toast.makeText(this, tr("Selettore delle suonerie non disponibile"), Toast.LENGTH_LONG).show() }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQ_PERM) return
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) chooseRingtone()
-        else Toast.makeText(this, "Serve il permesso di modificare i contatti per salvare la suoneria", Toast.LENGTH_LONG).show()
+        else Toast.makeText(this, tr("Serve il permesso di modificare i contatti per salvare la suoneria"), Toast.LENGTH_LONG).show()
     }
 
     private fun saveRingtone(picked: Uri?) {
-        val target = contactContentUri() ?: run { Toast.makeText(this, "Contatto non trovato", Toast.LENGTH_SHORT).show(); return }
+        val target = contactContentUri() ?: run { Toast.makeText(this, tr("Contatto non trovato"), Toast.LENGTH_SHORT).show(); return }
         val value = picked?.takeIf { it != Settings.System.DEFAULT_RINGTONE_URI }?.toString()
         val ok = runCatching {
             contentResolver.update(target, ContentValues().apply { put(ContactsContract.Contacts.CUSTOM_RINGTONE, value) }, null, null) > 0
         }.getOrDefault(false)
-        Toast.makeText(this, if (ok) "Suoneria salvata" else "Suoneria non salvata", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (ok) tr("Suoneria salvata") else tr("Suoneria non salvata"), Toast.LENGTH_SHORT).show()
         build()
     }
 
@@ -194,8 +194,8 @@ class CardActivity : BaseActivity() {
         val k = key ?: return
         if (requestCode != REQ_IMAGE || resultCode != RESULT_OK) return
         Thread {
-            val msg = runCatching { "Immagine salvata (${CallCards.importImage(applicationContext, k, uri) / 1024} KB)" }
-                .getOrElse { "Immagine non leggibile" }
+            val msg = runCatching { tr("Immagine salvata ({0} KB)", CallCards.importImage(applicationContext, k, uri) / 1024) }
+                .getOrElse { tr("Immagine non leggibile") }
             runOnUiThread { if (!isDestroyed) { Toast.makeText(this, msg, Toast.LENGTH_SHORT).show(); build() } }
         }.start()
     }

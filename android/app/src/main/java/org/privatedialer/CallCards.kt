@@ -23,13 +23,13 @@ object CallCards {
     private const val MAX_SIDE = 1440
     const val QUALITY = 80
 
-    val COLORS = listOf(
-        "Nessuno" to null,
-        "Blu notte" to 0xFF1B2A4A.toInt(), "Petrolio" to 0xFF0F3D3E.toInt(), "Verde bosco" to 0xFF1F3B2A.toInt(),
-        "Bordeaux" to 0xFF4A1726.toInt(), "Viola" to 0xFF33204D.toInt(), "Arancio bruciato" to 0xFF5A2E12.toInt(),
-        "Grafite" to 0xFF2B2B2F.toInt(), "Rosa antico" to 0xFF5B2A3C.toInt(),
+    val COLORS get() = listOf(
+        tr("Nessuno") to null,
+        tr("Blu notte") to 0xFF1B2A4A.toInt(), tr("Petrolio") to 0xFF0F3D3E.toInt(), tr("Verde bosco") to 0xFF1F3B2A.toInt(),
+        tr("Bordeaux") to 0xFF4A1726.toInt(), tr("Viola") to 0xFF33204D.toInt(), tr("Arancio bruciato") to 0xFF5A2E12.toInt(),
+        tr("Grafite") to 0xFF2B2B2F.toInt(), tr("Rosa antico") to 0xFF5B2A3C.toInt(),
     )
-    val FONTS = listOf("Predefinito", "Grassetto", "Serif", "Serif corsivo", "Monospazio", "Condensato")
+    val FONTS get() = listOf(tr("Predefinito"), tr("Grassetto"), "Serif", tr("Serif corsivo"), tr("Monospazio"), tr("Condensato"))
 
     fun typeface(font: Int): Typeface = when (font) {
         1 -> Typeface.DEFAULT_BOLD
@@ -108,7 +108,7 @@ object CallCards {
         } finally {
             bmp.recycle()
         }
-        if (!tmp.renameTo(out)) { tmp.delete(); error("salvataggio non riuscito") }
+        if (!tmp.renameTo(out)) { tmp.delete(); error(tr("salvataggio non riuscito")) }
         return out.length()
     }
 

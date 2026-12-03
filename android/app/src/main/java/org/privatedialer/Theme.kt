@@ -55,6 +55,7 @@ open class BaseActivity : Activity() {
             else android.R.style.Theme_DeviceDefault_Light_NoActionBar
         )
         pal = Palette(dark)
+        I18n.ensure(this)
         super.onCreate(savedInstanceState)
         if (!Anim.full) noTransition()
         window.setBackgroundDrawable(ColorDrawable(pal.bg))

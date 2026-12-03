@@ -94,12 +94,12 @@ object AppLock {
             markUnlocked()
             decor.removeView(overlay)
         }
-        val title = a.text("Dialer Privato", 28f, pal.text, gravity = Gravity.CENTER)
+        val title = a.text(tr("Dialer Privato"), 28f, pal.text, gravity = Gravity.CENTER)
         val hint = a.text(
             when (mode) {
-                PIN -> "Inserisci il PIN"
+                PIN -> tr("Inserisci il PIN")
                 SWIPE -> ""
-                else -> "Sblocca con impronta, volto o PIN del telefono"
+                else -> tr("Sblocca con impronta, volto o PIN del telefono")
             }, 15f, pal.textSecondary, gravity = Gravity.CENTER,
         )
         val box = a.vbox(title, hint).apply {
@@ -118,7 +118,7 @@ object AppLock {
                     contentDescription = "PIN"
                 }
                 var fails = 0
-                val ok = a.text("Sblocca", 16f, pal.onPrimary, medium = true, gravity = Gravity.CENTER).apply {
+                val ok = a.text(tr("Sblocca"), 16f, pal.onPrimary, medium = true, gravity = Gravity.CENTER).apply {
                     background = ripple(pal.ripple, roundRect(pal.primary, a.dpf(24f)))
                     setPadding(a.dp(24), a.dp(12), a.dp(24), a.dp(12))
                     setOnClickListener {
@@ -126,7 +126,7 @@ object AppLock {
                         else {
                             fails++
                             input.setText("")
-                            Toast.makeText(a, if (fails >= 5) "PIN errato. Attendi 30 secondi" else "PIN errato", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(a, if (fails >= 5) tr("PIN errato. Attendi 30 secondi") else tr("PIN errato"), Toast.LENGTH_SHORT).show()
                             if (fails >= 5) { isEnabled = false; postDelayed({ isEnabled = true; fails = 0 }, 30_000) }
                         }
                     }
@@ -136,21 +136,21 @@ object AppLock {
             }
             SWIPE -> box.addView(
                 SwipeAnswerView(a, onAnswer = done, onDecline = {}, horizontal = true,
-                    answerHint = "Scorri a destra per aprire", declineHint = "", iconRes = R.drawable.ic_dialpad,
-                    allowDecline = false, description = "Scorri per aprire"),
+                    answerHint = tr("Scorri a destra per aprire"), declineHint = "", iconRes = R.drawable.ic_dialpad,
+                    allowDecline = false, description = tr("Scorri per aprire")),
                 lp(MATCH, a.dp(240)).apply { topMargin = a.dp(48) },
             )
             else -> {
-                val ok = a.text("Sblocca", 16f, pal.onPrimary, medium = true, gravity = Gravity.CENTER).apply {
+                val ok = a.text(tr("Sblocca"), 16f, pal.onPrimary, medium = true, gravity = Gravity.CENTER).apply {
                     background = ripple(pal.ripple, roundRect(pal.primary, a.dpf(24f)))
                     setPadding(a.dp(24), a.dp(12), a.dp(24), a.dp(12))
-                    setOnClickListener { Security.requireUnlock(a, "Apri Dialer Privato") { done() } }
+                    setOnClickListener { Security.requireUnlock(a, tr("Apri Dialer Privato")) { done() } }
                 }
                 box.addView(ok, lp(WRAP, WRAP).apply { topMargin = a.dp(32); gravity = Gravity.CENTER_HORIZONTAL })
-                Security.requireUnlock(a, "Apri Dialer Privato") { done() }
+                Security.requireUnlock(a, tr("Apri Dialer Privato")) { done() }
             }
         }
-        val sos = a.text("Chiamata di emergenza (112)", 15f, pal.red, medium = true, gravity = Gravity.CENTER).apply {
+        val sos = a.text(tr("Chiamata di emergenza (112)"), 15f, pal.red, medium = true, gravity = Gravity.CENTER).apply {
             setPadding(a.dp(16), a.dp(16), a.dp(16), a.dp(16))
             setOnClickListener {
                 runCatching {

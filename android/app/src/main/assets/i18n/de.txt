@@ -1,0 +1,472 @@
+# Deutsch (experimentell). id<TAB>Text, siehe it.txt
+1	Eingehende Anrufe
+2	Blockierte Anrufe
+3	Laufender Anruf
+4	Aufnahmehinweise
+5	Dialer Privato
+6	PIN eingeben
+7	Mit Fingerabdruck, Gesicht oder Telefon-PIN entsperren
+8	Entsperren
+9	Falsche PIN. 30 Sekunden warten
+10	Falsche PIN
+11	Nach rechts wischen zum Öffnen
+12	Wischen zum Öffnen
+13	Dialer Privato öffnen
+14	Notruf (112)
+15	Keine
+16	Nachtblau
+17	Petrol
+18	Waldgrün
+19	Bordeaux
+20	Violett
+21	Gebranntes Orange
+22	Graphit
+23	Altrosa
+24	Standard
+25	Fett
+26	Serif kursiv
+27	Monospace
+28	Schmal
+29	Speichern fehlgeschlagen
+30	Eingehend
+31	Anruf läuft…
+32	Aktiv
+33	Gehalten
+34	Beendet
+35	Karten gibt es nur für Kontakte im Adressbuch
+36	Zurück
+37	Anrufkarte
+38	Bild wählen
+39	Bild gesetzt ({0} KB)
+40	Aus der Galerie, ohne Zugriff auf deine Fotos
+41	Hintergrundfarbe
+42	Benutzerdefiniert
+43	Schriftart des Namens
+44	Karte entfernen
+45	Zurück zum normalen Anrufbildschirm
+46	Klingelton des Kontakts
+47	Keine Bildauswahl verfügbar
+48	Standard des Telefons
+49	Benutzerdefiniert
+50	Klingelton für {0}
+51	Klingeltonauswahl nicht verfügbar
+52	Zum Speichern des Klingeltons wird die Berechtigung zum Bearbeiten von Kontakten benötigt
+53	Kontakt nicht gefunden
+54	Klingelton gespeichert
+55	Klingelton nicht gespeichert
+56	Bild gespeichert ({0} KB)
+57	Bild nicht lesbar
+58	Die App wurde wegen eines Fehlers beendet
+59	Kopieren
+60	Schließen
+61	Unterdrückte Nummer
+62	Eingehender Anruf
+63	Ablehnen
+64	Annehmen
+65	Anruf beenden
+66	Stumm
+67	Tastatur
+68	Lautsprecher
+69	Hinzufügen
+70	Halten
+71	Aufnehmen
+72	Mit Nachricht antworten
+73	Nachricht
+74	Nachricht schreiben…
+75	Senden
+76	Abbrechen
+77	{0} · Unternehmen
+78	 über {0}
+79	⚠ Spamverdacht · {0}
+80	● REC · Anrufton
+81	● REC · Mikrofon
+82	{0}: {1} · tippen zum Wechseln
+83	Telefon
+84	Keine Favoriten.\nMarkiere Kontakte im Adressbuch mit einem Stern.
+85	Keine letzten Anrufe
+86	Alle auswählen
+87	Auswahl aufheben
+88	Ausgewählte Anrufe löschen
+89	Alle
+90	Eingehend
+91	Ausgehend
+92	Wähltastatur
+93	Kontakte suchen
+94	Weitere Optionen
+95	Aufnahmen
+96	Anrufliste löschen
+97	Die gesamte Anrufliste löschen?
+98	Löschen
+99	Einstellungen
+100	Neuen Kontakt erstellen
+101	Favoriten
+102	Letzte
+103	Kontakte
+104	Löschen
+105	Keine eingehenden Anrufe
+106	Keine ausgehenden Anrufe
+107	{0} Min.
+108	{0} Min. {1} s
+109	{0} Std. {1} Min.
+110	1 Anruf
+111	{0} Anrufe
+112	Auswahl aufheben
+113	1 Anruf aus der Liste löschen?
+114	{0} Anrufe aus der Liste löschen?
+115	1 Anruf gelöscht
+116	{0} Anrufe gelöscht
+117	Akku ohne Einschränkungen
+118	Manche Telefone (Samsung, Motorola, Xiaomi…) stoppen Apps im Hintergrund, um Akku zu sparen. Das kann Aufnahmen und den Spamfilter unterbrechen.\n\nWähle im nächsten Fenster „Zulassen“: der Dialer verbraucht nicht mehr, er arbeitet nur während Anrufen.\n\nPrüfe bei Samsung auch, dass die App nicht unter „Apps im Ruhezustand“ ist (Einstellungen > Akku > Hintergrundnutzungslimits).
+119	Weiter
+120	Später
+121	Anrufaufnahme
+122	Ohne Root schaltet Android das Mikrofon während Anrufen stumm und Aufnahmen bleiben still.\n\nZum Aufnehmen den „Aufnahme-Connector“ aktivieren (dauert eine Minute, auch unter Einstellungen > Anrufaufnahme).
+123	Anrufen
+124	Nachricht senden
+125	Nummer kopieren
+126	Nummer kopiert
+127	Anrufkarte und Klingelton
+128	Zu Kontakten hinzufügen
+129	Nummer freigeben
+130	Nummer blockieren
+131	Als Spam melden und blockieren
+132	Zur Spamliste hinzugefügt
+133	Aus dem Verlauf löschen
+134	WAV (verlustfrei)
+135	AMR-NB (sehr leicht)
+136	Kann gerade nicht sprechen. Was gibt's?
+137	Ich rufe gleich zurück.
+138	Ich rufe später zurück.
+139	Kann gerade nicht sprechen. Rufst du später an?
+140	# Eine pro Zeile, bearbeitbar\n+216*   # Tunesien\n+225*   # Elfenbeinküste\n+233*   # Ghana\n+234*   # Nigeria\n+269*   # Komoren\n+373*   # Moldau\n+882*   # internationale Netze\n+883*   # internationale Netze\n
+141	# Ein Muster pro Zeile. * = beliebige Fortsetzung, ? = eine Ziffer\n+39899*   # Mehrwertnummern\n+39895*\n+39892*\n+39893*\n+39894*\n
+142	Android erlaubt die Aufnahme gerade nicht
+143	Keine Aufnahmen
+144	{0} Aufnahmen · {1} MB · lange drücken zum Löschen
+145	{0} · {1} · {2} KB
+146	Aufnahme anhören
+147	Ungültige Datei
+148	Entschlüsselung nicht möglich: {0}
+149	Wiedergabe fehlgeschlagen: {0}
+150	Diese Aufnahme löschen?
+151	Version
+152	{0} (Build {1})
+153	Projekt
+155	Kein Browser installiert
+156	Fehler melden
+157	Öffnet im Browser ein vorausgefülltes Formular mit Version und Telefon. Ohne deine Bestätigung wird nichts gesendet
+158	**Was ist passiert**\n\n\n**Was hast du erwartet**\n\n\n**Wie man es reproduziert**\n1. \n\n---\nApp: {0} (Build {1})\nAndroid: {2} (API {3})\nTelefon: {4} {5}\n
+159	Experimentelle Übersetzung
+160	Diese Sprache wurde erst kürzlich übersetzt und kann Fehler enthalten: melde sie mit „Fehler melden“.
+161	Lizenzen und Datenschutz
+162	Lizenz
+163	GNU GPL v3 oder neuer. Freie Software, ohne jede Garantie.
+164	Datenschutz
+165	Keine Internetberechtigung, keine Telemetrie, keine Google-Dienste. Alles bleibt auf dem Telefon.
+166	Komponenten
+167	Logik in Rust (dialer_core), MP3-Encoder LAME (LGPL), AAC/Opus/AMR-Encoder von Android.
+168	Unternehmensdaten
+169	Namen und Nummern der Unternehmen © OpenStreetMap-Mitwirkende, Lizenz ODbL (openstreetmap.org/copyright).
+170	Akku
+171	Energiesparen
+172	Ohne Einschränkungen: das System stoppt die App nicht
+173	Optimiert: auf manchen Telefonen kann das System Aufnahme und Connector stoppen. Tippen zum Beheben
+174	Anrufe kommen immer an: Android weckt den Standard-Dialer auch im Standby. Manche Hersteller (Motorola, Samsung, Xiaomi…) stoppen Hintergrund-Apps jedoch aggressiv, was die Aufnahme unterbrechen oder den Connector ausschalten kann.\n\nTippe auf „App-Info“, dann Akku (oder „Akkunutzung der App“) und wähle „Nicht eingeschränkt“.\n\nPrüfe bei Samsung auch Einstellungen > Gerätewartung > Akku > Hintergrundnutzungslimits: die App darf nicht unter „Apps im Ruhezustand“ sein.
+175	App-Info
+176	Ohne Einschränkungen
+177	Speichern
+178	Import fehlgeschlagen: {0}
+179	Darstellung
+180	Anrufe
+181	Schnellantworten
+182	Netz und SIM
+183	Aufnahme
+184	Sicherheit und Datenschutz
+185	Blockierte Nummern
+186	Spamfilter und Anrufer-ID
+187	Info
+188	Systemdesign
+189	helles Design
+190	dunkles Design
+191	volle Animationen
+192	reduzierte Animationen
+193	Animationen aus
+194	vertikal wischen
+195	horizontal wischen
+196	Tasten
+197	Annehmen: {0} · Schnellantworten, Töne, Mailbox
+198	Konten, VoLTE, WLAN-Anrufe, Weiterleitungen
+199	Automatisch
+200	Manuell
+201	verschlüsselt
+202	unverschlüsselt
+203	Spam:
+204	an
+205	aus
+206	 · App-Sperre:
+207	Version {0} · Lizenzen, Akku
+208	Design und Animationen
+209	Design
+210	Systemstandard
+211	Hell
+212	Dunkel
+213	Animationen
+214	Voll
+215	Reduziert (reaktionsschneller)
+216	Aus (maximale Reaktion)
+217	Sprache
+218	Automatisch (Telefonsprache)
+219	App-Sprache
+220	Experimentelle Übersetzung: Fehler bitte unter Info › Fehler melden melden.
+221	Kontakte und Letzte
+222	Sortieren nach
+223	Vorname
+224	Nachname
+225	Namensformat
+226	Vorname zuerst
+227	Nachname zuerst
+228	Anrufdauer in Letzte
+229	Zeigt in der Liste, wie lange jeder Anruf gedauert hat
+230	Nachrichten, die gesendet werden, wenn du einen Anruf mit „Nachricht“ ablehnst. Sie werden von der Standard-SMS-App gesendet.
+231	Schnellantwort
+232	Standard wiederherstellen
+233	Annehmen
+234	Wie annehmen
+235	Vertikal wischen (hoch annehmen, runter ablehnen)
+236	Horizontal wischen (rechts annehmen, links ablehnen)
+237	Tasten (Annehmen oder Ablehnen tippen)
+238	{0} Nachrichten zum Ablehnen per SMS
+239	Töne und Wähltastatur
+240	Klingelton und Vibration des Telefons
+241	Werden in den Toneinstellungen des Systems geändert
+242	Den Klingelton eines einzelnen Kontakts wählst du, indem du den Kontakt lange drückst › Anrufkarte und Klingelton.
+243	Wähltastaturtöne
+244	Ton beim Drücken der Tasten (aus Diskretion aus)
+245	Wähltastatur-Vibration
+246	Länge der DTMF-Töne im Anruf
+247	Normal
+248	Lang (solange gedrückt)
+249	Mailbox
+250	Automatisch (von SIM): {0}
+251	Automatisch (von SIM)
+252	Nutzungsland
+253	Land
+254	Dient zum Erkennen inländischer und ausländischer Nummern, für den Spamfilter und die Vorwahl von Nummern ohne +.
+255	Anrufkonten
+256	Jedes Mal fragen
+257	Anrufen mit
+258	VoIP / externe App
+259	Anrufkonten verwalten
+260	SIM-Karten und VoIP-Konten ein- oder ausschalten
+261	Der Dialer hat keinen Internetzugang. Für VoIP/SIP-Anrufe installiere eine Open-Source-App, die sich als Android-Anrufkonto registriert (zum Beispiel Linphone oder Baresip): sie erscheint oben und du kannst sie zum Anrufen wählen. Ihre eingehenden Anrufe erscheinen in diesem Dialer.
+262	Netz
+263	Erweiterte LTE-Anrufe (VoLTE)
+264	Bessere Audioqualität und Daten während Anrufen
+265	Das Telefon erlaubt keine Änderung von hier
+266	 · öffnet die Netzeinstellungen
+267	WLAN-Anrufe
+268	Über WLAN anrufen, wenn das Mobilnetz schwach ist
+269	 · öffnet die Systemeinstellungen
+270	Mit dem Magisk-Modul (Root-Modus) lassen sich VoLTE und WLAN-Anrufe direkt hier einschalten.
+271	Mobilfunknetz
+272	Bevorzugter Netzmodus, Roaming
+273	Netzbetreiber
+274	Weiterleitung, Anklopfen, Anrufer-ID
+275	Anrufeinstellungen des Netzbetreibers
+276	Bedienungshilfen
+277	TTY und Hörgeräte
+278	Systemeinstellungen für die Barrierefreiheit von Anrufen
+279	An
+280	Aus
+281	Status nicht lesbar
+282	Privilegierte App: der vollständige Anrufton wird aufgenommen (Root-Modus).
+283	Stock-Modus: das Mikrofon wird aufgenommen. Für beide Stimmen das Magisk-Modul installieren oder den Lautsprecher einschalten.
+284	Aufnahme-Connector
+285	Aktiv: das Mikrofon wird während Anrufen nicht stummgeschaltet
+286	AUS: ohne Connector sind Aufnahmen stumm. Tippen für die Anleitung
+287	⚠ Die letzte Aufnahme war stumm.
+288	Diagnose der letzten Aufnahme
+289	Diagnose kopiert
+290	Automatisch aufnehmen
+291	Alle Anrufe, ohne jeden Signalton
+292	Modus
+293	Automatisch (Root, falls verfügbar)
+294	Stock: Mikrofon
+295	Root: Anrufton
+296	Das Magisk-Modul ist erforderlich
+297	Automatischer Lautsprecher (Stock)
+298	Nimmt auch die Stimme der anderen Person auf
+299	Bevorzugte Quelle (Stock)
+300	Spracherkennung (empfohlen)
+301	Kommunikation
+302	Unverarbeitet
+303	Allgemein
+304	Format und Qualität
+305	Format
+306	Abtastrate
+307	{0} kHz (fest für dieses Format)
+308	{0} kbps
+309	Bitrate
+310	Qualität des MP3-Encoders
+311	Maximal
+312	Ausgezeichnet
+313	Sehr hoch
+314	Hoch
+315	Gut
+316	Standard
+317	Ordentlich
+318	Schnell
+319	Sehr schnell
+320	Minimal
+321	Stereo
+322	Nur Stock-Modus und Stereomikrofone; verdoppelt den Speicherbedarf
+323	Verschlüsselung
+324	Aufnahmen verschlüsseln
+325	XChaCha20-Poly1305 während der Aufnahme; Schlüssel im Sicherheitschip des Telefons
+326	Neue Aufnahmen werden unverschlüsselte Audiodateien sein
+327	Zum Anhören entsperren
+328	PIN, Muster oder Fingerabdruck vor dem Öffnen einer Aufnahme
+329	Entschlüsselungsschlüssel anzeigen (für PC)
+330	Für das Werkzeug dialer-decrypt
+331	Schlüssel anzeigen
+332	Aufnahmeschlüssel
+333	Wer diesen Schlüssel besitzt, kann alle verschlüsselten Aufnahmen anhören.\n\n
+334	Archiv
+335	Automatisch löschen
+336	Nie
+337	Nach 7 Tagen
+338	Nach 30 Tagen
+339	Nach 90 Tagen
+340	Nach einem Jahr
+341	Aufnahmen öffnen
+342	Ein Gespräch aufzunehmen, ohne die andere Person zu informieren, kann in manchen Ländern illegal sein.
+343	Connector aktiv
+344	Das Mikrofon wird während Anrufen nicht mehr stummgeschaltet.\n\nHalte während des Anrufs den Anrufbildschirm geöffnet (auch bei ausgeschaltetem Display): wenn du zu einer anderen App wechselst, kann Android das Mikrofon wieder stummschalten. Die Stimme der anderen Person ist nur über den Lautsprecher gut zu hören.
+345	Seit Android 10 wird das Mikrofon für Apps während eines Anrufs stummgeschaltet. Der Connector hebt diese Sperre auf: er liest nicht den Bildschirm und sendet keine Daten.\n\n
+346	Schritt 1 von 3
+347	Android sperrt diese Einstellung für Apps, die aus einer Datei installiert wurden. Um sie freizugeben, musst du zuerst einmal versuchen, sie einzuschalten.\n\nTippe auf „Bedienungshilfen öffnen“, dann auf „Dialer Privato: registrazione chiamate“. Es erscheint „Eingeschränkte Einstellungen“: drücke OK und kehre mit der Zurück-Taste hierher zurück.
+348	Bedienungshilfen öffnen
+349	Schritt 2 von 3
+350	Jetzt geben wir die Einstellung frei.\n\n1. Tippe auf „App-Info öffnen“.\n2. Tippe oben rechts auf das Menü ⋮.\n3. Wähle „Eingeschränkte Einstellungen zulassen“ und bestätige mit PIN oder Fingerabdruck.\n4. Kehre mit der Zurück-Taste hierher zurück.\n\nWenn es kein Menü ⋮ gibt, wiederhole Schritt 1.
+351	App-Info öffnen
+352	Schritt 3 von 3
+353	Connector einschalten
+354	Tippe auf „Bedienungshilfen öffnen“, dann auf „Dialer Privato: registrazione chiamate“ und schalte den Schalter ein.\n\nWenn weiterhin „Eingeschränkte Einstellungen“ erscheint, gehe mit der Taste „App-Info“ zurück zu Schritt 2.
+355	Schritt 1 wiederholen
+356	Geschätzter Speicher: etwa %.0f MB pro Stunde Anruf.
+357	Unerwünschte Anrufe
+358	Aktiv
+359	Deaktiviert
+360	 · {0} Listen
+361	 · erkennt Unternehmen
+362	Verfügbar, wenn der Dialer die Standard-Telefon-App ist
+363	1 Nummer
+364	{0} Nummern
+365	App-Sperre
+366	Um blockierte Nummern zu verwalten, muss der Dialer die Standard-Telefon-App sein.
+367	Du erhältst keine Anrufe oder Nachrichten von diesen Nummern. Die Liste ist die des Systems, gemeinsam mit der SMS-App.
+368	Nummer hinzufügen
+369	Telefonnummer
+370	Tippen zum Freigeben
+371	{0} freigeben?
+372	Der Filter arbeitet nur auf dem Telefon: keine Nummer wird an externe Dienste gesendet.
+373	Spamanrufe filtern
+374	Anrufer-ID
+375	Unternehmen erkennen
+376	Datenbank in dieser Version nicht enthalten
+377	Datenbank nur für Italien verfügbar
+378	Namen von Geschäften und Büros aus OpenStreetMap, auf dem Telefon gesucht
+379	Regeln
+380	Unterdrückte Nummern blockieren
+381	Anrufe mit privater Anrufer-ID
+382	Nummern außerhalb der Kontakte blockieren
+383	Nur deine Kontakte kommen durch
+384	Ausländische Nummern blockieren
+385	Nummern mit einer anderen Vorwahl als +{0}
+386	Gefälschte Nummern
+387	Wenn die Prüfung des Netzbetreibers (STIR/SHAKEN) fehlschlägt. Keine Daten verlassen das Telefon
+388	Riskante ausländische Vorwahlen
+389	„Klingeln und auflegen“-Anrufe aus Ländern, die oft für Betrug genutzt werden
+390	Riskante Vorwahlen bearbeiten
+391	Riskante Vorwahlen (eine pro Zeile)
+392	Spamlisten
+393	Keine Listen importiert. Listen sind Textdateien, die du herunterladen oder selbst erstellen kannst.
+394	deaktiviert
+395	akt.
+396	nie aktualisiert
+397	automatisch
+398	Liste aus Datei hinzufügen
+399	.txt- oder .csv-Datei, von diesem Telefon oder aus einer Sync-App
+400	Keine App zur Dateiauswahl
+401	Wie man eine Liste erstellt
+402	Format, Beispiele und automatische Aktualisierung
+403	Alle jetzt aktualisieren
+404	Persönliche Liste
+405	Persönliche Liste
+406	{0} Muster · z. B. +39899* blockiert Mehrwertnummern
+407	Spamliste (eine pro Zeile)
+408	Ausnahmen
+409	{0} Nummern immer erlaubt
+410	Immer erlaubt (eine pro Zeile)
+411	Aktion
+412	Was tun mit Spam
+413	Anruf ablehnen
+414	Lautlos klingeln, mit „Spamverdacht“
+415	Klingeln, mit Anzeige „Spamverdacht“
+416	Nicht im Verlauf speichern
+417	Abgelehnte Anrufe erscheinen nicht in Letzte
+418	Über blockierte Anrufe benachrichtigen
+419	Lautlose Benachrichtigung
+420	Jetzt aktualisieren
+421	Deaktivieren
+422	Automatische Aktualisierung: ausschalten
+423	Automatische Aktualisierung: einschalten
+424	Die Liste „{0}“ löschen?
+425	{0}: {1} Nummern
+426	{0}: nicht aktualisiert
+427	Verlangt das Entsperren des Dialers beim Öffnen. Der Anrufbildschirm wird nie gesperrt: du kannst immer annehmen, und aus der Sperre kannst du 112 anrufen.
+428	Entsperrmethode
+429	Fingerabdruck, Gesicht oder Telefon-PIN
+430	App-PIN
+431	Wischen (gegen versehentliches Öffnen)
+432	Richte zuerst eine Bildschirmsperre am Telefon ein
+433	Bestätigen
+434	PIN ändern
+435	Sofort
+436	15 Sekunden
+437	30 Sekunden
+438	1 Minute
+439	5 Minuten
+440	Benutzerdefiniert: {0} Min.
+441	Benutzerdefiniert…
+442	Erneut sperren nach
+443	Minuten (1-1440)
+444	Benutzerdefinierte Zeit
+445	Gib eine Minutenzahl zwischen 1 und 1440 ein
+446	Neue PIN (mindestens 4 Ziffern)
+447	PIN wiederholen
+448	Die PIN muss mindestens 4 Ziffern haben
+449	Die beiden PINs stimmen nicht überein
+450	Liste
+451	{0} Nummern aus „{1}“ importiert
+452	Datei nicht lesbar: {0}
+453	Datei größer als 20 MB
+454	Datei nicht gefunden
+455	Eine Liste ist eine einfache Textdatei (.txt oder .csv) mit einer Nummer pro Zeile.\n\nAkzeptierte Formate pro Zeile:\n• genaue Nummer: +390212345678 oder 0212345678\n• Vorwahl mit *: +39899* blockiert alle Nummern, die so beginnen\n• ? für eine beliebige Ziffer: +3933?1234567\n• CSV: nur die erste Spalte zählt, z. B. +390212345678,Callcenter\n• # beginnt einen Kommentar: +39895* # Mehrwert\n\nLeerzeichen, Bindestriche und Klammern in Nummern sind kein Problem. Zeilen mit weniger als 3 Ziffern (zum Beispiel die Kopfzeile einer CSV) werden ignoriert.\n\nBeispiel:\n# Liste für zu Hause\n+39899*\n+39 02 1234 5678\n0039895*; Mehrwert\n\nAutomatische Aktualisierung: der Dialer nutzt kein Internet. Er liest die Datei einmal am Tag vom Ort, aus dem du sie importiert hast. Um sie aktuell zu halten, speichere die neue Version mit demselben Namen im selben Ordner (zum Beispiel durch erneutes Herunterladen im Browser) oder nutze eine Sync-App wie Syncthing. Du kannst auch von Hand mit „Jetzt aktualisieren“ aktualisieren.\n\nListen gelten auch für Nummern in den Kontakten; Nummern unter „Ausnahmen“ kommen immer durch.
+456	unterdrückte Nummer
+457	nicht in Kontakten
+458	in der Spamliste
+459	ausländische Nummer
+460	gefälschte Nummer (Prüfung des Netzbetreibers fehlgeschlagen)
+461	riskante ausländische Vorwahl
+462	Anruf stummgeschaltet
+463	Anruf blockiert
+464	Wischen zum Annehmen
+465	Nach rechts wischen zum Annehmen
+466	Nach oben wischen zum Annehmen
+467	Nach links wischen zum Ablehnen
+468	Nach unten wischen zum Ablehnen
+469	Anrufen mit
+470	Berechtigung verweigert: {0}
+471	Einstellung auf diesem Telefon nicht verfügbar
+472	Quellcode und Versionen · öffnet sich im Browser

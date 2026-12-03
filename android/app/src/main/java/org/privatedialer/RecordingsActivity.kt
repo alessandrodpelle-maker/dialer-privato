@@ -31,13 +31,13 @@ class RecordingsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val back = icon(R.drawable.ic_arrow_back, pal.text).apply {
-            contentDescription = "Indietro"
+            contentDescription = tr("Indietro")
             setPadding(dp(12), dp(12), dp(12), dp(12))
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
             background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))
             setOnClickListener { finish() }
         }
-        val toolbar = hbox(back, text("Registrazioni", 24f, pal.text).apply { setPadding(dp(12), 0, 0, 0) })
+        val toolbar = hbox(back, text(tr("Registrazioni"), 24f, pal.text).apply { setPadding(dp(12), 0, 0, 0) })
             .apply { setPadding(dp(4), dp(24), dp(16), dp(16)) }
         status = text("", 14f, pal.textSecondary).apply { setPadding(dp(16), 0, dp(16), dp(8)) }
         adapter = RowAdapter(this, pal, emptyList(), ::bind)
@@ -47,7 +47,7 @@ class RecordingsActivity : BaseActivity() {
             setOnItemClickListener { _, _, pos, _ -> toggle(this@RecordingsActivity.adapter.items[pos]) }
             setOnItemLongClickListener { _, _, pos, _ -> confirmDelete(this@RecordingsActivity.adapter.items[pos]); true }
         }
-        empty = text("Nessuna registrazione", 16f, pal.textSecondary, gravity = Gravity.CENTER).apply {
+        empty = text(tr("Nessuna registrazione"), 16f, pal.textSecondary, gravity = Gravity.CENTER).apply {
             layoutParams = FrameLayout.LayoutParams(MATCH, MATCH)
         }
         val frame = FrameLayout(this).apply {
@@ -77,7 +77,7 @@ class RecordingsActivity : BaseActivity() {
         adapter.update(files)
         empty.visibility = if (files.isEmpty()) View.VISIBLE else View.GONE
         val total = files.sumOf { it.length() } / (1024 * 1024)
-        status.text = if (files.isEmpty()) "" else "${files.size} registrazioni · $total MB · tieni premuto per eliminare"
+        status.text = if (files.isEmpty()) "" else tr("{0} registrazioni · {1} MB · tieni premuto per eliminare", files.size, total)
     }
 
     /** Nome file: <ms>_<in|out>_<numero>.<ext> (generato in Rust). */
@@ -88,7 +88,7 @@ class RecordingsActivity : BaseActivity() {
         val num = parts.getOrNull(2)?.takeIf { it != "sconosciuto" } ?: ""
         val contact = Data.lookup(this, num)
         row.avatar.setAvatar(contact?.first, num.ifEmpty { "?" }, contact?.second)
-        row.title.text = contact?.first ?: num.ifEmpty { "Numero privato" }
+        row.title.text = contact?.first ?: num.ifEmpty { tr("Numero privato") }
         row.title.setTextColor(pal.text)
         row.subIcon.visibility = View.VISIBLE
         row.subIcon.setImageResource(if (incoming) R.drawable.ic_call_received else R.drawable.ic_call_made)
@@ -98,7 +98,7 @@ class RecordingsActivity : BaseActivity() {
             val c = NativeCore.recordingCodec(f.path)
             (if (c >= 0) NativeCore.codecExtension(c).uppercase() else "?") + " 🔒"
         } else f.extension.uppercase()
-        row.subtitle.text = "$date · $kind · ${f.length() / 1024} KB"
+        row.subtitle.text = tr("{0} · {1} · {2} KB", date, kind, f.length() / 1024)
         row.action.visibility = View.VISIBLE
         row.action.setImageResource(if (playing == f) R.drawable.ic_pause else R.drawable.ic_record)
         row.action.imageTintList = android.content.res.ColorStateList.valueOf(if (playing == f) pal.primary else pal.textSecondary)
@@ -109,7 +109,7 @@ class RecordingsActivity : BaseActivity() {
         if (playing == f) { stopPlayback(); return }
         val encrypted = f.extension == "rdrec"
         if (encrypted && Prefs(this).unlockToPlay && !unlocked) {
-            Security.requireUnlock(this, "Ascolta registrazione") { unlocked = true; play(f) }
+            Security.requireUnlock(this, tr("Ascolta registrazione")) { unlocked = true; play(f) }
         } else play(f)
     }
 
@@ -117,13 +117,13 @@ class RecordingsActivity : BaseActivity() {
         stopPlayback()
         val source = if (f.extension == "rdrec") {
             val codec = NativeCore.recordingCodec(f.path)
-            if (codec < 0) { Toast.makeText(this, "File non valido", Toast.LENGTH_LONG).show(); return }
+            if (codec < 0) { Toast.makeText(this, tr("File non valido"), Toast.LENGTH_LONG).show(); return }
             val out = File(cacheDir, "play." + NativeCore.codecExtension(codec))
             val key = KeyVault.dataKey(this)
             val err = try { NativeCore.decryptToWav(f.path, out.path, key) } finally { key.fill(0) }
             if (err != null) {
                 out.delete()
-                Toast.makeText(this, "Impossibile decifrare: $err", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr("Impossibile decifrare: {0}", err), Toast.LENGTH_LONG).show()
                 return
             }
             tmp = out
@@ -137,7 +137,7 @@ class RecordingsActivity : BaseActivity() {
                 start()
             }
         } catch (e: Exception) {
-            Toast.makeText(this, "Riproduzione non riuscita: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr("Riproduzione non riuscita: {0}", e.message), Toast.LENGTH_LONG).show()
             tmp?.delete(); tmp = null
             null
         }
@@ -156,9 +156,9 @@ class RecordingsActivity : BaseActivity() {
 
     private fun confirmDelete(f: File) {
         AlertDialog.Builder(this)
-            .setMessage("Eliminare questa registrazione?")
-            .setPositiveButton("Elimina") { _, _ -> if (playing == f) stopPlayback(); f.delete(); load() }
-            .setNegativeButton("Annulla", null)
+            .setMessage(tr("Eliminare questa registrazione?"))
+            .setPositiveButton(tr("Elimina")) { _, _ -> if (playing == f) stopPlayback(); f.delete(); load() }
+            .setNegativeButton(tr("Annulla"), null)
             .show()
     }
 }

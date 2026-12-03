@@ -33,7 +33,7 @@ class SwipeAnswerView(
     iconRes: Int = R.drawable.ic_call,
     /** false = gesto solo verso "rispondi" (per lo sblocco). */
     private val allowDecline: Boolean = true,
-    description: String = "Scorri per rispondere",
+    description: String = tr("Scorri per rispondere"),
 ) : FrameLayout(ctx) {
 
     private val neutral = 0xFFFFFFFF.toInt()
@@ -52,11 +52,11 @@ class SwipeAnswerView(
         addView(phone, LayoutParams(ctx.dp(36), ctx.dp(36), Gravity.CENTER))
     }
     private val upHint: TextView = ctx.text(
-        answerHint ?: if (horizontal) "Scorri a destra per rispondere" else "Scorri verso l'alto per rispondere",
+        answerHint ?: if (horizontal) tr("Scorri a destra per rispondere") else tr("Scorri verso l'alto per rispondere"),
         14f, 0xFFE8EAED.toInt(), gravity = Gravity.CENTER,
     )
     private val downHint: TextView = ctx.text(
-        declineHint ?: if (horizontal) "Scorri a sinistra per rifiutare" else "Scorri verso il basso per rifiutare",
+        declineHint ?: if (horizontal) tr("Scorri a sinistra per rifiutare") else tr("Scorri verso il basso per rifiutare"),
         14f, 0xFF9AA0A6.toInt(), gravity = Gravity.CENTER,
     )
 
@@ -189,8 +189,8 @@ class SwipeAnswerView(
 
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(info)
-        info.addAction(AccessibilityNodeInfo.AccessibilityAction(ACTION_ANSWER, "Rispondi"))
-        info.addAction(AccessibilityNodeInfo.AccessibilityAction(ACTION_DECLINE, "Rifiuta"))
+        info.addAction(AccessibilityNodeInfo.AccessibilityAction(ACTION_ANSWER, tr("Rispondi")))
+        info.addAction(AccessibilityNodeInfo.AccessibilityAction(ACTION_DECLINE, tr("Rifiuta")))
     }
 
     override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean = when (action) {

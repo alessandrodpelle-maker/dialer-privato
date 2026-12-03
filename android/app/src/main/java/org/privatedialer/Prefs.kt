@@ -6,13 +6,16 @@ import android.content.pm.PackageManager
 enum class RecMode { AUTO, STOCK, ROOT }
 
 /** Formati di registrazione: id = codec Rust. */
-enum class RecFormat(val id: Int, val label: String, val bitrates: List<Int>, val rates: List<Int>, val defBitrate: Int) {
-    WAV(0, "WAV (senza perdita)", emptyList(), listOf(8000, 16000, 22050, 32000, 44100, 48000), 0),
+enum class RecFormat(val id: Int, private val rawLabel: String, val bitrates: List<Int>, val rates: List<Int>, val defBitrate: Int) {
+    WAV(0, trKey("WAV (senza perdita)"), emptyList(), listOf(8000, 16000, 22050, 32000, 44100, 48000), 0),
     MP3(1, "MP3", listOf(32, 48, 64, 96, 128, 160, 192, 256, 320), listOf(8000, 16000, 22050, 32000, 44100, 48000), 64),
     AAC(2, "AAC (M4A/ADTS)", listOf(24, 32, 48, 64, 96, 128, 192, 256), listOf(8000, 16000, 22050, 32000, 44100, 48000), 64),
     OPUS(3, "Opus (OGG)", listOf(12, 16, 24, 32, 48, 64, 96, 128), listOf(8000, 12000, 16000, 24000, 48000), 24),
-    AMR_NB(4, "AMR-NB (molto leggero)", listOf(5, 7, 10, 12), listOf(8000), 12),
+    AMR_NB(4, trKey("AMR-NB (molto leggero)"), listOf(5, 7, 10, 12), listOf(8000), 12),
     AMR_WB(5, "AMR-WB", listOf(7, 9, 12, 16, 19, 24), listOf(16000), 24);
+
+    /** Nome mostrato, nella lingua dell'interfaccia. */
+    val label: String get() = tr(rawLabel)
 
     /** Bitrate reale in bit/s (AMR usa i valori standard). */
     fun bps(kbps: Int): Int = when (this) {
@@ -82,6 +85,8 @@ class Prefs(private val ctx: Context) {
     var businessIds get() = bool("business_ids", true); set(v) = setBool("business_ids", v)
     /** Durata delle chiamate nell'elenco dei Recenti (spenta di default). */
     /** Animazioni: 0 complete, 1 limitate (predefinito), 2 disattivate. */
+    /** Lingua dell'interfaccia (codice), vuoto = quella del telefono. */
+    var language get() = str("language", ""); set(v) = setStr("language", v)
     var animations get() = int("animations", 1); set(v) { setInt("animations", v); Anim.level = v }
     var showCallDuration get() = bool("show_call_duration", false); set(v) = setBool("show_call_duration", v)
     var flagSpoofed get() = bool("spam_spoofed", true); set(v) = setBool("spam_spoofed", v)
@@ -119,18 +124,15 @@ class Prefs(private val ctx: Context) {
     var retentionDays get() = int("rec_retention", 0); set(v) = setInt("rec_retention", v)
 
     companion object {
-        val DEFAULT_QR = listOf(
-            "Non posso parlare ora. Che succede?",
-            "Ti richiamo subito.",
-            "Ti richiamo più tardi.",
-            "Non posso parlare ora. Mi chiami più tardi?",
+        val DEFAULT_QR get() = listOf(
+            tr("Non posso parlare ora. Che succede?"),
+            tr("Ti richiamo subito."),
+            tr("Ti richiamo più tardi."),
+            tr("Non posso parlare ora. Mi chiami più tardi?"),
         )
         /** Prefissi spesso usati per le chiamate "squillo e riattacca" (modificabile). */
-        const val DEFAULT_RISKY = "# Uno per riga, modificabile\n" +
-            "+216*   # Tunisia\n+225*   # Costa d'Avorio\n+233*   # Ghana\n+234*   # Nigeria\n" +
-            "+269*   # Comore\n+373*   # Moldavia\n+882*   # reti internazionali\n+883*   # reti internazionali\n"
-        const val DEFAULT_SPAM = "# Uno schema per riga. * = qualsiasi seguito, ? = una cifra\n" +
-            "+39899*   # numeri a sovrapprezzo\n+39895*\n+39892*\n+39893*\n+39894*\n"
+        val DEFAULT_RISKY get() = tr("# Uno per riga, modificabile\n+216*   # Tunisia\n+225*   # Costa d'Avorio\n+233*   # Ghana\n+234*   # Nigeria\n+269*   # Comore\n+373*   # Moldavia\n+882*   # reti internazionali\n+883*   # reti internazionali\n")
+        val DEFAULT_SPAM get() = tr("# Uno schema per riga. * = qualsiasi seguito, ? = una cifra\n+39899*   # numeri a sovrapprezzo\n+39895*\n+39892*\n+39893*\n+39894*\n")
 
         /** true se l'app è installata come privilegiata (modulo Magisk / ROM custom). */
         fun canCaptureCallAudio(ctx: Context): Boolean =

@@ -46,9 +46,9 @@ internal fun MainActivity.applyRecentFilter() {
     }
     recentsAdapter.update(shown)
     emptyRecents.text = when (recentFilter) {
-        1 -> "Nessuna chiamata in entrata"
-        2 -> "Nessuna chiamata in uscita"
-        else -> "Nessuna chiamata recente"
+        1 -> tr("Nessuna chiamata in entrata")
+        2 -> tr("Nessuna chiamata in uscita")
+        else -> tr("Nessuna chiamata recente")
     }
     emptyRecents.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
     styleChips()
@@ -57,8 +57,8 @@ internal fun MainActivity.applyRecentFilter() {
 internal fun MainActivity.durationLabel(sec: Long): String = when {
     sec <= 0 -> ""
     sec < 60 -> "$sec s"
-    sec < 3600 -> if (sec % 60 == 0L) "${sec / 60} min" else "${sec / 60} min ${sec % 60} s"
-    else -> "${sec / 3600} h ${sec / 60 % 60} min"
+    sec < 3600 -> if (sec % 60 == 0L) tr("{0} min", sec / 60) else tr("{0} min {1} s", sec / 60, sec % 60)
+    else -> tr("{0} h {1} min", sec / 3600, sec / 60 % 60)
 }
 
 internal fun MainActivity.bindRecent(row: ListRow, c: RecentCall) {
@@ -77,7 +77,7 @@ internal fun MainActivity.bindRecent(row: ListRow, c: RecentCall) {
     }
     row.foreground = if (isSel) android.graphics.drawable.ColorDrawable((pal.primary and 0x00FFFFFF) or 0x24000000) else null
     val missed = c.type == CallLog.Calls.MISSED_TYPE || c.type == CallLog.Calls.REJECTED_TYPE
-    val title = (name ?: c.number.ifEmpty { "Numero privato" }) + if (c.count > 1) " (${c.count})" else ""
+    val title = (name ?: c.number.ifEmpty { tr("Numero privato") }) + if (c.count > 1) " (${c.count})" else ""
     row.title.text = title
     row.title.setTextColor(if (missed) pal.missed else pal.text)
     val (ic, tint) = when (c.type) {
@@ -124,8 +124,8 @@ internal fun MainActivity.updateSelectionBar() {
     chipsBar.visibility = if (selecting) View.GONE else View.VISIBLE
     selBar.visibility = if (selecting) View.VISIBLE else View.GONE
     val calls = recentsAdapter.items.filter { it.id in selected }.sumOf { it.ids.size }
-    selCount.text = if (calls == 1) "1 chiamata" else "$calls chiamate"
-    selAll.text = if (recentsAdapter.items.isNotEmpty() && recentsAdapter.items.all { it.id in selected }) "Deseleziona tutto" else "Seleziona tutto"
+    selCount.text = if (calls == 1) tr("1 chiamata") else tr("{0} chiamate", calls)
+    selAll.text = if (recentsAdapter.items.isNotEmpty() && recentsAdapter.items.all { it.id in selected }) tr("Deseleziona tutto") else tr("Seleziona tutto")
     recentsAdapter.notifyDataSetChanged()
 }
 
@@ -140,17 +140,17 @@ internal fun MainActivity.confirmDelete() {
     val rows = recentsAdapter.items.filter { it.id in selected }
     val ids = rows.flatMap { it.ids }
     if (ids.isEmpty()) return
-    val msg = if (ids.size == 1) "Vuoi eliminare 1 chiamata dal registro?" else "Vuoi eliminare ${ids.size} chiamate dal registro?"
+    val msg = if (ids.size == 1) tr("Vuoi eliminare 1 chiamata dal registro?") else tr("Vuoi eliminare {0} chiamate dal registro?", ids.size)
     android.app.AlertDialog.Builder(this)
         .setMessage(msg)
-        .setNegativeButton("Annulla", null)
-        .setPositiveButton("Elimina") { _, _ ->
+        .setNegativeButton(tr("Annulla"), null)
+        .setPositiveButton(tr("Elimina")) { _, _ ->
             val app = applicationContext
             Data.io {
                 val n = runCatching { Contacts.deleteCalls(app, ids) }.getOrDefault(0)
                 runOnUiThread {
                     if (isDestroyed) return@runOnUiThread
-                    android.widget.Toast.makeText(this, if (n == 1) "1 chiamata eliminata" else "$n chiamate eliminate", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(this, if (n == 1) tr("1 chiamata eliminata") else tr("{0} chiamate eliminate", n), android.widget.Toast.LENGTH_SHORT).show()
                     endSelection()
                     reload()
                 }

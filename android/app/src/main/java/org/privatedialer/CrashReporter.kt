@@ -40,12 +40,12 @@ object CrashReporter {
         f.delete()
         if (report.isBlank()) return
         AlertDialog.Builder(a)
-            .setTitle("L'app si è chiusa per un errore")
+            .setTitle(tr("L'app si è chiusa per un errore"))
             .setMessage(report)
-            .setPositiveButton("Copia") { _, _ ->
+            .setPositiveButton(tr("Copia")) { _, _ ->
                 a.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("errore", report))
             }
-            .setNegativeButton("Chiudi", null)
+            .setNegativeButton(tr("Chiudi"), null)
             .show()
             .findViewById<TextView>(android.R.id.message)?.apply { setTextIsSelectable(true); textSize = 11f }
     }

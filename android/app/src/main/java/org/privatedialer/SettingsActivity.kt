@@ -34,13 +34,13 @@ class SettingsActivity : BaseActivity() {
             setPadding(0, dp(8), 0, dp(8))
         }
         val back = icon(R.drawable.ic_arrow_back, pal.text).apply {
-            contentDescription = "Indietro"
+            contentDescription = tr("Indietro")
             setPadding(dp(12), dp(12), dp(12), dp(12))
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
             background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))
             setOnClickListener { finish() }
         }
-        val toolbar = hbox(back, text(TITLES[page] ?: "Impostazioni", 24f, pal.text).apply {
+        val toolbar = hbox(back, text(TITLES[page] ?: tr("Impostazioni"), 24f, pal.text).apply {
             setPadding(dp(12), 0, 0, 0)
         }).apply { setPadding(dp(4), dp(24), dp(16), dp(16)) }
         val scroll = ScrollView(this).apply {
@@ -135,7 +135,7 @@ class SettingsActivity : BaseActivity() {
             AlertDialog.Builder(this).setTitle(title)
                 .setSingleChoiceItems(options.map { it.second }.toTypedArray(), idx) { d, i ->
                     set(options[i].first); d.dismiss(); build()
-                }.setNegativeButton("Annulla", null).show()
+                }.setNegativeButton(tr("Annulla"), null).show()
         }
     }
 
@@ -151,8 +151,8 @@ class SettingsActivity : BaseActivity() {
         }
         AlertDialog.Builder(this).setTitle(title)
             .setView(LinearLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(input, lp()) })
-            .setPositiveButton("Salva") { _, _ -> save(input.text.toString()); build() }
-            .setNegativeButton("Annulla", null).show()
+            .setPositiveButton(tr("Salva")) { _, _ -> save(input.text.toString()); build() }
+            .setNegativeButton(tr("Annulla"), null).show()
     }
 
     internal fun open(p: String) = startActivity(Intent(this, SettingsActivity::class.java).putExtra(EXTRA_PAGE, p))
@@ -165,7 +165,7 @@ class SettingsActivity : BaseActivity() {
         val uri = data?.data
         if (requestCode != REQ_LIST || resultCode != RESULT_OK || uri == null) return
         Thread {
-            val msg = runCatching { SpamLists.import(applicationContext, uri) }.getOrElse { "Importazione non riuscita: ${it.message}" }
+            val msg = runCatching { SpamLists.import(applicationContext, uri) }.getOrElse { tr("Importazione non riuscita: {0}", it.message) }
             runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show(); build() }
         }.start()
     }
@@ -174,10 +174,10 @@ class SettingsActivity : BaseActivity() {
         const val EXTRA_PAGE = "page"
         const val PROJECT_URL = "github.com/alessandrodpelle-maker/dialer-privato"
         internal const val REQ_LIST = 7
-        private val TITLES = mapOf(
-            "main" to "Impostazioni", "display" to "Aspetto", "calls" to "Chiamate", "quick" to "Risposte rapide",
-            "network" to "Rete e SIM", "recording" to "Registrazione", "security" to "Sicurezza e privacy",
-            "blocked" to "Numeri bloccati", "spam" to "Filtro spam e ID chiamante", "about" to "Informazioni",
+        private val TITLES get() = mapOf(
+            "main" to tr("Impostazioni"), "display" to tr("Aspetto"), "calls" to tr("Chiamate"), "quick" to tr("Risposte rapide"),
+            "network" to tr("Rete e SIM"), "recording" to tr("Registrazione"), "security" to tr("Sicurezza e privacy"),
+            "blocked" to tr("Numeri bloccati"), "spam" to tr("Filtro spam e ID chiamante"), "about" to tr("Informazioni"),
         )
     }
 }

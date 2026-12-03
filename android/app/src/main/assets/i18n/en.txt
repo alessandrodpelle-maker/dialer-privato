@@ -1,0 +1,472 @@
+# English (experimental). id<TAB>text, see it.txt
+1	Incoming calls
+2	Blocked calls
+3	Ongoing call
+4	Recording alerts
+5	Dialer Privato
+6	Enter PIN
+7	Unlock with fingerprint, face or phone PIN
+8	Unlock
+9	Wrong PIN. Wait 30 seconds
+10	Wrong PIN
+11	Swipe right to open
+12	Swipe to open
+13	Open Dialer Privato
+14	Emergency call (112)
+15	None
+16	Midnight blue
+17	Petrol
+18	Forest green
+19	Burgundy
+20	Purple
+21	Burnt orange
+22	Graphite
+23	Dusty pink
+24	Default
+25	Bold
+26	Serif italic
+27	Monospace
+28	Condensed
+29	saving failed
+30	Incoming
+31	Calling…
+32	Active
+33	On hold
+34	Ended
+35	Cards are only available for contacts in your address book
+36	Back
+37	Call card
+38	Choose image
+39	Image set ({0} KB)
+40	From the gallery, without access to your photos
+41	Background color
+42	Custom
+43	Name font
+44	Remove card
+45	Go back to the normal call screen
+46	Contact ringtone
+47	No image picker available
+48	Phone default
+49	Custom
+50	Ringtone for {0}
+51	Ringtone picker not available
+52	Permission to edit contacts is needed to save the ringtone
+53	Contact not found
+54	Ringtone saved
+55	Ringtone not saved
+56	Image saved ({0} KB)
+57	Image not readable
+58	The app closed because of an error
+59	Copy
+60	Close
+61	Private number
+62	Incoming call
+63	Decline
+64	Answer
+65	End call
+66	Mute
+67	Keypad
+68	Speaker
+69	Add
+70	Hold
+71	Record
+72	Reply with a message
+73	Message
+74	Write a message…
+75	Send
+76	Cancel
+77	{0} · Business
+78	 via {0}
+79	⚠ Suspected spam · {0}
+80	● REC · call audio
+81	● REC · microphone
+82	{0}: {1} · tap to swap
+83	Phone
+84	No favorites.\nStar contacts in your address book to add them.
+85	No recent calls
+86	Select all
+87	Cancel selection
+88	Delete selected calls
+89	All
+90	Incoming
+91	Outgoing
+92	Dialpad
+93	Search contacts
+94	More options
+95	Recordings
+96	Clear call history
+97	Delete the whole call history?
+98	Delete
+99	Settings
+100	Create new contact
+101	Favorites
+102	Recents
+103	Contacts
+104	Delete
+105	No incoming calls
+106	No outgoing calls
+107	{0} min
+108	{0} min {1} s
+109	{0} h {1} min
+110	1 call
+111	{0} calls
+112	Deselect all
+113	Delete 1 call from the log?
+114	Delete {0} calls from the log?
+115	1 call deleted
+116	{0} calls deleted
+117	Unrestricted battery
+118	Some phones (Samsung, Motorola, Xiaomi…) stop background apps to save battery, which can interrupt recordings and the spam filter.\n\nIn the next window choose "Allow": the dialer does not use more battery, it only works during calls.\n\nOn Samsung also make sure the app is not among the "Sleeping apps" (Settings > Battery > Background usage limits).
+119	Continue
+120	Later
+121	Call recording
+122	Without root, Android mutes the microphone during calls and recordings come out silent.\n\nTo record, turn on the "Recording connector" (it takes a minute; you can also find it in Settings > Call recording).
+123	Call
+124	Send message
+125	Copy number
+126	Number copied
+127	Call card and ringtone
+128	Add to contacts
+129	Unblock number
+130	Block number
+131	Report as spam and block
+132	Added to the spam list
+133	Delete from history
+134	WAV (lossless)
+135	AMR-NB (very light)
+136	Can't talk now. What's up?
+137	I'll call you right back.
+138	I'll call you later.
+139	Can't talk now. Can you call me later?
+140	# One per line, editable\n+216*   # Tunisia\n+225*   # Ivory Coast\n+233*   # Ghana\n+234*   # Nigeria\n+269*   # Comoros\n+373*   # Moldova\n+882*   # international networks\n+883*   # international networks\n
+141	# One pattern per line. * = anything after, ? = one digit\n+39899*   # premium-rate numbers\n+39895*\n+39892*\n+39893*\n+39894*\n
+142	Android does not allow recording right now
+143	No recordings
+144	{0} recordings · {1} MB · long-press to delete
+145	{0} · {1} · {2} KB
+146	Play recording
+147	Invalid file
+148	Cannot decrypt: {0}
+149	Playback failed: {0}
+150	Delete this recording?
+151	Version
+152	{0} (build {1})
+153	Project
+155	No browser installed
+156	Report a bug
+157	Opens a pre-filled form in the browser with version and phone. Nothing is sent without your confirmation
+158	**What happened**\n\n\n**What you expected**\n\n\n**How to reproduce**\n1. \n\n---\nApp: {0} (build {1})\nAndroid: {2} (API {3})\nPhone: {4} {5}\n
+159	Experimental translation
+160	This language was translated recently and may contain mistakes: please report them with "Report a bug".
+161	Licenses and privacy
+162	License
+163	GNU GPL v3 or later. Free software, with no warranty.
+164	Privacy
+165	No Internet permission, no telemetry, no Google services. Everything stays on the phone.
+166	Components
+167	Logic in Rust (dialer_core), LAME MP3 encoder (LGPL), Android AAC/Opus/AMR encoders.
+168	Business data
+169	Business names and numbers © OpenStreetMap contributors, ODbL license (openstreetmap.org/copyright).
+170	Battery
+171	Battery saver
+172	Unrestricted: the system does not stop the app
+173	Optimized: on some phones the system may stop recording and the connector. Tap to fix
+174	Calls always come through: Android wakes the default dialer even when the phone is on standby. Some manufacturers (Motorola, Samsung, Xiaomi…) however stop background apps aggressively, which can interrupt recording or turn off the connector.\n\nTap "App info", then Battery (or "App battery usage") and choose "Unrestricted".\n\nOn Samsung also check Settings > Device care > Battery > Background usage limits: the app must not be among the "Sleeping apps".
+175	App info
+176	Unrestricted
+177	Save
+178	Import failed: {0}
+179	Appearance
+180	Calls
+181	Quick responses
+182	Network and SIM
+183	Recording
+184	Security and privacy
+185	Blocked numbers
+186	Spam filter and caller ID
+187	About
+188	system theme
+189	light theme
+190	dark theme
+191	full animations
+192	reduced animations
+193	animations off
+194	swipe up/down
+195	swipe sideways
+196	buttons
+197	Answer: {0} · quick responses, sounds, voicemail
+198	Accounts, VoLTE, Wi-Fi calling, forwarding
+199	Automatic
+200	Manual
+201	encrypted
+202	unencrypted
+203	Spam:
+204	on
+205	off
+206	 · App lock:
+207	Version {0} · licenses, battery
+208	Theme and animations
+209	Theme
+210	System default
+211	Light
+212	Dark
+213	Animations
+214	Full
+215	Reduced (more responsive)
+216	Off (most responsive)
+217	Language
+218	Automatic (phone language)
+219	App language
+220	Experimental translation: if you find mistakes, report them from About › Report a bug.
+221	Contacts and Recents
+222	Sort by
+223	First name
+224	Last name
+225	Name format
+226	First name first
+227	Last name first
+228	Call duration in Recents
+229	Show how long each call lasted in the list
+230	Messages sent when you decline a call with "Message". They are sent by the default SMS app.
+231	Quick response
+232	Restore defaults
+233	Answering
+234	How to answer
+235	Swipe vertically (up answers, down declines)
+236	Swipe horizontally (right answers, left declines)
+237	Buttons (tap Answer or Decline)
+238	{0} messages to decline with an SMS
+239	Sounds and dialpad
+240	Phone ringtone and vibration
+241	Changed in the system sound settings
+242	To choose a ringtone for a single contact, long-press the contact › Call card and ringtone.
+243	Dialpad tones
+244	Sound when pressing keys (off for discretion)
+245	Dialpad vibration
+246	DTMF tone length during calls
+247	Normal
+248	Long (while held)
+249	Voicemail
+250	Automatic (from SIM): {0}
+251	Automatic (from SIM)
+252	Country of use
+253	Country
+254	Used to recognize national and foreign numbers, for the spam filter and the prefix of numbers without +.
+255	Calling accounts
+256	Ask every time
+257	Make calls with
+258	VoIP / external app
+259	Manage calling accounts
+260	Turn SIMs and VoIP accounts on or off
+261	The dialer has no Internet access. For VoIP/SIP calls install an open source app that registers as an Android calling account (for example Linphone or Baresip): it will appear above and you can choose it for calls. Its incoming calls will show up in this dialer.
+262	Network
+263	Advanced LTE calling (VoLTE)
+264	Better audio quality and data during calls
+265	The phone does not allow changing this from here
+266	 · opens the network settings
+267	Wi-Fi calling
+268	Call over Wi-Fi when the mobile signal is weak
+269	 · opens the system settings
+270	With the Magisk module (root mode) VoLTE and Wi-Fi calling can be turned on directly from here.
+271	Mobile network
+272	Preferred network mode, roaming
+273	Carrier
+274	Forwarding, call waiting, caller ID
+275	Carrier call settings
+276	Accessibility
+277	TTY and hearing aids
+278	System settings for call accessibility
+279	On
+280	Off
+281	Status unreadable
+282	Privileged app: the full call audio is recorded (root mode).
+283	Stock mode: the microphone is recorded. For both voices install the Magisk module or turn on the speaker.
+284	Recording connector
+285	On: the microphone is not muted during calls
+286	OFF: without the connector recordings are silent. Tap for the guided setup
+287	⚠ The last recording was silent.
+288	Last recording diagnostics
+289	Diagnostics copied
+290	Record automatically
+291	All calls, without any beep
+292	Mode
+293	Automatic (root if available)
+294	Stock: microphone
+295	Root: call audio
+296	The Magisk module is required
+297	Automatic speaker (stock)
+298	Also captures the other person's voice
+299	Preferred source (stock)
+300	Voice recognition (recommended)
+301	Communication
+302	Unprocessed
+303	Generic
+304	Format and quality
+305	Format
+306	Sample rate
+307	{0} kHz (fixed for this format)
+308	{0} kbps
+309	Bitrate
+310	MP3 encoder quality
+311	Maximum
+312	Excellent
+313	Very high
+314	High
+315	Good
+316	Standard
+317	Fair
+318	Fast
+319	Very fast
+320	Minimum
+321	Stereo
+322	Stock mode and stereo microphones only; doubles the space used
+323	Encryption
+324	Encrypt recordings
+325	XChaCha20-Poly1305 while recording; key in the phone's secure chip
+326	New recordings will be unencrypted audio files
+327	Require unlock to listen
+328	PIN, pattern or fingerprint before opening a recording
+329	Show decryption key (for PC)
+330	For the dialer-decrypt tool
+331	Show key
+332	Recordings key
+333	Anyone who has this key can listen to all encrypted recordings.\n\n
+334	Archive
+335	Delete automatically
+336	Never
+337	After 7 days
+338	After 30 days
+339	After 90 days
+340	After one year
+341	Open recordings
+342	Recording a conversation without telling the other person may be illegal in some countries.
+343	Connector active
+344	The microphone is no longer muted during calls.\n\nDuring the call keep the call screen open (screen off is fine): if you switch to another app Android may mute the microphone again. The other person's voice is only clearly audible on speaker.
+345	Since Android 10 the microphone is muted for apps during a call. The connector removes this block: it does not read the screen and does not send data.\n\n
+346	Step 1 of 3
+347	Android blocks this setting for apps installed from a file, and to unlock it you first have to try to turn it on once.\n\nTap "Open Accessibility", then "Dialer Privato: registrazione chiamate". "Restricted settings" will appear: press OK and come back here with the Back button.
+348	Open Accessibility
+349	Step 2 of 3
+350	Now let's unlock the setting.\n\n1. Tap "Open App info".\n2. Tap the ⋮ menu at the top right.\n3. Choose "Allow restricted settings" and confirm with PIN or fingerprint.\n4. Come back here with the Back button.\n\nIf there is no ⋮ menu, repeat step 1.
+351	Open App info
+352	Step 3 of 3
+353	Turn on the connector
+354	Tap "Open Accessibility", then "Dialer Privato: registrazione chiamate" and turn on the switch.\n\nIf "Restricted settings" still appears, go back to step 2 with the "App info" button.
+355	Repeat step 1
+356	Estimated space: about %.0f MB per hour of calls.
+357	Unwanted calls
+358	On
+359	Off
+360	 · {0} lists
+361	 · recognizes businesses
+362	Available when the dialer is the default Phone app
+363	1 number
+364	{0} numbers
+365	App lock
+366	To manage blocked numbers the dialer must be the default Phone app.
+367	You will not receive calls or messages from these numbers. The list is the system one, shared with the SMS app.
+368	Add a number
+369	Phone number
+370	Tap to unblock
+371	Unblock {0}?
+372	The filter works only on the phone: no number is sent to external services.
+373	Filter spam calls
+374	Caller ID
+375	Recognize businesses
+376	Database not included in this version
+377	Database available only for Italy
+378	Names of shops and offices from OpenStreetMap, looked up on the phone
+379	Rules
+380	Block hidden numbers
+381	Calls with private caller ID
+382	Block numbers not in contacts
+383	Only your contacts get through
+384	Block foreign numbers
+385	Numbers with a prefix other than +{0}
+386	Spoofed numbers
+387	When the carrier check (STIR/SHAKEN) fails. No data leaves the phone
+388	Risky foreign prefixes
+389	"Ring and hang up" calls from countries often used for scams
+390	Edit risky prefixes
+391	Risky prefixes (one per line)
+392	Spam lists
+393	No lists imported. Lists are text files you can download or make yourself.
+394	off
+395	upd.
+396	never updated
+397	automatic
+398	Add list from file
+399	.txt or .csv file, from this phone or from a sync app
+400	No app to choose files
+401	How to make a list
+402	Format, examples and automatic updates
+403	Update all now
+404	Personal list
+405	Personal list
+406	{0} patterns · e.g. +39899* blocks premium-rate numbers
+407	Spam list (one per line)
+408	Exceptions
+409	{0} numbers always allowed
+410	Always allowed (one per line)
+411	Action
+412	What to do with spam
+413	Decline the call
+414	Ring silently, with "Suspected spam"
+415	Ring, showing "Suspected spam"
+416	Don't save in history
+417	Declined calls do not appear in Recents
+418	Notify about blocked calls
+419	Silent notification
+420	Update now
+421	Turn off
+422	Automatic update: turn off
+423	Automatic update: turn on
+424	Delete the list "{0}"?
+425	{0}: {1} numbers
+426	{0}: not updated
+427	Asks to unlock the dialer when you open it. The call screen is never locked: you can always answer, and from the lock screen you can call 112.
+428	Unlock method
+429	Fingerprint, face or phone PIN
+430	App PIN
+431	Swipe (against accidental opening)
+432	Set a screen lock on the phone first
+433	Confirm
+434	Change PIN
+435	Immediately
+436	15 seconds
+437	30 seconds
+438	1 minute
+439	5 minutes
+440	Custom: {0} min
+441	Custom…
+442	Lock again after
+443	Minutes (1-1440)
+444	Custom time
+445	Enter a number of minutes between 1 and 1440
+446	New PIN (at least 4 digits)
+447	Repeat the PIN
+448	The PIN must have at least 4 digits
+449	The two PINs do not match
+450	List
+451	Imported {0} numbers from "{1}"
+452	File not readable: {0}
+453	file larger than 20 MB
+454	file not found
+455	A list is a plain text file (.txt or .csv) with one number per line.\n\nAccepted formats for each line:\n• exact number: +390212345678 or 0212345678\n• prefix with *: +39899* blocks all numbers starting like this\n• ? for any one digit: +3933?1234567\n• CSV: only the first column counts, e.g. +390212345678,call center\n• # starts a comment: +39895* # premium rate\n\nSpaces, dashes and brackets in numbers are fine. Lines with fewer than 3 digits (for example a CSV header) are ignored.\n\nExample:\n# Home list\n+39899*\n+39 02 1234 5678\n0039895*; premium rate\n\nAutomatic update: the dialer does not use the Internet. It re-reads the file once a day from the location you imported it from. To keep it updated, save the new version with the same name in the same folder (for example by downloading it again in the browser) or use a sync app such as Syncthing. You can also update manually with "Update now".\n\nLists also apply to numbers in your contacts; numbers in "Exceptions" always get through.
+456	hidden number
+457	not in contacts
+458	in spam list
+459	foreign number
+460	spoofed number (carrier check failed)
+461	risky foreign prefix
+462	Call silenced
+463	Call blocked
+464	Swipe to answer
+465	Swipe right to answer
+466	Swipe up to answer
+467	Swipe left to decline
+468	Swipe down to decline
+469	Call with
+470	Permission denied: {0}
+471	Setting not available on this phone
+472	Source code and releases · opens in the browser

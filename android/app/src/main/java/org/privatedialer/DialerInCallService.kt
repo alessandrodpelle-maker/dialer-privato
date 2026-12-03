@@ -87,7 +87,7 @@ class DialerInCallService : InCallService() {
     }
 
     private fun postIncoming(call: Call, fullScreen: Boolean) {
-        val who = runCatching { Data.lookup(this, call.number())?.first }.getOrNull() ?: call.number().ifEmpty { "Numero privato" }
+        val who = runCatching { Data.lookup(this, call.number())?.first }.getOrNull() ?: call.number().ifEmpty { tr("Numero privato") }
         fun pi(action: String?, code: Int) = PendingIntent.getActivity(
             this, code,
             Intent(this, InCallActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -96,12 +96,12 @@ class DialerInCallService : InCallService() {
         val b = Notification.Builder(this, if (fullScreen) App.CH_INCOMING else App.CH_ONGOING)
             .setSmallIcon(android.R.drawable.sym_call_incoming)
             .setContentTitle(who)
-            .setContentText("Chiamata in arrivo")
+            .setContentText(tr("Chiamata in arrivo"))
             .setCategory(Notification.CATEGORY_CALL)
             .setOngoing(true)
             .setContentIntent(pi(null, 0))
-            .addAction(Notification.Action.Builder(null, "Rifiuta", pi(InCallActivity.ACTION_DECLINE, 1)).build())
-            .addAction(Notification.Action.Builder(null, "Rispondi", pi(InCallActivity.ACTION_ANSWER, 2)).build())
+            .addAction(Notification.Action.Builder(null, tr("Rifiuta"), pi(InCallActivity.ACTION_DECLINE, 1)).build())
+            .addAction(Notification.Action.Builder(null, tr("Rispondi"), pi(InCallActivity.ACTION_ANSWER, 2)).build())
         if (fullScreen) b.setFullScreenIntent(pi(null, 0), true)
         runCatching { getSystemService(NotificationManager::class.java)?.notify(NOTIF_INCOMING, b.build()) }
     }

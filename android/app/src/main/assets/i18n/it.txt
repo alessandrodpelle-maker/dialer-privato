@@ -1,0 +1,472 @@
+# Chiavi: id<TAB>testo italiano (generato da scripts/i18n.py sync)
+1	Chiamate in arrivo
+2	Chiamate bloccate
+3	Chiamata in corso
+4	Avvisi registrazione
+5	Dialer Privato
+6	Inserisci il PIN
+7	Sblocca con impronta, volto o PIN del telefono
+8	Sblocca
+9	PIN errato. Attendi 30 secondi
+10	PIN errato
+11	Scorri a destra per aprire
+12	Scorri per aprire
+13	Apri Dialer Privato
+14	Chiamata di emergenza (112)
+15	Nessuno
+16	Blu notte
+17	Petrolio
+18	Verde bosco
+19	Bordeaux
+20	Viola
+21	Arancio bruciato
+22	Grafite
+23	Rosa antico
+24	Predefinito
+25	Grassetto
+26	Serif corsivo
+27	Monospazio
+28	Condensato
+29	salvataggio non riuscito
+30	In arrivo
+31	Chiamata in corso…
+32	Attiva
+33	In attesa
+34	Terminata
+35	Le card sono disponibili solo per i contatti in rubrica
+36	Indietro
+37	Card di chiamata
+38	Scegli immagine
+39	Immagine impostata ({0} KB)
+40	Dalla galleria, senza dare accesso alle foto
+41	Colore di sfondo
+42	Personalizzato
+43	Carattere del nome
+44	Rimuovi card
+45	Torna alla schermata di chiamata normale
+46	Suoneria del contatto
+47	Nessun selettore di immagini disponibile
+48	Predefinita del telefono
+49	Personalizzata
+50	Suoneria per {0}
+51	Selettore delle suonerie non disponibile
+52	Serve il permesso di modificare i contatti per salvare la suoneria
+53	Contatto non trovato
+54	Suoneria salvata
+55	Suoneria non salvata
+56	Immagine salvata ({0} KB)
+57	Immagine non leggibile
+58	L'app si è chiusa per un errore
+59	Copia
+60	Chiudi
+61	Numero privato
+62	Chiamata in arrivo
+63	Rifiuta
+64	Rispondi
+65	Chiudi chiamata
+66	Disattiva audio
+67	Tastiera
+68	Vivavoce
+69	Aggiungi
+70	Attesa
+71	Registra
+72	Rispondi con un messaggio
+73	Messaggio
+74	Scrivi un messaggio…
+75	Invia
+76	Annulla
+77	{0} · Attività
+78	 tramite {0}
+79	⚠ Sospetto spam · {0}
+80	● REC · audio chiamata
+81	● REC · microfono
+82	{0}: {1} · tocca per scambiare
+83	Telefono
+84	Nessun preferito.\nAggiungi una stella ai contatti nella rubrica.
+85	Nessuna chiamata recente
+86	Seleziona tutto
+87	Annulla selezione
+88	Elimina le chiamate selezionate
+89	Tutte
+90	In entrata
+91	In uscita
+92	Tastierino
+93	Cerca contatti
+94	Altre opzioni
+95	Registrazioni
+96	Cancella cronologia chiamate
+97	Eliminare tutta la cronologia delle chiamate?
+98	Elimina
+99	Impostazioni
+100	Crea nuovo contatto
+101	Preferiti
+102	Recenti
+103	Contatti
+104	Cancella
+105	Nessuna chiamata in entrata
+106	Nessuna chiamata in uscita
+107	{0} min
+108	{0} min {1} s
+109	{0} h {1} min
+110	1 chiamata
+111	{0} chiamate
+112	Deseleziona tutto
+113	Vuoi eliminare 1 chiamata dal registro?
+114	Vuoi eliminare {0} chiamate dal registro?
+115	1 chiamata eliminata
+116	{0} chiamate eliminate
+117	Batteria senza limitazioni
+118	Alcuni telefoni (Samsung, Motorola, Xiaomi…) fermano le app in background per risparmiare batteria, e questo può interrompere registrazioni e filtro spam.\n\nNella prossima finestra scegli "Consenti": il dialer non consuma di più, lavora solo durante le chiamate.\n\nSu Samsung controlla anche che l'app non sia tra le "App in sospensione" (Impostazioni > Batteria > Limiti utilizzo in background).
+119	Continua
+120	Più tardi
+121	Registrazione delle chiamate
+122	Senza root Android silenzia il microfono durante le chiamate e le registrazioni risultano mute.\n\nPer registrare attiva il "Connettore di registrazione" (serve un minuto, lo trovi anche in Impostazioni > Registrazione chiamate).
+123	Chiama
+124	Invia messaggio
+125	Copia numero
+126	Numero copiato
+127	Card di chiamata e suoneria
+128	Aggiungi ai contatti
+129	Sblocca numero
+130	Blocca numero
+131	Segnala come spam e blocca
+132	Aggiunto all'elenco spam
+133	Elimina dalla cronologia
+134	WAV (senza perdita)
+135	AMR-NB (molto leggero)
+136	Non posso parlare ora. Che succede?
+137	Ti richiamo subito.
+138	Ti richiamo più tardi.
+139	Non posso parlare ora. Mi chiami più tardi?
+140	# Uno per riga, modificabile\n+216*   # Tunisia\n+225*   # Costa d'Avorio\n+233*   # Ghana\n+234*   # Nigeria\n+269*   # Comore\n+373*   # Moldavia\n+882*   # reti internazionali\n+883*   # reti internazionali\n
+141	# Uno schema per riga. * = qualsiasi seguito, ? = una cifra\n+39899*   # numeri a sovrapprezzo\n+39895*\n+39892*\n+39893*\n+39894*\n
+142	Android non consente la registrazione in questo momento
+143	Nessuna registrazione
+144	{0} registrazioni · {1} MB · tieni premuto per eliminare
+145	{0} · {1} · {2} KB
+146	Ascolta registrazione
+147	File non valido
+148	Impossibile decifrare: {0}
+149	Riproduzione non riuscita: {0}
+150	Eliminare questa registrazione?
+151	Versione
+152	{0} (build {1})
+153	Progetto
+155	Nessun browser installato
+156	Segnala un bug
+157	Apre nel browser un modulo già compilato con versione e telefono. Nulla viene inviato senza la tua conferma
+158	**Cosa è successo**\n\n\n**Cosa ti aspettavi**\n\n\n**Come riprodurlo**\n1. \n\n---\nApp: {0} (build {1})\nAndroid: {2} (API {3})\nTelefono: {4} {5}\n
+159	Traduzione sperimentale
+160	Questa lingua è stata tradotta da poco e può contenere errori: segnalali con "Segnala un bug".
+161	Licenze e privacy
+162	Licenza
+163	GNU GPL v3 o successiva. Software libero, senza alcuna garanzia.
+164	Privacy
+165	Nessun permesso Internet, nessuna telemetria, nessun servizio Google. Tutto resta sul telefono.
+166	Componenti
+167	Logica in Rust (dialer_core), encoder MP3 LAME (LGPL), encoder AAC/Opus/AMR di Android.
+168	Dati attività
+169	Nomi e numeri delle attività © contributori OpenStreetMap, licenza ODbL (openstreetmap.org/copyright).
+170	Batteria
+171	Risparmio energetico
+172	Senza restrizioni: il sistema non ferma l'app
+173	Ottimizzata: su alcuni telefoni il sistema può fermare registrazione e connettore. Tocca per sistemare
+174	Le chiamate arrivano sempre: Android collega il dialer predefinito anche col telefono in standby. Alcuni produttori (Motorola, Samsung, Xiaomi…) però fermano le app in background in modo aggressivo, e questo può interrompere la registrazione o spegnere il connettore.\n\nTocca "Info app", poi Batteria (o "Utilizzo batteria app") e scegli "Senza restrizioni".\n\nSu Samsung controlla anche Impostazioni > Assistenza dispositivo > Batteria > Limiti utilizzo in background: l'app non deve essere tra le "App in sospensione".
+175	Info app
+176	Senza limitazioni
+177	Salva
+178	Importazione non riuscita: {0}
+179	Aspetto
+180	Chiamate
+181	Risposte rapide
+182	Rete e SIM
+183	Registrazione
+184	Sicurezza e privacy
+185	Numeri bloccati
+186	Filtro spam e ID chiamante
+187	Informazioni
+188	tema di sistema
+189	tema chiaro
+190	tema scuro
+191	animazioni complete
+192	animazioni limitate
+193	animazioni disattivate
+194	scorri in verticale
+195	scorri in orizzontale
+196	pulsanti
+197	Risposta: {0} · risposte rapide, suoni, segreteria
+198	Account, VoLTE, chiamate Wi-Fi, deviazioni
+199	Automatica
+200	Manuale
+201	cifrate
+202	in chiaro
+203	Spam: 
+204	attivo
+205	spento
+206	 · Blocco app: 
+207	Versione {0} · licenze, batteria
+208	Tema e animazioni
+209	Tema
+210	Predefinito di sistema
+211	Chiaro
+212	Scuro
+213	Animazioni
+214	Complete
+215	Limitate (più reattiva)
+216	Disattivate (massima reattività)
+217	Lingua
+218	Automatica (lingua del telefono)
+219	Lingua dell'app
+220	Traduzione sperimentale: se trovi errori, segnalali da Informazioni › Segnala un bug.
+221	Contatti e Recenti
+222	Ordina per
+223	Nome
+224	Cognome
+225	Formato nome
+226	Prima il nome
+227	Prima il cognome
+228	Durata delle chiamate nei Recenti
+229	Mostra quanto è durata ogni chiamata nell'elenco
+230	Messaggi inviati quando rifiuti una chiamata con "Messaggio". Li invia l'app SMS predefinita.
+231	Risposta rapida
+232	Ripristina predefinite
+233	Risposta
+234	Come rispondere
+235	Scorri in verticale (su rispondi, giù rifiuta)
+236	Scorri in orizzontale (destra rispondi, sinistra rifiuta)
+237	Pulsanti (tocca Rispondi o Rifiuta)
+238	{0} messaggi per rifiutare con un SMS
+239	Suoni e tastierino
+240	Suoneria e vibrazione del telefono
+241	Si cambiano nelle impostazioni audio di sistema
+242	La suoneria di un singolo contatto si sceglie tenendo premuto il contatto › Card di chiamata e suoneria.
+243	Toni del tastierino
+244	Suono alla pressione dei tasti (disattivato per discrezione)
+245	Vibrazione del tastierino
+246	Durata toni DTMF in chiamata
+247	Normale
+248	Lunghi (finché tieni premuto)
+249	Segreteria
+250	Automatico (da SIM): {0}
+251	Automatico (da SIM)
+252	Paese di utilizzo
+253	Paese
+254	Serve per riconoscere i numeri nazionali ed esteri, il filtro spam e il prefisso dei numeri senza +.
+255	Account di chiamata
+256	Chiedi ogni volta
+257	Effettua chiamate con
+258	VoIP / app esterna
+259	Gestisci account di chiamata
+260	Attiva o disattiva SIM e account VoIP
+261	Il dialer non ha accesso a Internet. Per le chiamate VoIP/SIP installa un'app open source che si registra come account di chiamata di Android (per esempio Linphone o Baresip): comparirà qui sopra e potrai sceglierla per chiamare. Le sue chiamate in arrivo appariranno in questo dialer.
+262	Rete
+263	Chiamate LTE avanzate (VoLTE)
+264	Migliore qualità audio e dati durante le chiamate
+265	Il telefono non permette di cambiarlo da qui
+266	 · apre le impostazioni di rete
+267	Chiamate Wi-Fi
+268	Chiama tramite Wi-Fi quando la rete mobile è debole
+269	 · apre le impostazioni di sistema
+270	Con il modulo Magisk (modalità root) VoLTE e chiamate Wi-Fi si attivano direttamente da qui.
+271	Rete mobile
+272	Modalità di rete preferita, roaming
+273	Operatore
+274	Deviazione, avviso di chiamata, ID chiamante
+275	Impostazioni di chiamata dell'operatore
+276	Accessibilità
+277	TTY e apparecchi acustici
+278	Impostazioni di sistema per l'accessibilità delle chiamate
+279	Attive
+280	Disattivate
+281	Stato non leggibile
+282	App privilegiata: viene registrato l'audio completo della chiamata (modalità root).
+283	Modalità stock: viene registrato il microfono. Per entrambe le voci installa il modulo Magisk o attiva il vivavoce.
+284	Connettore di registrazione
+285	Attivo: il microfono non viene silenziato durante le chiamate
+286	DISATTIVATO: senza connettore le registrazioni sono mute. Tocca per la procedura guidata
+287	⚠ L'ultima registrazione è risultata muta.
+288	Diagnosi ultima registrazione
+289	Diagnosi copiata
+290	Registra automaticamente
+291	Tutte le chiamate, senza alcun segnale acustico
+292	Modalità
+293	Automatica (root se disponibile)
+294	Stock: microfono
+295	Root: audio della chiamata
+296	Serve il modulo Magisk
+297	Vivavoce automatico (stock)
+298	Cattura anche la voce dell'altra persona
+299	Sorgente preferita (stock)
+300	Riconoscimento vocale (consigliata)
+301	Comunicazione
+302	Non elaborato
+303	Generico
+304	Formato e qualità
+305	Formato
+306	Frequenza di campionamento
+307	{0} kHz (fissa per questo formato)
+308	{0} kbps
+309	Bitrate
+310	Qualità encoder MP3
+311	Massima
+312	Ottima
+313	Molto alta
+314	Alta
+315	Buona
+316	Standard
+317	Discreta
+318	Veloce
+319	Molto veloce
+320	Minima
+321	Stereo
+322	Solo modalità stock e microfoni stereo; raddoppia lo spazio
+323	Crittografia
+324	Cifra le registrazioni
+325	XChaCha20-Poly1305 durante la registrazione; chiave nel chip sicuro del telefono
+326	Le nuove registrazioni saranno file audio in chiaro
+327	Chiedi lo sblocco per ascoltare
+328	PIN, sequenza o impronta prima di aprire una registrazione
+329	Mostra chiave di decifratura (per PC)
+330	Per lo strumento dialer-decrypt
+331	Mostra chiave
+332	Chiave registrazioni
+333	Chi possiede questa chiave può ascoltare tutte le registrazioni cifrate.\n\n
+334	Archivio
+335	Elimina automaticamente
+336	Mai
+337	Dopo 7 giorni
+338	Dopo 30 giorni
+339	Dopo 90 giorni
+340	Dopo un anno
+341	Apri le registrazioni
+342	Registrare una conversazione senza avvisare l'interlocutore può essere illegale in alcuni Paesi.
+343	Connettore attivo
+344	Il microfono non viene più silenziato durante le chiamate.\n\nDurante la chiamata tieni aperta la schermata di chiamata (anche a schermo spento va bene): se passi a un'altra app Android può silenziare di nuovo il microfono. La voce dell'altra persona si sente bene solo in vivavoce.
+345	Da Android 10 il microfono viene silenziato per le app durante una chiamata. Il connettore toglie questo blocco: non legge lo schermo e non invia dati.\n\n
+346	Passo 1 di 3
+347	Android blocca questa impostazione per le app installate da file, e per sbloccarla bisogna prima provare ad attivarla una volta.\n\nTocca "Apri Accessibilità", poi "Dialer Privato: registrazione chiamate". Comparirà "Impostazioni con limitazioni": premi OK e torna qui con il tasto Indietro.
+348	Apri Accessibilità
+349	Passo 2 di 3
+350	Ora sblocchiamo l'impostazione.\n\n1. Tocca "Apri Info app".\n2. Tocca il menu ⋮ in alto a destra.\n3. Scegli "Consenti impostazioni con limitazioni" e conferma con PIN o impronta.\n4. Torna qui con il tasto Indietro.\n\nSe il menu ⋮ non c'è, ripeti il passo 1.
+351	Apri Info app
+352	Passo 3 di 3
+353	Attiva il connettore
+354	Tocca "Apri Accessibilità", poi "Dialer Privato: registrazione chiamate" e attiva l'interruttore.\n\nSe compare ancora "Impostazioni con limitazioni", torna al passo 2 con il pulsante "Info app".
+355	Ripeti passo 1
+356	Spazio stimato: circa %.0f MB per ora di chiamata.
+357	Chiamate indesiderate
+358	Attivo
+359	Disattivato
+360	 · {0} liste
+361	 · riconosce le attività
+362	Disponibile quando il dialer è l'app Telefono predefinita
+363	1 numero
+364	{0} numeri
+365	Blocco app
+366	Per gestire i numeri bloccati il dialer deve essere l'app Telefono predefinita.
+367	Non riceverai chiamate né messaggi da questi numeri. L'elenco è quello di sistema, condiviso con l'app SMS.
+368	Aggiungi un numero
+369	Numero di telefono
+370	Tocca per sbloccare
+371	Sbloccare {0}?
+372	Il filtro funziona solo sul telefono: nessun numero viene inviato a servizi esterni.
+373	Filtra chiamate spam
+374	ID chiamante
+375	Riconosci le attività commerciali
+376	Database non incluso in questa versione
+377	Database disponibile solo per l'Italia
+378	Nome di negozi e uffici da OpenStreetMap, cercato sul telefono
+379	Regole
+380	Blocca numeri nascosti
+381	Chiamate con ID chiamante privato
+382	Blocca numeri non in rubrica
+383	Passano solo i tuoi contatti
+384	Blocca numeri esteri
+385	Numeri con prefisso diverso da +{0}
+386	Numeri falsificati
+387	Quando la verifica dell'operatore (STIR/SHAKEN) fallisce. Nessun dato esce dal telefono
+388	Prefissi esteri a rischio
+389	Chiamate "squillo e riattacca" da paesi spesso usati per truffe
+390	Modifica prefissi a rischio
+391	Prefissi a rischio (uno per riga)
+392	Liste antispam
+393	Nessuna lista importata. Le liste sono file di testo che puoi scaricare o preparare tu.
+394	disattivata
+395	agg. 
+396	mai aggiornata
+397	automatica
+398	Aggiungi lista da file
+399	File .txt o .csv, da questo telefono o da un'app di sincronizzazione
+400	Nessuna app per scegliere i file
+401	Come preparare una lista
+402	Formato, esempi e aggiornamento automatico
+403	Aggiorna tutte ora
+404	Lista personale
+405	Elenco personale
+406	{0} schemi · es. +39899* blocca i numeri a sovrapprezzo
+407	Elenco spam (uno per riga)
+408	Eccezioni
+409	{0} numeri sempre consentiti
+410	Sempre consentiti (uno per riga)
+411	Azione
+412	Cosa fare con lo spam
+413	Rifiuta la chiamata
+414	Lascia squillare in silenzio, con "Sospetto spam"
+415	Fai squillare, mostrando "Sospetto spam"
+416	Non registrare nella cronologia
+417	Le chiamate rifiutate non compaiono nei Recenti
+418	Avvisa delle chiamate bloccate
+419	Notifica silenziosa
+420	Aggiorna ora
+421	Disattiva
+422	Aggiornamento automatico: disattiva
+423	Aggiornamento automatico: attiva
+424	Eliminare la lista "{0}"?
+425	{0}: {1} numeri
+426	{0}: non aggiornata
+427	Chiede di sbloccare il dialer quando lo apri. La schermata di chiamata non è mai bloccata: puoi sempre rispondere, e dal blocco puoi chiamare il 112.
+428	Metodo di sblocco
+429	Impronta, volto o PIN del telefono
+430	PIN dell'app
+431	Scorrimento (contro le aperture accidentali)
+432	Imposta prima un blocco schermo nel telefono
+433	Conferma
+434	Cambia PIN
+435	Subito
+436	15 secondi
+437	30 secondi
+438	1 minuto
+439	5 minuti
+440	Personalizzato: {0} min
+441	Personalizzato…
+442	Blocca di nuovo dopo
+443	Minuti (1-1440)
+444	Tempo personalizzato
+445	Inserisci un numero di minuti tra 1 e 1440
+446	Nuovo PIN (almeno 4 cifre)
+447	Ripeti il PIN
+448	Il PIN deve avere almeno 4 cifre
+449	I due PIN non coincidono
+450	Lista
+451	Importati {0} numeri da "{1}"
+452	File non leggibile: {0}
+453	file oltre 20 MB
+454	file non trovato
+455	Una lista è un semplice file di testo (.txt o .csv) con un numero per riga.\n\nFormati accettati per ogni riga:\n• numero esatto: +390212345678 oppure 0212345678\n• prefisso con *: +39899* blocca tutti i numeri che iniziano così\n• ? per una cifra qualsiasi: +3933?1234567\n• CSV: conta solo la prima colonna, es. +390212345678,call center\n• # inizia un commento: +39895* # sovrapprezzo\n\nSpazi, trattini e parentesi nei numeri vanno bene. Righe senza almeno 3 cifre (per esempio l'intestazione di un CSV) vengono ignorate.\n\nEsempio:\n# Lista di casa\n+39899*\n+39 02 1234 5678\n0039895*; sovrapprezzo\n\nAggiornamento automatico: il dialer non usa Internet. Rilegge da solo il file una volta al giorno dalla posizione da cui l'hai importato. Per tenerlo aggiornato, salva la nuova versione con lo stesso nome nella stessa cartella (per esempio riscaricandola dal browser) oppure usa un'app di sincronizzazione come Syncthing. Puoi anche aggiornare a mano con "Aggiorna ora".\n\nLe liste valgono anche per i numeri in rubrica; i numeri in "Eccezioni" passano sempre.
+456	numero nascosto
+457	non in rubrica
+458	in elenco spam
+459	numero estero
+460	numero falsificato (verifica dell'operatore fallita)
+461	prefisso estero a rischio
+462	Chiamata silenziata
+463	Chiamata bloccata
+464	Scorri per rispondere
+465	Scorri a destra per rispondere
+466	Scorri verso l'alto per rispondere
+467	Scorri a sinistra per rifiutare
+468	Scorri verso il basso per rifiutare
+469	Chiama con
+470	Permesso negato: {0}
+471	Impostazione non disponibile su questo telefono
+472	Codice sorgente e versioni · si apre nel browser

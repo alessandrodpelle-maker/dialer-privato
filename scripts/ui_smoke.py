@@ -239,11 +239,33 @@ def step(name, fn):
         time.sleep(4)
 
 
+def languages():
+    """Ogni lingua si carica: la scheda Recenti deve mostrare il testo tradotto."""
+    expected = {"en-US": "Recents", "de-DE": "Letzte", "fr-FR": "Récents", "ja-JP": "履歴", "ru-RU": "Недавние"}
+    for loc, word in expected.items():
+        sh(f"cmd locale set-app-locales {PKG} --locales {loc}")
+        time.sleep(2)
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(3)
+        texts = [n.get("text") or "" for n in nodes()]
+        if word not in texts:
+            failures.append(f"lingua {loc}: '{word}' non trovato")
+        shot("10-lingua-" + loc.split("-")[0])
+    sh(f"cmd locale set-app-locales {PKG} --locales it-IT")
+    time.sleep(2)
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(2)
+    if "Recenti" not in [n.get("text") or "" for n in nodes()]:
+        failures.append("ritorno all'italiano non riuscito")
+
+
 def main(apk):
     adb("install", "-r", apk, check=True, timeout=180)
     for p in ["CALL_PHONE", "READ_PHONE_STATE", "READ_CONTACTS", "READ_CALL_LOG", "WRITE_CALL_LOG",
               "RECORD_AUDIO", "POST_NOTIFICATIONS"]:
         sh(f"pm grant {PKG} android.permission.{p}")
+    # le prove toccano i testi italiani: lingua dell'app italiana anche se l'emulatore è in inglese
+    print(sh(f"cmd locale set-app-locales {PKG} --locales it-IT").strip())
     print(sh(f"cmd role add-role-holder --user 0 android.app.role.DIALER {PKG}", timeout=90))
     print("ruolo dialer:", sh("cmd role get-role-holders --user 0 android.app.role.DIALER").strip())
     # connettore di registrazione (servizio di accessibilità) attivo, come sul telefono reale
@@ -387,6 +409,7 @@ def main(apk):
         shot("09-dopo-eliminazione")
     step("recenti: filtri e selezione multipla", recents_select)
     step("tempi e ricaricamenti", timings)
+    step("lingue", languages)
     step("uso ripetuto", endurance)
     sh("input keyevent KEYCODE_HOME")
     time.sleep(15)

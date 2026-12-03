@@ -221,7 +221,7 @@ class RecordingService : Service() {
         )
         val n = Notification.Builder(this, App.CH_ONGOING)
             .setSmallIcon(android.R.drawable.sym_action_call)
-            .setContentTitle("Chiamata in corso")
+            .setContentTitle(tr("Chiamata in corso"))
             .setContentIntent(open)
             .setOngoing(true)
             .build()
@@ -236,7 +236,7 @@ class RecordingService : Service() {
                 return true
             } catch (e: Exception) {
                 Log.w(TAG, "startForeground tipo $type rifiutato", e)
-                lastError = "Android non consente la registrazione in questo momento"
+                lastError = tr("Android non consente la registrazione in questo momento")
             }
         }
         return false

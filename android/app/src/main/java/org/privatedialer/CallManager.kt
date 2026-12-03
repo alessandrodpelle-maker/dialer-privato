@@ -68,10 +68,10 @@ fun Call.number(): String = details.handle?.schemeSpecificPart ?: ""
 fun Call.isIncoming(): Boolean = details.callDirection == Call.Details.DIRECTION_INCOMING
 
 fun stateLabel(state: Int): String = when (state) {
-    Call.STATE_RINGING -> "In arrivo"
-    Call.STATE_DIALING, Call.STATE_CONNECTING -> "Chiamata in corso…"
-    Call.STATE_ACTIVE -> "Attiva"
-    Call.STATE_HOLDING -> "In attesa"
-    Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED -> "Terminata"
+    Call.STATE_RINGING -> tr("In arrivo")
+    Call.STATE_DIALING, Call.STATE_CONNECTING -> tr("Chiamata in corso…")
+    Call.STATE_ACTIVE -> tr("Attiva")
+    Call.STATE_HOLDING -> tr("In attesa")
+    Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED -> tr("Terminata")
     else -> ""
 }

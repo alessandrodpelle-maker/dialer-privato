@@ -51,6 +51,10 @@ jobs:
           fi
           echo "Nessun segreto trovato"
 
+      # Ogni testo dell'interfaccia deve avere la traduzione in tutte le lingue.
+      - name: Controllo traduzioni
+        run: python3 scripts/i18n.py check
+
       # Database "numero → attività" da OpenStreetMap Italia. Generarlo richiede ~30 minuti:
       # viene riusato per 30 giorni (cache), poi rigenerato con dati aggiornati.
       - name: Periodo del database delle attività
@@ -182,6 +186,11 @@ jobs:
         with:
           name: private-dialer
           path: artifact
+      # solo le note di versione (notes/<versione>.md), se ci sono
+      - uses: actions/checkout@v4
+        with:
+          path: src
+          sparse-checkout: notes
       - name: Pubblica nella pagina Releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -193,9 +202,11 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "release/PrivateDialer-${VERSION}.apk"
           cp dist/PrivateDialer-magisk.zip "release/PrivateDialer-${VERSION}-magisk.zip"
           (cd release && sha256sum * > SHA256SUMS.txt)
+          NOTES="APK per telefoni stock e modulo Magisk per la modalità root. Firmato con la chiave del progetto. Superata la prova automatica su Android 14."
+          if [ -f "../src/notes/${VERSION}.md" ]; then NOTES="$(cat "../src/notes/${VERSION}.md")"$'\n\n'"$NOTES"; fi
           gh release create "$TAG" release/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Dialer Privato ${VERSION} (build ${GITHUB_RUN_NUMBER})" \
-            --notes "APK per telefoni stock e modulo Magisk per la modalità root. Firmato con la chiave del progetto. Superata la prova automatica su Android 14." \
+            --notes "$NOTES" \
             --latest

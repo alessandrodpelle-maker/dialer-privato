@@ -31,7 +31,7 @@ import android.widget.TextView
 internal fun MainActivity.buildDialpad(): LinearLayout {
     digits = text("", 32f, pal.text, gravity = Gravity.CENTER).apply { maxLines = 1 }
     val back = icon(R.drawable.ic_backspace, pal.textSecondary).apply {
-        contentDescription = "Cancella"
+        contentDescription = tr("Cancella")
         setPadding(dp(12), dp(12), dp(12), dp(12))
         layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
         background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))

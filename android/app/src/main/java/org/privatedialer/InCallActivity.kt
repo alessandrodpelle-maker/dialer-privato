@@ -127,7 +127,7 @@ class InCallActivity : BaseActivity() {
         incoming = buildIncoming()
         endBtn = fab(R.drawable.ic_call_end, 0xFFD93025.toInt(), 0xFFFFFFFF.toInt(), 72, 32) {
             CallManager.primary()?.let(CallManager::hangup)
-        }.apply { contentDescription = "Chiudi chiamata" }
+        }.apply { contentDescription = tr("Chiudi chiamata") }
 
         val center = FrameLayout(this).apply {
             addView(avatar, FrameLayout.LayoutParams(dp(128), dp(128), Gravity.CENTER))
@@ -244,14 +244,14 @@ class InCallActivity : BaseActivity() {
     private fun buildControls() = GridLayout(this).apply {
         columnCount = 3
         val items = listOf(
-            roundToggle("mute", R.drawable.ic_mic_off, "Disattiva audio") { CallManager.setMuted(!CallManager.isMuted) },
-            roundToggle("pad", R.drawable.ic_dialpad, "Tastiera") { toggleDtmf() },
-            roundToggle("speaker", R.drawable.ic_volume_up, "Vivavoce") { CallManager.setSpeaker(!CallManager.isSpeaker) },
-            roundToggle("add", R.drawable.ic_add_call, "Aggiungi") {
+            roundToggle("mute", R.drawable.ic_mic_off, tr("Disattiva audio")) { CallManager.setMuted(!CallManager.isMuted) },
+            roundToggle("pad", R.drawable.ic_dialpad, tr("Tastiera")) { toggleDtmf() },
+            roundToggle("speaker", R.drawable.ic_volume_up, tr("Vivavoce")) { CallManager.setSpeaker(!CallManager.isSpeaker) },
+            roundToggle("add", R.drawable.ic_add_call, tr("Aggiungi")) {
                 startActivity(Intent(this@InCallActivity, MainActivity::class.java).setAction(Intent.ACTION_DIAL))
             },
-            roundToggle("hold", R.drawable.ic_pause, "Attesa") { CallManager.primary()?.let(CallManager::toggleHold) },
-            roundToggle("rec", R.drawable.ic_record, "Registra") { toggleRecording() },
+            roundToggle("hold", R.drawable.ic_pause, tr("Attesa")) { CallManager.primary()?.let(CallManager::toggleHold) },
+            roundToggle("rec", R.drawable.ic_record, tr("Registra")) { toggleRecording() },
         )
         items.forEach {
             addView(it, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply { width = 0 })
@@ -279,9 +279,9 @@ class InCallActivity : BaseActivity() {
             }
             hbox(
                 labeled(fab(R.drawable.ic_call_end, 0xFFD93025.toInt(), 0xFFFFFFFF.toInt(), 72, 32) { decline() }
-                    .apply { contentDescription = "Rifiuta" }, "Rifiuta"),
+                    .apply { contentDescription = tr("Rifiuta") }, tr("Rifiuta")),
                 labeled(fab(R.drawable.ic_call, 0xFF1E8E3E.toInt(), 0xFFFFFFFF.toInt(), 72, 32) { answer() }
-                    .apply { contentDescription = "Rispondi" }, "Rispondi"),
+                    .apply { contentDescription = tr("Rispondi") }, tr("Rispondi")),
             ).apply {
                 for (i in 0 until childCount) getChildAt(i).layoutParams = lp(0, WRAP, 1f)
                 setPadding(0, dp(24), 0, dp(24))
@@ -291,12 +291,12 @@ class InCallActivity : BaseActivity() {
         }
         val msg = hbox(
             icon(R.drawable.ic_message, fg, 20),
-            text("Rispondi con un messaggio", 14f, fg).apply { setPadding(dp(8), 0, 0, 0) },
+            text(tr("Rispondi con un messaggio"), 14f, fg).apply { setPadding(dp(8), 0, 0, 0) },
         ).apply {
             gravity = Gravity.CENTER
             setPadding(dp(16), dp(10), dp(16), dp(10))
             background = ripple(0x33FFFFFF, roundRect(0xFF3C4043.toInt(), dpf(20f)))
-            contentDescription = "Messaggio"
+            contentDescription = tr("Messaggio")
             setOnClickListener { quickReply() }
         }
         return vbox().apply {
@@ -359,14 +359,14 @@ class InCallActivity : BaseActivity() {
         val call = CallManager.primary() ?: return
         val responses = Prefs(this).quickResponses()
         AlertDialog.Builder(this)
-            .setItems((responses + "Scrivi un messaggio…").toTypedArray()) { _, i ->
+            .setItems((responses + tr("Scrivi un messaggio…")).toTypedArray()) { _, i ->
                 if (i < responses.size) {
                     CallManager.rejectWithMessage(call, responses[i])
                 } else {
                     val input = android.widget.EditText(this)
-                    AlertDialog.Builder(this).setTitle("Messaggio").setView(input)
-                        .setPositiveButton("Invia") { _, _ -> CallManager.rejectWithMessage(call, input.text.toString()) }
-                        .setNegativeButton("Annulla", null).show()
+                    AlertDialog.Builder(this).setTitle(tr("Messaggio")).setView(input)
+                        .setPositiveButton(tr("Invia")) { _, _ -> CallManager.rejectWithMessage(call, input.text.toString()) }
+                        .setNegativeButton(tr("Annulla"), null).show()
                 }
             }.show()
     }
@@ -389,10 +389,10 @@ class InCallActivity : BaseActivity() {
         val key = num.ifEmpty { "privato" }
         val contact = contactFor(num)
         val business = if (contact == null) businessFor(num) else null
-        name.text = contact?.first ?: business ?: num.ifEmpty { "Numero privato" }
+        name.text = contact?.first ?: business ?: num.ifEmpty { tr("Numero privato") }
         number.text = when {
             contact != null -> num
-            business != null -> "$num · Attività"
+            business != null -> tr("{0} · Attività", num)
             else -> ""
         }
         number.visibility = if (number.text.isNotEmpty()) View.VISIBLE else View.GONE
@@ -403,9 +403,9 @@ class InCallActivity : BaseActivity() {
         }
         val account = accountFor(call.details.accountHandle)
         status.text = when (st) {
-            Call.STATE_RINGING -> "Chiamata in arrivo" + (account?.let { " tramite $it" } ?: "")
-            Call.STATE_DIALING, Call.STATE_CONNECTING -> "Chiamata in corso" + (account?.let { " tramite $it" } ?: "")
-            Call.STATE_HOLDING -> "In attesa"
+            Call.STATE_RINGING -> tr("Chiamata in arrivo") + (account?.let { tr(" tramite {0}", it) } ?: "")
+            Call.STATE_DIALING, Call.STATE_CONNECTING -> tr("Chiamata in corso") + (account?.let { tr(" tramite {0}", it) } ?: "")
+            Call.STATE_HOLDING -> tr("In attesa")
             Call.STATE_ACTIVE -> account ?: ""
             else -> stateLabel(st)
         }
@@ -413,22 +413,22 @@ class InCallActivity : BaseActivity() {
         updateTimer()
 
         val spam = if (st == Call.STATE_RINGING || st == Call.STATE_ACTIVE) SpamFlags.reasonFor(num) else null
-        spamBadge.text = spam?.let { "⚠ Sospetto spam · $it" } ?: ""
+        spamBadge.text = spam?.let { tr("⚠ Sospetto spam · {0}", it) } ?: ""
         spamBadge.visibility = if (spam != null) View.VISIBLE else View.GONE
         quality.text = if (st == Call.STATE_ACTIVE || st == Call.STATE_HOLDING) qualityLabel(call) else ""
         quality.visibility = if (quality.text.isEmpty()) View.GONE else View.VISIBLE
 
         val mode = Prefs.effectiveMode(this)
         recBadge.text = when {
-            RecordingService.running && mode == RecMode.ROOT -> "● REC · audio chiamata"
-            RecordingService.running -> "● REC · microfono"
+            RecordingService.running && mode == RecMode.ROOT -> tr("● REC · audio chiamata")
+            RecordingService.running -> tr("● REC · microfono")
             else -> ""
         }
         val second = CallManager.secondary()
         secondaryBar.visibility = if (second != null) View.VISIBLE else View.GONE
         if (second != null) {
-            val who = contactFor(second.number())?.first ?: second.number().ifEmpty { "Numero privato" }
-            secondaryBar.text = "${stateLabel(second.st())}: $who · tocca per scambiare"
+            val who = contactFor(second.number())?.first ?: second.number().ifEmpty { tr("Numero privato") }
+            secondaryBar.text = tr("{0}: {1} · tocca per scambiare", stateLabel(second.st()), who)
         }
 
         val ringing = st == Call.STATE_RINGING

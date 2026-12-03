@@ -18,12 +18,12 @@ class SpamScreeningService : CallScreeningService() {
         const val V_RISKY = 11
 
         fun reason(verdict: Int) = when (verdict) {
-            1 -> "numero nascosto"
-            2 -> "non in rubrica"
-            3 -> "in elenco spam"
-            4 -> "numero estero"
-            V_SPOOFED -> "numero falsificato (verifica dell'operatore fallita)"
-            V_RISKY -> "prefisso estero a rischio"
+            1 -> tr("numero nascosto")
+            2 -> tr("non in rubrica")
+            3 -> tr("in elenco spam")
+            4 -> tr("numero estero")
+            V_SPOOFED -> tr("numero falsificato (verifica dell'operatore fallita)")
+            V_RISKY -> tr("prefisso estero a rischio")
             else -> "spam"
         }
     }
@@ -84,14 +84,14 @@ class SpamScreeningService : CallScreeningService() {
         if (prefs.spamAction != 0) SpamFlags.mark(number, reason(verdict))
         respondToCall(details, resp.build())
         runCatching { SpamLists.refreshDue(this) }
-        if (prefs.spamNotify && prefs.spamAction == 0) notifyBlocked(number.ifEmpty { "Numero privato" }, verdict, false)
+        if (prefs.spamNotify && prefs.spamAction == 0) notifyBlocked(number.ifEmpty { tr("Numero privato") }, verdict, false)
     }
 
     private fun notifyBlocked(who: String, verdict: Int, silenced: Boolean) {
         val why = reason(verdict)
         val n = Notification.Builder(this, App.CH_SPAM)
             .setSmallIcon(R.drawable.ic_block)
-            .setContentTitle(if (silenced) "Chiamata silenziata" else "Chiamata bloccata")
+            .setContentTitle(if (silenced) tr("Chiamata silenziata") else tr("Chiamata bloccata"))
             .setContentText("$who · $why")
             .setAutoCancel(true)
             .build()

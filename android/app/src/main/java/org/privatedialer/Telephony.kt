@@ -57,7 +57,7 @@ object Telephony {
         when {
             preferred != null || accounts.size <= 1 -> doCall(activity, number, preferred)
             else -> AlertDialog.Builder(activity)
-                .setTitle("Chiama con")
+                .setTitle(tr("Chiama con"))
                 .setItems(accounts.map { it.label }.toTypedArray()) { _, i -> doCall(activity, number, accounts[i].handle) }
                 .show()
         }
@@ -69,7 +69,7 @@ object Telephony {
         try {
             telecom(ctx).placeCall(Uri.fromParts("tel", number, null), extras)
         } catch (e: SecurityException) {
-            Toast.makeText(ctx, "Permesso negato: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, tr("Permesso negato: {0}", e.message), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -91,7 +91,7 @@ object Telephony {
                 runCatching { ctx.startActivity(i) }.onSuccess { return true }
             }
         }
-        Toast.makeText(ctx, "Impostazione non disponibile su questo telefono", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, tr("Impostazione non disponibile su questo telefono"), Toast.LENGTH_SHORT).show()
         return false
     }
 
