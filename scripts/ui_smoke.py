@@ -206,6 +206,7 @@ def timings():
     ms = [int(x) for x in re.findall(r"ricarica: (\d+) ms", log)]
     if not ms:
         failures.append("dopo una nuova chiamata l'elenco non è stato aggiornato")
+        print("  registro Dialer:\n" + log[-3000:])
     else:
         USAGE.append(f"rilettura completa ({n} contatti + registro): {max(ms)} ms")
     # 3) ricerca dal tastierino

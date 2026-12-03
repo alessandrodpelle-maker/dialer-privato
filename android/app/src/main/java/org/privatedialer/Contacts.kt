@@ -124,6 +124,24 @@ object Contacts {
         ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI, "${CallLog.Calls.NUMBER} = ?", arrayOf(number))
     }
 
+    /**
+     * Impronta leggera di rubrica e registro (ultimo id/aggiornamento e numero di righe).
+     * Serve a capire al ritorno nell'app se qualcosa è cambiato anche quando gli avvisi
+     * di sistema non arrivano (app congelata in background dalle versioni recenti di Android).
+     */
+    fun fingerprint(ctx: Context): String {
+        val calls = if (!can(ctx, Manifest.permission.READ_CALL_LOG)) "-" else runCatching {
+            ctx.contentResolver.query(CallLog.Calls.CONTENT_URI, arrayOf(CallLog.Calls._ID), null, null, "${CallLog.Calls._ID} DESC")
+                ?.use { c -> (if (c.moveToFirst()) c.getLong(0) else 0L).toString() + "/" + c.count } ?: "?"
+        }.getOrDefault("?")
+        val people = if (!can(ctx, Manifest.permission.READ_CONTACTS)) "-" else runCatching {
+            val col = ContactsContract.Contacts.CONTACT_LAST_UPDATED_TIMESTAMP
+            ctx.contentResolver.query(ContactsContract.Contacts.CONTENT_URI, arrayOf(col), null, null, "$col DESC")
+                ?.use { c -> (if (c.moveToFirst()) c.getLong(0) else 0L).toString() + "/" + c.count } ?: "?"
+        }.getOrDefault("?")
+        return "$calls|$people"
+    }
+
     /** Elimina dal registro le chiamate indicate. Restituisce quante ne ha eliminate. */
     fun deleteCalls(ctx: Context, ids: Collection<Long>): Int {
         if (ids.isEmpty() || !can(ctx, Manifest.permission.WRITE_CALL_LOG)) return 0

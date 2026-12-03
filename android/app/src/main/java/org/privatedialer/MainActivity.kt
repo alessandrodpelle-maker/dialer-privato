@@ -65,6 +65,7 @@ class MainActivity : BaseActivity() {
     /** Rubrica o registro cambiati dall'ultimo caricamento (avvisi di sistema). */
     @Volatile private var dataDirty = true
     private var loadedSig = ""
+    @Volatile private var loadedPrint = ""
     private var resumed = false
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private val reloadSoon = Runnable { if (resumed) reload() }
@@ -228,9 +229,17 @@ class MainActivity : BaseActivity() {
         resumed = true
         if (dataDirty || dataSignature() != loadedSig) reload()
         else {
-            // niente da rileggere: si aggiornano solo gli orari relativi ("5 minuti fa") e il filtro
+            // si aggiornano subito gli orari relativi ("5 minuti fa"); poi un controllo leggero
+            // in background decide se serve rileggere (gli avvisi di sistema possono mancare)
             applyRecentFilter()
-            android.util.Log.i(TAG, "ricarica saltata: nessun cambiamento")
+            val app = applicationContext
+            loader.execute {
+                val changed = runCatching { Contacts.fingerprint(app) }.getOrDefault("") != loadedPrint
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    if (changed) reload() else android.util.Log.i(TAG, "ricarica saltata: nessun cambiamento")
+                }
+            }
         }
     }
 
@@ -284,6 +293,8 @@ class MainActivity : BaseActivity() {
         val app = applicationContext
         loader.execute {
             val t0 = android.os.SystemClock.elapsedRealtime()
+            // impronta letta prima dei dati: un cambiamento a metà lettura viene visto al prossimo ritorno
+            loadedPrint = runCatching { Contacts.fingerprint(app) }.getOrDefault("")
             val contacts = runCatching { Contacts.all(app) }.getOrDefault(emptyList())
             Contacts.prepareSearch(contacts)
             val people = Contacts.people(contacts)
