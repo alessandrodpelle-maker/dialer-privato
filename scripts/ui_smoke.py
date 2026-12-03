@@ -149,8 +149,20 @@ def add_contacts(n=60):
     return len(ids)
 
 
+_marks = [0]
+
+
+def mark():
+    """Segnaposto nel registro (senza cancellarlo: gli altri controlli lo leggono alla fine)."""
+    _marks[0] += 1
+    sh(f"log -t Dialer segnaposto-{_marks[0]}")
+
+
 def dialer_log():
-    return adb("logcat", "-d", "-s", "Dialer:I", timeout=60)
+    """Righe del tag Dialer scritte dopo l'ultimo segnaposto."""
+    log = adb("logcat", "-d", "-s", "Dialer:I", timeout=60)
+    tag = f"segnaposto-{_marks[0]}"
+    return log[log.rfind(tag):] if tag in log else log
 
 
 def timings():
@@ -159,7 +171,7 @@ def timings():
     time.sleep(2)
     sh(f"am start -W -n {PKG}/.MainActivity")
     time.sleep(8)  # la rubrica appena scritta si assesta (avvisi di sistema ritardati)
-    adb("logcat", "-c")
+    mark()
     # 1) ritorno all'app senza cambiamenti: deve saltare la rilettura
     starts = []
     for _ in range(5):
@@ -179,7 +191,7 @@ def timings():
     if skipped < 3:
         failures.append("rilettura non evitata al ritorno nell'app")
     # 2) nuova chiamata mentre l'app è chiusa: al ritorno deve rileggere
-    adb("logcat", "-c")
+    mark()
     sh("input keyevent KEYCODE_HOME")
     time.sleep(1)
     adb("emu", "gsm", "call", "3339998888")
@@ -197,7 +209,7 @@ def timings():
     else:
         USAGE.append(f"rilettura completa ({n} contatti + registro): {max(ms)} ms")
     # 3) ricerca dal tastierino
-    adb("logcat", "-c")
+    mark()
     tap("Tastierino", desc=True)
     for d in "7768":  # "Prov" in T9
         tap(d, wait=0.4)

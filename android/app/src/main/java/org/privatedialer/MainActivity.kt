@@ -309,7 +309,9 @@ class MainActivity : BaseActivity() {
     /** In background: si svuotano elenchi e rubrica in memoria (si ricaricano al ritorno). */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+        // Solo quando il sistema chiede davvero memoria (app in background da un po'):
+        // all'uscita normale gli elenchi restano, così al ritorno non si rilegge nulla.
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
             dataDirty = true
             all = emptyList()
             contactsAdapter.update(emptyList())
