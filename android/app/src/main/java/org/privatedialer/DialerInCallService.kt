@@ -87,7 +87,7 @@ class DialerInCallService : InCallService() {
     }
 
     private fun postIncoming(call: Call, fullScreen: Boolean) {
-        val who = runCatching { Contacts.nameFor(this, call.number()) }.getOrNull() ?: call.number().ifEmpty { "Numero privato" }
+        val who = runCatching { Data.lookup(this, call.number())?.first }.getOrNull() ?: call.number().ifEmpty { "Numero privato" }
         fun pi(action: String?, code: Int) = PendingIntent.getActivity(
             this, code,
             Intent(this, InCallActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

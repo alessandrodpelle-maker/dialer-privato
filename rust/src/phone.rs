@@ -26,7 +26,24 @@ pub fn to_e164(raw: &str, default_cc: &str) -> String {
         return n;
     }
     let cc = default_cc.trim_start_matches('+');
-    format!("+{cc}{n}")
+    format!("+{cc}{}", strip_trunk(&n, cc))
+}
+
+/// Toglie il prefisso nazionale ("trunk") prima di aggiungere quello internazionale:
+/// in quasi tutti i paesi lo 0 iniziale sparisce (030… in Germania → +49 30…), ma non in
+/// Italia, San Marino e Vaticano (02… → +39 02…). Alcuni paesi usano altre cifre.
+fn strip_trunk<'a>(n: &'a str, cc: &str) -> &'a str {
+    match cc {
+        // lo 0 fa parte del numero
+        "39" | "378" | "379" => n,
+        // Nord America: "1" iniziale prima di 10 cifre
+        "1" if n.len() == 11 => n.strip_prefix('1').unwrap_or(n),
+        // Russia e Kazakistan: "8" iniziale prima di 10 cifre
+        "7" if n.len() == 11 => n.strip_prefix('8').unwrap_or(n),
+        // Ungheria: "06"
+        "36" => n.strip_prefix("06").unwrap_or(n),
+        _ => n.strip_prefix('0').unwrap_or(n),
+    }
 }
 
 /// Confronta due numeri ignorando formattazione e prefisso internazionale:
@@ -66,6 +83,16 @@ mod tests {
         assert_eq!(to_e164("333 1234567", "+39"), "+393331234567");
         assert_eq!(to_e164("+41 79 1234567", "39"), "+41791234567");
         assert_eq!(to_e164("112", "39"), "112");
+        // prefisso nazionale per paese
+        assert_eq!(to_e164("02 1234567", "39"), "+39021234567");
+        assert_eq!(to_e164("030 1234567", "49"), "+49301234567");
+        assert_eq!(to_e164("01 23 45 67 89", "33"), "+33123456789");
+        assert_eq!(to_e164("07700 900123", "44"), "+447700900123");
+        assert_eq!(to_e164("1 212 555 0100", "1"), "+12125550100");
+        assert_eq!(to_e164("212 555 0100", "1"), "+12125550100");
+        assert_eq!(to_e164("8 495 123 4567", "7"), "+74951234567");
+        assert_eq!(to_e164("06 1 234 5678", "36"), "+3612345678");
+        assert_eq!(to_e164("0549 123456", "378"), "+3780549123456");
     }
 
     #[test]

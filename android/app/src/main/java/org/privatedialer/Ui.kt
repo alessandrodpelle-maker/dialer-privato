@@ -169,3 +169,26 @@ class RowAdapter<T>(
         notifyDataSetChanged()
     }
 }
+
+/** Voce di un menu con icona. */
+class MenuEntry(val icon: Int, val label: String, val action: () -> Unit)
+
+/** Menu a elenco con un'icona per voce, al posto delle liste di sola testo. */
+fun BaseActivity.iconMenu(title: String?, entries: List<MenuEntry>) {
+    val adapter = object : BaseAdapter() {
+        override fun getCount() = entries.size
+        override fun getItem(position: Int) = entries[position]
+        override fun getItemId(position: Int) = position.toLong()
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+            val e = entries[position]
+            return hbox(icon(e.icon, pal.textSecondary), text(e.label, 16f, pal.text)).apply {
+                minimumHeight = dp(52)
+                setPadding(dp(24), dp(8), dp(24), dp(8))
+                (getChildAt(1).layoutParams as LinearLayout.LayoutParams).leftMargin = dp(24)
+            }
+        }
+    }
+    val b = android.app.AlertDialog.Builder(this).setAdapter(adapter) { _, i -> entries[i].action() }
+    if (title != null) b.setTitle(title)
+    b.show()
+}

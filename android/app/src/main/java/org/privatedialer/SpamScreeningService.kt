@@ -65,7 +65,8 @@ class SpamScreeningService : CallScreeningService() {
         ) verdict = V_SPOOFED
         // prefissi esteri a rischio (chiamate "squillo e riattacca" verso numeri a pagamento)
         if (verdict == 0 && !allowed && !inContacts && prefs.flagRiskyPrefixes && number.isNotEmpty() &&
-            prefs.riskyPrefixes.lineSequence().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
+            prefs.riskyPrefixes.lineSequence().map { it.substringBefore('#').trim() }
+                .filter { it.isNotEmpty() && it.substringBefore(" ").trimEnd('*') != "+" + prefs.countryCode }
                 .any { runCatching { NativeCore.matchesPattern(it, number) }.getOrDefault(false) }
         ) verdict = V_RISKY
         if (verdict == 0) {

@@ -27,7 +27,7 @@ enum class RecFormat(val id: Int, val label: String, val bitrates: List<Int>, va
 }
 
 /** Impostazioni locali (nessuna sincronizzazione, nessun backup). */
-class Prefs(ctx: Context) {
+class Prefs(private val ctx: Context) {
     private val p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     private fun bool(key: String, def: Boolean) = p.getBoolean(key, def)
@@ -87,11 +87,16 @@ class Prefs(ctx: Context) {
     var flagSpoofed get() = bool("spam_spoofed", true); set(v) = setBool("spam_spoofed", v)
     var flagRiskyPrefixes get() = bool("spam_risky", false); set(v) = setBool("spam_risky", v)
     var riskyPrefixes get() = str("spam_risky_list", DEFAULT_RISKY); set(v) = setStr("spam_risky_list", v)
-    var countryCode get() = str("cc", "39"); set(v) = setStr("cc", v)
+    /** Paese scelto a mano (codice ISO); vuoto = automatico dalla SIM. */
+    var country get() = str("country", ""); set(v) = setStr("country", v)
+    /** Ultimo paese rilevato dalla SIM, usato se la SIM manca. */
+    var lastAutoCountry get() = str("country_auto", "it"); set(v) = setStr("country_auto", v)
+    /** Prefisso internazionale in uso (senza +): dal paese scelto o dalla SIM. */
+    val countryCode get() = Country.code(ctx)
 
     // --- Registrazione ---
     var autoRecord get() = bool("auto_record2", false); set(v) = setBool("auto_record2", v)
-    var autoSpeaker get() = bool("auto_speaker2", false); set(v) = setBool("auto_speaker", v)
+    var autoSpeaker get() = bool("auto_speaker2", false); set(v) = setBool("auto_speaker2", v)
     var mode: RecMode
         get() = runCatching { RecMode.valueOf(str("mode", "AUTO")) }.getOrDefault(RecMode.AUTO)
         set(v) = setStr("mode", v.name)

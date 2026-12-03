@@ -1,0 +1,99 @@
+package org.privatedialer
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
+import java.util.concurrent.Executors
+
+/**
+ * Archivio condiviso di rubrica e registro chiamate, uno per tutto il processo.
+ *
+ * Una sola lettura serve la schermata principale, la schermata di chiamata e le
+ * registrazioni; se la schermata principale viene ricreata (tema, animazioni)
+ * i dati restano e non si rileggono. Le letture avvengono su un unico thread.
+ */
+object Data {
+    class Snapshot(
+        val contacts: List<Contact>,
+        val people: List<Contact>,
+        val favorites: List<Contact>,
+        val recents: List<RecentCall>,
+        /** Impronta di rubrica e registro al momento della lettura. */
+        val print: String,
+        /** Impostazioni e permessi con cui è stata fatta la lettura. */
+        val sig: String,
+        private val byNumber: Map<String, Contact>,
+    ) {
+        fun contactFor(number: String): Contact? = byNumber[number]
+    }
+
+    @Volatile var snapshot: Snapshot? = null
+        private set
+
+    private val loader = Executors.newSingleThreadExecutor { r -> Thread(r, "dati").apply { isDaemon = true } }
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Rilegge tutto in background e consegna il risultato sul thread grafico. */
+    fun load(ctx: Context, sig: String, done: (Snapshot) -> Unit) {
+        val app = ctx.applicationContext
+        loader.execute {
+            val s = runCatching { read(app, sig) }.getOrElse {
+                Log.w(TAG, "lettura non riuscita", it)
+                Snapshot(emptyList(), emptyList(), emptyList(), emptyList(), "", sig, emptyMap())
+            }
+            snapshot = s
+            main.post { done(s) }
+        }
+    }
+
+    /** Lavoro su rubrica o registro (per esempio eliminazioni), in coda alle letture. */
+    fun io(task: () -> Unit) = loader.execute { runCatching(task).onFailure { Log.w(TAG, "operazione non riuscita", it) } }
+
+    /** Controllo leggero: true se rubrica o registro sono cambiati rispetto all'ultima lettura. */
+    fun checkChanged(ctx: Context, result: (Boolean) -> Unit) {
+        val app = ctx.applicationContext
+        loader.execute {
+            val now = runCatching { Contacts.fingerprint(app) }.getOrDefault("")
+            val changed = now != snapshot?.print
+            main.post { result(changed) }
+        }
+    }
+
+    /** (nome, foto) dal numero: prima dai dati già letti, poi dalla rubrica di sistema. */
+    fun lookup(ctx: Context, number: String): Pair<String, String?>? {
+        if (number.isBlank()) return null
+        snapshot?.let { s ->
+            val key = runCatching { NativeCore.normalize(number) }.getOrDefault(number)
+            s.contactFor(key)?.let { return it.name to it.photo }
+        }
+        return Contacts.lookup(ctx, number)
+    }
+
+    /** Memoria scarsa: si libera tutto, alla prossima apertura si rilegge. */
+    fun clear() {
+        snapshot = null
+    }
+
+    private fun read(app: Context, sig: String): Snapshot {
+        val t0 = SystemClock.elapsedRealtime()
+        // impronta letta prima dei dati: un cambiamento a metà lettura viene visto al prossimo controllo
+        val print = runCatching { Contacts.fingerprint(app) }.getOrDefault("")
+        val contacts = runCatching { Contacts.all(app) }.getOrDefault(emptyList())
+        Contacts.prepareSearch(contacts)
+        val byNumber = HashMap<String, Contact>(contacts.size * 2)
+        contacts.forEach { c ->
+            val key = runCatching { NativeCore.normalize(c.number) }.getOrDefault(c.number)
+            if (key.isNotEmpty()) byNumber.putIfAbsent(key, c)
+        }
+        val recents = runCatching { Contacts.recents(app) }.getOrDefault(emptyList())
+        if (Prefs(app).businessIds) recents.forEach { r ->
+            if (r.name.isNullOrBlank() && r.number.isNotEmpty()) r.business = BusinessDb.name(app, r.number)
+        }
+        Log.i(TAG, "ricarica: ${SystemClock.elapsedRealtime() - t0} ms, ${contacts.size} numeri in rubrica, ${recents.size} righe di registro")
+        return Snapshot(contacts, Contacts.people(contacts), Contacts.favorites(contacts), recents, print, sig, byNumber)
+    }
+
+    private const val TAG = "Dialer"
+}

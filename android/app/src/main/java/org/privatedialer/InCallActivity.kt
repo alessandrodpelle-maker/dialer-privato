@@ -72,7 +72,7 @@ class InCallActivity : BaseActivity() {
     }
 
     private fun contactFor(num: String): Pair<String, String?>? {
-        if (!contactCache.containsKey(num)) contactCache[num] = Contacts.lookup(this, num)
+        if (!contactCache.containsKey(num)) contactCache[num] = Data.lookup(this, num)
         return contactCache[num]
     }
     private fun accountFor(h: android.telecom.PhoneAccountHandle?): String? {

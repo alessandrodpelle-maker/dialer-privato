@@ -86,7 +86,7 @@ class RecordingsActivity : BaseActivity() {
         val ms = parts.getOrNull(0)?.toLongOrNull() ?: f.lastModified()
         val incoming = parts.getOrNull(1) == "in"
         val num = parts.getOrNull(2)?.takeIf { it != "sconosciuto" } ?: ""
-        val contact = Contacts.lookup(this, num)
+        val contact = Data.lookup(this, num)
         row.avatar.setAvatar(contact?.first, num.ifEmpty { "?" }, contact?.second)
         row.title.text = contact?.first ?: num.ifEmpty { "Numero privato" }
         row.title.setTextColor(pal.text)

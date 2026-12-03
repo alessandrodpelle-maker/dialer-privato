@@ -95,26 +95,27 @@ class CardActivity : BaseActivity() {
         previewName.typeface = CallCards.typeface(card?.font ?: 0)
 
         body.removeAllViews()
-        row("Scegli immagine", if (card?.image != null) "Immagine impostata (${card.image.length() / 1024} KB)" else "Dalla galleria, senza dare accesso alle foto") { pickImage() }
-        row("Colore di sfondo", CallCards.COLORS.firstOrNull { it.second == card?.color }?.first ?: "Personalizzato") {
+        row(R.drawable.ic_image, "Scegli immagine", if (card?.image != null) "Immagine impostata (${card.image.length() / 1024} KB)" else "Dalla galleria, senza dare accesso alle foto") { pickImage() }
+        row(R.drawable.ic_color_fill, "Colore di sfondo", CallCards.COLORS.firstOrNull { it.second == card?.color }?.first ?: "Personalizzato") {
             AlertDialog.Builder(this).setTitle("Colore di sfondo")
                 .setItems(CallCards.COLORS.map { it.first }.toTypedArray()) { _, i -> CallCards.setColor(this, k, CallCards.COLORS[i].second); build() }
                 .show()
         }
-        row("Carattere del nome", CallCards.FONTS[card?.font ?: 0]) {
+        row(R.drawable.ic_font, "Carattere del nome", CallCards.FONTS[card?.font ?: 0]) {
             AlertDialog.Builder(this).setTitle("Carattere del nome")
                 .setItems(CallCards.FONTS.toTypedArray()) { _, i -> CallCards.setFont(this, k, i); build() }
                 .show()
         }
-        if (card != null) row("Rimuovi card", "Torna alla schermata di chiamata normale") { CallCards.remove(this, k); build() }
-        row("Suoneria del contatto", ringtoneLabel()) { chooseRingtone() }
+        if (card != null) row(R.drawable.ic_delete, "Rimuovi card", "Torna alla schermata di chiamata normale") { CallCards.remove(this, k); build() }
+        row(R.drawable.ic_ringtone, "Suoneria del contatto", ringtoneLabel()) { chooseRingtone() }
     }
 
-    private fun row(title: String, summary: String?, onClick: () -> Unit) {
+    private fun row(iconRes: Int, title: String, summary: String?, onClick: () -> Unit) {
         val col = vbox(text(title, 16f, pal.text)).apply { if (!summary.isNullOrEmpty()) addView(text(summary, 14f, pal.textSecondary)) }
         body.addView(hbox().apply {
             minimumHeight = dp(64)
-            setPadding(dp(24), dp(12), dp(16), dp(12))
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            addView(icon(iconRes, pal.textSecondary), LinearLayout.LayoutParams(dp(24), dp(24)).apply { rightMargin = dp(32) })
             addView(col, lp(0, WRAP, 1f))
             background = ripple(pal.ripple, null, android.graphics.drawable.ColorDrawable(0xFFFFFFFF.toInt()))
             setOnClickListener { onClick() }
