@@ -709,9 +709,14 @@ def settings_080():
             # il titolo della pagina ha lo stesso testo: si tocca il riepilogo dell'interruttore
             tap("Disattivato", exact=True, wait=2)  # acceso
             shot("24-non-disturbare")
+            seen = set(texts())
+            scroll_down()  # schermo piccolo dell'emulatore: le ultime voci sono più in basso
+            seen |= set(texts())
             for label in ("Inizio", "Giorni", "Eccezioni"):
-                if not any(t == label for t in texts()):
+                if label not in seen:
                     failures.append(f"non disturbare: voce non visibile {label}")
+            sh("input swipe 160 200 160 600 300")  # di nuovo in cima
+            time.sleep(1)
             tap("Dalle ", wait=2)  # spento
             back()
         back()
