@@ -56,7 +56,7 @@ internal fun SettingsActivity.recording() {
 
     header(tr("Formato e qualità"))
     val f = prefs.format
-    choice(tr("Formato"), RecFormat.entries.map { it to it.label }, f, iconRes = R.drawable.ic_audio_file) {
+    choice(tr("Formato"), RecFormat.entries.filter { it.available }.map { it to it.label }, f, iconRes = R.drawable.ic_audio_file) {
         prefs.format = it
         if (prefs.sampleRate !in it.rates) prefs.sampleRate = it.rates.minByOrNull { r -> kotlin.math.abs(r - 16000) }!!
     }

@@ -24,8 +24,30 @@ enum class RecFormat(val id: Int, private val rawLabel: String, val bitrates: Li
         else -> kbps * 1000
     }
 
+    /**
+     * Il telefono ha l'encoder necessario? WAV e MP3 sono in Rust; AAC, Opus e AMR usano quelli di
+     * Android, e alcuni mancano (Opus per esempio su Android 10): quei formati non vengono proposti.
+     */
+    val available: Boolean get() = when (this) {
+        WAV, MP3 -> true
+        AAC -> hasEncoder("audio/mp4a-latm")
+        OPUS -> hasEncoder("audio/opus")
+        AMR_NB -> hasEncoder("audio/3gpp")
+        AMR_WB -> hasEncoder("audio/amr-wb")
+    }
+
     companion object {
         fun of(id: Int) = entries.firstOrNull { it.id == id } ?: AAC
+
+        private val encoders: Set<String> by lazy {
+            runCatching {
+                android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos
+                    .filter { it.isEncoder }.flatMap { it.supportedTypes.asList() }.map { it.lowercase() }.toSet()
+            }.getOrDefault(emptySet())
+        }
+
+        /** Se l'elenco non è leggibile si presume che l'encoder ci sia (comportamento di prima). */
+        private fun hasEncoder(mime: String) = encoders.isEmpty() || mime in encoders
     }
 }
 
@@ -107,7 +129,11 @@ class Prefs(private val ctx: Context) {
         set(v) = setStr("mode", v.name)
     /** Preset AAudio in modalità stock: 0 riconoscimento vocale, 1 comunicazione, 2 non elaborato, 3 generico. */
     var preset get() = int("preset", 0); set(v) = setInt("preset", v)
-    var format: RecFormat get() = RecFormat.of(int("rec_format", RecFormat.AAC.id)); set(v) = setInt("rec_format", v.id)
+    /** Formato scelto; se su questo telefono non è disponibile si registra in AAC, poi MP3. */
+    var format: RecFormat
+        get() = RecFormat.of(int("rec_format", RecFormat.AAC.id)).takeIf { it.available }
+            ?: if (RecFormat.AAC.available) RecFormat.AAC else RecFormat.MP3
+        set(v) = setInt("rec_format", v.id)
     var sampleRate get() = int("rec_rate", 16000); set(v) = setInt("rec_rate", v)
     var bitrateKbps get() = int("rec_kbps_${format.id}", format.defBitrate); set(v) = setInt("rec_kbps_${format.id}", v)
     /** MP3: 0 migliore … 9 peggiore */

@@ -474,9 +474,15 @@ def set_format(label):
 def record_formats():
     """Una breve chiamata registrata per ogni formato: ognuno deve avviarsi, chiudersi e scrivere un file."""
     sh("log -t dialer_core inizio-prova-formati")  # segnaposto: il registro non si cancella
+    skipped = set()
     for label, codec in FORMATS:
         if not set_format(label):
-            failures.append(f"formato {label}: non selezionabile")
+            if codec == "Opus" and SDK < 30:
+                # Android 10 non ha l'encoder Opus: l'app non lo propone (corretto)
+                print("  Opus non proposto su Android 10 (nessun encoder): corretto")
+                skipped.add(codec)
+            else:
+                failures.append(f"formato {label}: non selezionabile")
             continue
         sh("input keyevent KEYCODE_HOME")
         time.sleep(2)
@@ -500,6 +506,8 @@ def record_formats():
     closed = [int(n) for n in re.findall(r"registrazione chiusa: (\d+) campioni", log)]
     sizes = [int(b) for b in re.findall(r"file registrazione: \.\w+ (\d+) byte", log)]
     for i, (label, codec) in enumerate(FORMATS):
+        if codec in skipped:
+            continue
         got = next((j for j, (c, _) in enumerate(started) if c == codec), None)
         if got is None:
             failures.append(f"formato {label}: registrazione non avviata")
@@ -740,7 +748,8 @@ def main(apk):
     sh("input keyevent KEYCODE_HOME")
     time.sleep(15)
     usage("in background dopo 15 s")
-    step("tocchi casuali (monkey)", monkey)
+    # Android 10 sull'emulatore è molto più lento: meno eventi, stessi controlli
+    step("tocchi casuali (monkey)", lambda: monkey(4000 if SDK >= 30 else 1000))
     bs = sh(f"dumpsys batterystats {PKG}", timeout=90)
     wl = [l.strip() for l in bs.splitlines() if "wake lock" in l.lower() and PKG in l]
     print("=== CONSUMI")
