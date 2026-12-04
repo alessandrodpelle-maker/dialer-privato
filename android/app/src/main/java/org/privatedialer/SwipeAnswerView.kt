@@ -189,13 +189,18 @@ class SwipeAnswerView(
 
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(info)
-        info.addAction(AccessibilityNodeInfo.AccessibilityAction(ACTION_ANSWER, tr("Rispondi")))
-        info.addAction(AccessibilityNodeInfo.AccessibilityAction(ACTION_DECLINE, tr("Rifiuta")))
+        if (done) return
+        // doppio tocco di TalkBack = rispondi (o apri, nello sblocco); rifiuta tra le azioni
+        val main = if (allowDecline) tr("Rispondi") else tr("Apri")
+        info.isClickable = true
+        info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, main))
+        info.addAction(AccessibilityNodeInfo.AccessibilityAction(ACTION_ANSWER, main))
+        if (allowDecline) info.addAction(AccessibilityNodeInfo.AccessibilityAction(ACTION_DECLINE, tr("Rifiuta")))
     }
 
     override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean = when (action) {
-        ACTION_ANSWER -> { if (!done) finishGesture(-maxTravel, onAnswer); true }
-        ACTION_DECLINE -> { if (!done && allowDecline) finishGesture(maxTravel, onDecline); true }
+        AccessibilityNodeInfo.ACTION_CLICK, ACTION_ANSWER -> { if (!done) finishGesture(-maxTravel, onAnswer); true }
+        ACTION_DECLINE -> { if (!done && allowDecline) finishGesture(maxTravel, onDecline); allowDecline }
         else -> super.performAccessibilityAction(action, arguments)
     }
 

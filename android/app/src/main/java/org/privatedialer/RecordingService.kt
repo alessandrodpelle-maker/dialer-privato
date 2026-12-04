@@ -130,7 +130,7 @@ class RecordingService : Service() {
     }
 
     private fun silenced(rec: AudioRecord): Boolean? =
-        if (Build.VERSION.SDK_INT >= 29) runCatching { rec.activeRecordingConfiguration?.isClientSilenced }.getOrNull() else null
+        runCatching { rec.activeRecordingConfiguration?.isClientSilenced }.getOrNull()
 
     private fun startCapture(sources: List<Int>, rate: Int, channels: Int, probe: Boolean): String? {
         var idx = sources.indexOfFirst { s -> open(s, rate, channels)?.also { it.release() } != null }
@@ -196,7 +196,7 @@ class RecordingService : Service() {
                 rec?.let { runCatching { it.stop() }; it.release() }
                 val src = sources.getOrNull(idx)?.let(::sourceName) ?: "-"
                 diag.append(" · usata ").append(src)
-                if (Build.VERSION.SDK_INT >= 29 && blocks > 0) {
+                if (blocks > 0) {
                     diag.append(" · audio bloccato ").append(silentBlocks * 100 / blocks).append("% del tempo")
                 }
                 lastDiag = diag.toString()
