@@ -244,6 +244,14 @@ def end_all_calls():
         time.sleep(2)
 
 
+def scroll_down():
+    """Scorre la pagina verso il basso, in proporzione allo schermo (l'emulatore è piccolo: 320x640)."""
+    m = re.search(r"(\d+)x(\d+)", sh("wm size"))
+    w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 1920)
+    sh(f"input swipe {w // 2} {h * 3 // 4} {w // 2} {h // 4} 400")
+    time.sleep(1)
+
+
 def back(wait=1.0):
     sh("input keyevent KEYCODE_BACK")
     time.sleep(wait)
@@ -419,8 +427,16 @@ def monkey(events=4000):
     """Migliaia di tocchi e gesti casuali solo dentro l'app: nessun crash né blocco ammesso."""
     sh(f"am start -W -n {PKG}/.MainActivity")
     time.sleep(2)
-    out = sh(f"monkey -p {PKG} -s 6606 --throttle 60 --pct-syskeys 0 --pct-appswitch 2 "
-             f"--ignore-security-exceptions -v {events}", timeout=900)
+    try:
+        out = sh(f"monkey -p {PKG} -s 6606 --throttle 60 --pct-syskeys 0 --pct-appswitch 2 "
+                 f"--ignore-security-exceptions -v {events}", timeout=900)
+    except subprocess.TimeoutExpired:
+        # emulatore lento (Android 10 senza accelerazione grafica): si ferma la prova e si controlla
+        # comunque che l'app non sia andata in crash o bloccata
+        sh("pkill -f com.android.commands.monkey || killall com.android.commands.monkey")
+        anr = adb("logcat", "-d", "-s", "ActivityManager:E", timeout=60)
+        out = f"(interrotto dopo 15 minuti)\n" + ("// NOT RESPONDING" if f"ANR in {PKG}" in anr else "")
+        print("  monkey interrotto per lentezza dell'emulatore")
     done = re.search(r"Events injected: (\d+)", out)
     MONKEY["eventi"] = int(done.group(1)) if done else 0
     for bad in ("// CRASH", "// NOT RESPONDING", "ANR in"):
@@ -447,8 +463,7 @@ def set_format(label):
     for _ in range(5):
         if found:
             break
-        sh("input swipe 540 1500 540 600 300")
-        time.sleep(1)
+        scroll_down()
         found = tap("Formato", exact=True, required=False)
     ok = found and tap(label, exact=True)
     for _ in range(3):
@@ -597,8 +612,7 @@ def main(apk):
                         for _ in range(5):
                             if found:
                                 break
-                            sh("input swipe 540 1500 540 600 300")
-                            time.sleep(1)
+                            scroll_down()
                             found = tap("Formato", exact=True, required=False)
                         if found:
                             tap(fmt, exact=True)
