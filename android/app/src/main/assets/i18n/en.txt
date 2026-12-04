@@ -476,3 +476,72 @@
 476	Call failed: dial 112 from the phone's lock screen
 477	Never block contacts
 478	Numbers in your contacts always get through, even if foreign or on a spam list
+479	Blue
+480	Light blue
+481	Teal
+482	Green
+483	Lime
+484	Amber
+485	Orange
+486	Red
+487	Pink
+488	Blocked
+489	No answer
+491	System colour
+492	Custom ({0})
+493	Accent colour
+494	Customise
+495	Preview
+496	Adjusted to stay readable: {0}
+497	Hue
+498	Saturation
+499	Lightness
+500	Apply
+501	Speed dial
+502	Encrypted backup
+503	Export or import settings, lists, cards and recordings
+504	The file is protected by a password you choose: without it, nobody can read it. The app never sends it anywhere; you decide where to save it. The PIN and the app lock stay on this phone only.
+505	Export backup
+506	Create an encrypted file
+507	Import backup
+508	Shows the contents before changing anything
+509	Password (at least {0} characters)
+510	Repeat the password
+511	Include recordings ({0}, {1})
+512	If you forget the password, the backup cannot be recovered.
+513	At least {0} characters
+514	The passwords do not match
+515	Creating backup…
+516	Backup saved
+517	Backup failed: {0}
+518	Backup password
+519	Open
+520	Checking the file…
+521	Wrong password or invalid file.
+522	Nothing has been changed.
+523	Call cards
+524	Created on {0} with version {1}
+525	The backup is empty
+526	Merge: only add what is missing
+527	Replace the chosen parts
+528	Recordings already on the phone are never duplicated.
+529	Backup contents
+530	Import
+531	Importing…
+532	Import complete · {0} recordings added
+533	Import complete
+534	{0} keys assigned · long press 2 to 9
+535	Backup
+536	Speed dial {0}
+537	No contact is assigned to this key. Do you want to choose one?
+538	Choose
+539	No contacts
+540	Key {0}: {1}
+541	Long press a key from 2 to 9 on the empty dial pad to call the assigned contact.
+542	Key {0}
+543	Not assigned
+544	Change contact
+545	Remove
+546	Duration {0}
+547	Time {0}
+548	Call details

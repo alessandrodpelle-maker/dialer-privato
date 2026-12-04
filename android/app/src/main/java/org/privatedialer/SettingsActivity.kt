@@ -70,6 +70,7 @@ class SettingsActivity : BaseActivity() {
             "blocked" -> blocked()
             "spam" -> spam()
             "about" -> about()
+            "backup" -> backupPage()
             else -> main()
         }
     }
@@ -164,6 +165,9 @@ class SettingsActivity : BaseActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
         val uri = data?.data
+        if (requestCode == REQ_BACKUP_SAVE || requestCode == REQ_BACKUP_OPEN) {
+            backupResult(requestCode, if (resultCode == RESULT_OK) uri else null); return
+        }
         if (requestCode != REQ_LIST || resultCode != RESULT_OK || uri == null) return
         Thread {
             val msg = runCatching { SpamLists.import(applicationContext, uri) }.getOrElse { tr("Importazione non riuscita: {0}", it.message) }
@@ -175,10 +179,12 @@ class SettingsActivity : BaseActivity() {
         const val EXTRA_PAGE = "page"
         const val PROJECT_URL = "github.com/alessandrodpelle-maker/dialer-privato"
         internal const val REQ_LIST = 7
+        internal const val REQ_BACKUP_SAVE = 8
+        internal const val REQ_BACKUP_OPEN = 9
         private val TITLES get() = mapOf(
             "main" to tr("Impostazioni"), "display" to tr("Aspetto"), "calls" to tr("Chiamate"), "quick" to tr("Risposte rapide"), "speed" to tr("Chiamata rapida"),
             "network" to tr("Rete e SIM"), "recording" to tr("Registrazione"), "security" to tr("Sicurezza e privacy"),
-            "blocked" to tr("Numeri bloccati"), "spam" to tr("Filtro spam e ID chiamante"), "about" to tr("Informazioni"),
+            "blocked" to tr("Numeri bloccati"), "spam" to tr("Filtro spam e ID chiamante"), "about" to tr("Informazioni"), "backup" to tr("Backup cifrato"),
         )
     }
 }

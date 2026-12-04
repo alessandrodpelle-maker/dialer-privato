@@ -34,6 +34,9 @@ internal fun SettingsActivity.security() {
 
     header(tr("Blocco app"))
     lock()
+
+    header(tr("Backup"))
+    backupRow()
 }
 
 internal fun SettingsActivity.blocked() {

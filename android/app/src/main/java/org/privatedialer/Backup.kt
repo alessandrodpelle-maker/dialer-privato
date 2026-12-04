@@ -53,6 +53,10 @@ object Backup {
 
     /** File di impostazioni e cartelle, con la parte a cui appartengono. La cassaforte delle chiavi non esce mai. */
     private val PREFS = mapOf("settings" to Part.SETTINGS, "speed_dial" to Part.SPEED, "spamlists" to Part.SPAM, "cards" to Part.CARDS)
+    /** Impostazioni legate a questo telefono: non escono e non vengono toccate dall'importazione (PIN e blocco compresi). */
+    private val LOCAL_KEYS = setOf("lock_mode", "lock_pin", "lock_timeout", "battery_asked", "call_account", "connector_hint", "connector_step", "rec_diag")
+    private fun local(name: String, key: String) = name == "settings" && key in LOCAL_KEYS
+
     private val DIRS = mapOf("spamlists" to Part.SPAM, "cards" to Part.CARDS, "recordings" to Part.RECORDINGS)
 
     // ---------- cifratura a blocchi ----------
@@ -160,6 +164,7 @@ object Backup {
     private fun prefsJson(ctx: Context, name: String): JSONObject {
         val o = JSONObject()
         ctx.getSharedPreferences(name, Context.MODE_PRIVATE).all.forEach { (k, v) ->
+            if (local(name, k)) return@forEach
             o.put(k, when (v) {
                 is Boolean -> JSONObject().put("t", "b").put("v", v)
                 is Int -> JSONObject().put("t", "i").put("v", v)
@@ -176,9 +181,9 @@ object Backup {
     private fun applyPrefs(ctx: Context, name: String, data: JSONObject, replace: Boolean) {
         val p = ctx.getSharedPreferences(name, Context.MODE_PRIVATE)
         val e = p.edit()
-        if (replace) e.clear()
+        if (replace) p.all.keys.filterNot { local(name, it) }.forEach { e.remove(it) }
         data.keys().forEach { k ->
-            if (!replace && p.contains(k)) return@forEach
+            if (local(name, k) || (!replace && p.contains(k))) return@forEach
             val o = data.getJSONObject(k)
             when (o.getString("t")) {
                 "b" -> e.putBoolean(k, o.getBoolean("v"))

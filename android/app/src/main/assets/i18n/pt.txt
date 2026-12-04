@@ -476,3 +476,72 @@
 476	A chamada falhou: ligue 112 a partir do ecrã de bloqueio do telefone
 477	Nunca bloquear contactos
 478	Os números dos seus contactos passam sempre, mesmo estrangeiros ou numa lista antispam
+479	Azul
+480	Azul-claro
+481	Verde-azulado
+482	Verde
+483	Lima
+484	Âmbar
+485	Laranja
+486	Vermelho
+487	Rosa
+488	Bloqueada
+489	Sem resposta
+491	Cor do sistema
+492	Personalizada ({0})
+493	Cor de destaque
+494	Personalizar
+495	Pré-visualização
+496	Ajustada para continuar legível: {0}
+497	Matiz
+498	Saturação
+499	Luminosidade
+500	Aplicar
+501	Marcação rápida
+502	Cópia de segurança encriptada
+503	Exportar ou importar definições, listas, fichas e gravações
+504	O ficheiro está protegido por uma palavra-passe escolhida por si: sem ela, ninguém o consegue ler. A app não o envia para lado nenhum, é o utilizador que decide onde o guardar. O PIN e o bloqueio da app ficam apenas neste telemóvel.
+505	Exportar cópia
+506	Criar um ficheiro encriptado
+507	Importar cópia
+508	Mostra o conteúdo antes de alterar alguma coisa
+509	Palavra-passe (pelo menos {0} caracteres)
+510	Repita a palavra-passe
+511	Incluir gravações ({0}, {1})
+512	Se esquecer a palavra-passe, a cópia não pode ser recuperada.
+513	Pelo menos {0} caracteres
+514	As palavras-passe não coincidem
+515	A criar a cópia…
+516	Cópia guardada
+517	Falha na cópia: {0}
+518	Palavra-passe da cópia
+519	Abrir
+520	A verificar o ficheiro…
+521	Palavra-passe errada ou ficheiro inválido.
+522	Nada foi alterado.
+523	Fichas de chamada
+524	Criada em {0} com a versão {1}
+525	A cópia está vazia
+526	Juntar: adicionar só o que falta
+527	Substituir as partes escolhidas
+528	As gravações já existentes nunca são duplicadas.
+529	Conteúdo da cópia
+530	Importar
+531	A importar…
+532	Importação concluída · {0} gravações adicionadas
+533	Importação concluída
+534	{0} teclas atribuídas · toque longo de 2 a 9
+535	Cópia de segurança
+536	Marcação rápida {0}
+537	Não há nenhum contacto atribuído a esta tecla. Quer escolher um?
+538	Escolher
+539	Sem contactos
+540	Tecla {0}: {1}
+541	Mantenha premida uma tecla de 2 a 9 com o teclado vazio para ligar ao contacto atribuído.
+542	Tecla {0}
+543	Não atribuída
+544	Alterar contacto
+545	Remover
+546	Duração {0}
+547	Hora {0}
+548	Detalhes da chamada

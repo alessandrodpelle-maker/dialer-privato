@@ -476,3 +476,72 @@
 476	Chiamata non riuscita: componi 112 dalla schermata di blocco del telefono
 477	Non bloccare mai i contatti
 478	I numeri in rubrica passano sempre, anche se sono esteri o in una lista antispam
+479	Blu
+480	Azzurro
+481	Verde acqua
+482	Verde
+483	Lime
+484	Ambra
+485	Arancione
+486	Rosso
+487	Rosa
+488	Bloccata
+489	Nessuna risposta
+491	Colore di sistema
+492	Personalizzato ({0})
+493	Colore d'accento
+494	Personalizza
+495	Anteprima
+496	Corretto per restare leggibile: {0}
+497	Tinta
+498	Saturazione
+499	Luminosità
+500	Applica
+501	Chiamata rapida
+502	Backup cifrato
+503	Esporta o importa impostazioni, liste, schede e registrazioni
+504	Il file è protetto da una password scelta da te: senza, nessuno può leggerlo. L'app non lo invia da nessuna parte, decidi tu dove salvarlo. Il PIN e il blocco dell'app restano solo su questo telefono.
+505	Esporta backup
+506	Crea un file cifrato
+507	Importa backup
+508	Mostra il contenuto prima di modificare qualcosa
+509	Password (almeno {0} caratteri)
+510	Ripeti la password
+511	Includi le registrazioni ({0}, {1})
+512	Se dimentichi la password il backup non si può recuperare.
+513	Almeno {0} caratteri
+514	Le password non coincidono
+515	Creazione del backup…
+516	Backup salvato
+517	Backup non riuscito: {0}
+518	Password del backup
+519	Apri
+520	Verifica del file…
+521	Password errata o file non valido.
+522	Non è stato modificato nulla.
+523	Schede chiamata
+524	Creato il {0} con la versione {1}
+525	Il backup è vuoto
+526	Unisci: aggiungi solo ciò che manca
+527	Sostituisci le parti scelte
+528	Le registrazioni già presenti non vengono mai duplicate.
+529	Contenuto del backup
+530	Importa
+531	Importazione…
+532	Importazione completata · {0} registrazioni aggiunte
+533	Importazione completata
+534	{0} tasti assegnati · pressione lunga da 2 a 9
+535	Backup
+536	Chiamata rapida {0}
+537	Nessun contatto assegnato a questo tasto. Vuoi sceglierne uno?
+538	Scegli
+539	Nessun contatto in rubrica
+540	Tasto {0}: {1}
+541	Tieni premuto un tasto da 2 a 9 sul tastierino vuoto per chiamare il contatto assegnato.
+542	Tasto {0}
+543	Non assegnato
+544	Cambia contatto
+545	Togli
+546	Durata {0}
+547	Ora {0}
+548	Dettagli chiamata

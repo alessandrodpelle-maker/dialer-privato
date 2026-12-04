@@ -38,6 +38,8 @@ data class RecentCall(
 ) {
     /** Id di tutte le chiamate raggruppate in questa riga (per eliminarle insieme). */
     val ids = ArrayList<Long>(1).apply { add(id) }
+    /** Data e durata di ogni chiamata della riga, dalla più recente (per la finestra dei dettagli). */
+    val calls = ArrayList<Pair<Long, Long>>(1).apply { add(date to duration) }
 }
 
 /** Accesso locale a rubrica, registro chiamate e numeri bloccati di sistema. */
@@ -106,6 +108,7 @@ object Contacts {
                 if (last != null && last.type == type && NativeCore.sameNumber(last.number, number)) {
                     last.count++
                     last.ids += c.getLong(0)
+                    last.calls += c.getLong(4) to c.getLong(5)
                     continue
                 }
                 // tipo di numero solo per i contatti in rubrica; "Personalizzato" senza etichetta non dice nulla

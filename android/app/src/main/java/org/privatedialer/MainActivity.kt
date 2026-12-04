@@ -120,7 +120,7 @@ class MainActivity : BaseActivity() {
         val recentsList = list(recentsAdapter).apply {
             setOnItemClickListener { _, _, pos, _ ->
                 val c = recentsAdapter.items[pos]
-                if (selecting) toggleSelected(c) else NumberActions.show(this@MainActivity, c.number, c.name, ::reload)
+                if (selecting) toggleSelected(c) else NumberActions.show(this@MainActivity, c.number, c.name, ::reload) { showCallDetails(c) }
             }
             setOnItemLongClickListener { _, v, pos, _ ->
                 v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
