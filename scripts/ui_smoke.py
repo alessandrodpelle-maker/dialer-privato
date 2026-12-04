@@ -584,6 +584,8 @@ def main(apk):
     # schermo sempre acceso durante la prova (altrimenti i passi finali non trovano l'interfaccia)
     sh("svc power stayon true")
     sh("settings put system screen_off_timeout 1800000")
+    # registro più grande: la prova è lunga e le righe dei primi passi non devono essere sovrascritte
+    adb("logcat", "-G", "16M")
     adb("logcat", "-c")
     sh("dumpsys batterystats --reset")
     # come sul telefono dopo il "Consenti": batteria senza limitazioni (niente finestra al primo avvio)
