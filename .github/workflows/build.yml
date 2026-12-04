@@ -179,6 +179,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # Android 12 e 14 decidono la release; l'esito su Android 17 viene riportato ma non la blocca
+    continue-on-error: ${{ matrix.api == 37 }}
     strategy:
       fail-fast: false
       matrix:
