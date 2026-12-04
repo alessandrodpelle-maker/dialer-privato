@@ -77,6 +77,24 @@ class Prefs(private val ctx: Context) {
     var lockTimeoutSec get() = int("lock_timeout", 30); set(v) = setInt("lock_timeout", v)
     var lockPinHash get() = str("lock_pin", ""); set(v) = setStr("lock_pin", v)
 
+    // --- Privacy dello schermo ---
+    /** Blocca screenshot, registrazioni dello schermo e anteprima nelle app recenti (spento di default). */
+    var blockScreenshots get() = bool("no_screenshots", false); set(v) = setBool("no_screenshots", v)
+    /** Sulla schermata di blocco le notifiche non mostrano nomi e numeri (attivo di default). */
+    var discreetLock get() = bool("discreet_lock", true); set(v) = setBool("discreet_lock", v)
+
+    // --- Non disturbare programmato (spento di default) ---
+    var dndOn get() = bool("dnd_on", false); set(v) = setBool("dnd_on", v)
+    /** Minuti dalla mezzanotte. */
+    var dndFrom get() = int("dnd_from", 22 * 60); set(v) = setInt("dnd_from", v)
+    var dndTo get() = int("dnd_to", 7 * 60); set(v) = setInt("dnd_to", v)
+    /** Giorni attivi come bit: 1 = lunedì … 64 = domenica (giorno in cui inizia la fascia). */
+    var dndDays get() = int("dnd_days", 127); set(v) = setInt("dnd_days", v)
+    /** Chi squilla lo stesso: 0 nessuno, 1 preferiti, 2 tutti i contatti. */
+    var dndAllow get() = int("dnd_allow", 1); set(v) = setInt("dnd_allow", v)
+    /** Chi richiama entro 15 minuti squilla (probabile urgenza). */
+    var dndRepeat get() = bool("dnd_repeat", true); set(v) = setBool("dnd_repeat", v)
+
     // --- Suoni ---
     var dialpadTones get() = bool("dialpad_tones", false); set(v) = setBool("dialpad_tones", v)
     var dialpadHaptics get() = bool("dialpad_haptics", true); set(v) = setBool("dialpad_haptics", v)

@@ -44,6 +44,30 @@ object Telephony {
         return PhoneAccountHandle(cn, s.substring(i + 1))
     }
 
+    // ---- SIM preferita per numero (es. lavoro con una SIM, famiglia con l'altra) ----
+
+    private fun simPrefs(ctx: Context) = ctx.getSharedPreferences("sim_pref", Context.MODE_PRIVATE)
+
+    fun simFor(ctx: Context, number: String): PhoneAccountHandle? =
+        Data.key(number).takeIf { it.isNotEmpty() }?.let { simPrefs(ctx).getString(it, null) }?.let { deserialize(it) }
+
+    fun setSimFor(ctx: Context, number: String, h: PhoneAccountHandle?) {
+        val k = Data.key(number).takeIf { it.isNotEmpty() } ?: return
+        simPrefs(ctx).edit().apply { if (h == null) remove(k) else putString(k, serialize(h)) }.apply()
+    }
+
+    /** Scelta della SIM per un numero: "chiedi / predefinita" oppure una delle SIM. */
+    fun pickSimFor(a: Activity, number: String) {
+        val accounts = accounts(a)
+        val cur = simFor(a, number)
+        val labels = listOf(tr("Come da impostazioni")) + accounts.map { it.label }
+        val idx = accounts.indexOfFirst { it.handle == cur } + 1
+        AlertDialog.Builder(a).setTitle(tr("SIM preferita per {0}", number))
+            .setSingleChoiceItems(labels.toTypedArray(), idx) { d, i ->
+                setSimFor(a, number, if (i == 0) null else accounts[i - 1].handle); d.dismiss()
+            }.setNegativeButton(tr("Annulla"), null).show()
+    }
+
     /** Chiama rispettando l'account preferito (o chiedendo, se ce n'è più d'uno). */
     fun placeCall(activity: Activity, raw: String) {
         val number = NativeCore.normalize(raw)
@@ -53,7 +77,8 @@ object Telephony {
             return
         }
         val accounts = accounts(activity)
-        val preferred = deserialize(Prefs(activity).callAccount)?.takeIf { p -> accounts.any { it.handle == p } }
+        // prima la SIM scelta per questo numero, poi quella generale; se non c'è più, si chiede
+        val preferred = (simFor(activity, number) ?: deserialize(Prefs(activity).callAccount))?.takeIf { p -> accounts.any { it.handle == p } }
         when {
             preferred != null || accounts.size <= 1 -> doCall(activity, number, preferred)
             else -> AlertDialog.Builder(activity)

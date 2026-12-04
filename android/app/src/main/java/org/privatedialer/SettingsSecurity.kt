@@ -35,6 +35,18 @@ internal fun SettingsActivity.security() {
     header(tr("Blocco app"))
     lock()
 
+    header(tr("Schermo e notifiche"))
+    switchRow(
+        tr("Blocca gli screenshot"),
+        tr("Niente screenshot o registrazioni dello schermo nell'app, e anteprima nascosta tra le app recenti"),
+        { prefs.blockScreenshots }, iconRes = R.drawable.ic_screenshot_block,
+    ) { prefs.blockScreenshots = it; recreate() }
+    switchRow(
+        tr("Notifiche discrete sulla schermata di blocco"),
+        tr("A telefono bloccato le notifiche non mostrano nomi e numeri"),
+        { prefs.discreetLock }, iconRes = R.drawable.ic_lock_screen,
+    ) { prefs.discreetLock = it }
+
     header(tr("Backup"))
     backupRow()
 }

@@ -92,6 +92,7 @@ internal fun SettingsActivity.calls() {
     val qr = prefs.quickResponses()
     row(tr("Risposte rapide"), tr("{0} messaggi per rifiutare con un SMS", qr.size), R.drawable.ic_quickreply) { open("quick") }
     row(tr("Chiamata rapida"), tr("{0} tasti assegnati · pressione lunga da 2 a 9", SpeedDial.all(this).size), R.drawable.ic_flash_on) { open("speed") }
+    row(tr("Non disturbare programmato"), quietSummary(), R.drawable.ic_do_not_disturb) { open("quiet") }
 
     header(tr("Suoni e tastierino"))
     row(tr("Suoneria e vibrazione del telefono"), tr("Si cambiano nelle impostazioni audio di sistema"), R.drawable.ic_volume_up) { Telephony.openSounds(this) }

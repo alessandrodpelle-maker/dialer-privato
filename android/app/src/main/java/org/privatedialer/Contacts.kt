@@ -240,3 +240,22 @@ object Blocked {
     fun isBlocked(ctx: Context, number: String) =
         runCatching { BlockedNumberContract.isBlocked(ctx, number) }.getOrDefault(false)
 }
+
+/** Preferiti (stella della rubrica di sistema): lettura e modifica per numero. */
+object Favorites {
+    /** (id contatto, è preferito) per il numero, o null se non è in rubrica. */
+    fun state(ctx: android.content.Context, number: String): Pair<Long, Boolean>? = runCatching {
+        if (number.isEmpty() || ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return null
+        val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+        ctx.contentResolver.query(uri, arrayOf(ContactsContract.PhoneLookup._ID, ContactsContract.PhoneLookup.STARRED), null, null, null)
+            ?.use { c -> if (c.moveToFirst()) c.getLong(0) to (c.getInt(1) == 1) else null }
+    }.getOrNull()
+
+    /** true se la modifica è riuscita. */
+    fun set(ctx: android.content.Context, contactId: Long, starred: Boolean): Boolean = runCatching {
+        val v = android.content.ContentValues().apply { put(ContactsContract.Contacts.STARRED, if (starred) 1 else 0) }
+        ctx.contentResolver.update(
+            ContactsContract.Contacts.CONTENT_URI, v, "${ContactsContract.Contacts._ID} = ?", arrayOf(contactId.toString()),
+        ) > 0
+    }.getOrDefault(false)
+}

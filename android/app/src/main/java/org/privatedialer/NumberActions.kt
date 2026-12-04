@@ -22,6 +22,24 @@ object NumberActions {
             a.getSystemService(ClipboardManager::class.java)!!.setPrimaryClip(ClipData.newPlainText("numero", number))
             Toast.makeText(a, tr("Numero copiato"), Toast.LENGTH_SHORT).show()
         }
+        if (Telephony.accounts(a).size > 1) {
+            val cur = Telephony.simFor(a, number)?.let { h -> Telephony.accounts(a).firstOrNull { it.handle == h }?.label }
+            items += MenuEntry(R.drawable.ic_sim_card, if (cur != null) tr("SIM preferita: {0}", cur) else tr("SIM preferita")) { Telephony.pickSimFor(a, number) }
+        }
+        val fav = if (known) Favorites.state(a, number) else null
+        if (fav != null) {
+            val (id, starred) = fav
+            items += MenuEntry(if (starred) R.drawable.ic_star else R.drawable.ic_star_border, if (starred) tr("Togli dai preferiti") else tr("Aggiungi ai preferiti")) {
+                if (a.checkSelfPermission(android.Manifest.permission.WRITE_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    a.requestPermissions(arrayOf(android.Manifest.permission.WRITE_CONTACTS), 11)
+                    Toast.makeText(a, tr("Consenti la modifica dei contatti e riprova"), Toast.LENGTH_LONG).show()
+                } else if (Favorites.set(a, id, !starred)) {
+                    Toast.makeText(a, if (starred) tr("Tolto dai preferiti") else tr("Aggiunto ai preferiti"), Toast.LENGTH_SHORT).show()
+                    Data.clear()
+                    onChanged()
+                } else Toast.makeText(a, tr("Modifica non riuscita"), Toast.LENGTH_SHORT).show()
+            }
+        }
         if (known) {
             items += MenuEntry(R.drawable.ic_contact_phone, tr("Card di chiamata e suoneria")) {
                 a.startActivity(

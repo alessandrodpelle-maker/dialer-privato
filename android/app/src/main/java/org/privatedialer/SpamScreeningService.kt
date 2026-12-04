@@ -44,16 +44,18 @@ class SpamScreeningService : CallScreeningService() {
             respondToCall(details, allow); return
         }
         val prefs = Prefs(this)
-        if (!prefs.spamEnabled) {
-            respondToCall(details, allow); return
-        }
         val number = details.handle?.schemeSpecificPart ?: ""
         val hidden = details.handlePresentation != TelecomManager.PRESENTATION_ALLOWED
         val inContacts = number.isNotEmpty() &&
             (Contacts.nameFor(this, number) != null || Data.snapshot?.contactFor(Data.key(number)) != null)
+        // chiamata ammessa: squilla, oppure arriva senza suoneria se è attivo il non disturbare programmato
+        val pass = if (Quiet.shouldSilence(this, number, inContacts)) CallResponse.Builder().setSilenceCall(true).build() else allow
+        if (!prefs.spamEnabled) {
+            respondToCall(details, pass); return
+        }
         // contatti sempre ammessi: nessuna regola, lista o controllo li blocca
         if (inContacts && prefs.neverBlockContacts) {
-            respondToCall(details, allow); return
+            respondToCall(details, pass); return
         }
         var verdict = runCatching {
             NativeCore.spamVerdict(
@@ -75,7 +77,7 @@ class SpamScreeningService : CallScreeningService() {
                 .any { runCatching { NativeCore.matchesPattern(it, number, prefs.countryCode) }.getOrDefault(false) }
         ) verdict = V_RISKY
         if (verdict == 0) {
-            respondToCall(details, allow)
+            respondToCall(details, pass)
             runCatching { SpamLists.refreshDue(this) }
             return
         }
@@ -99,7 +101,13 @@ class SpamScreeningService : CallScreeningService() {
             .setContentTitle(if (silenced) tr("Chiamata silenziata") else tr("Chiamata bloccata"))
             .setContentText("$who · $why")
             .setAutoCancel(true)
-            .build()
-        runCatching { getSystemService(NotificationManager::class.java)?.notify(who.hashCode(), n) }
+        if (Prefs(this).discreetLock) {
+            // sulla schermata di blocco: niente numero né motivo
+            n.setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(
+                Notification.Builder(this, App.CH_SPAM).setSmallIcon(R.drawable.ic_block)
+                    .setContentTitle(if (silenced) tr("Chiamata silenziata") else tr("Chiamata bloccata")).build(),
+            )
+        }
+        runCatching { getSystemService(NotificationManager::class.java)?.notify(who.hashCode(), n.build()) }
     }
 }
