@@ -63,6 +63,7 @@ class SettingsActivity : BaseActivity() {
             "display" -> display()
             "calls" -> calls()
             "quick" -> quick()
+            "speed" -> speedDialPage()
             "network" -> network()
             "recording" -> recording()
             "security" -> security()
@@ -175,7 +176,7 @@ class SettingsActivity : BaseActivity() {
         const val PROJECT_URL = "github.com/alessandrodpelle-maker/dialer-privato"
         internal const val REQ_LIST = 7
         private val TITLES get() = mapOf(
-            "main" to tr("Impostazioni"), "display" to tr("Aspetto"), "calls" to tr("Chiamate"), "quick" to tr("Risposte rapide"),
+            "main" to tr("Impostazioni"), "display" to tr("Aspetto"), "calls" to tr("Chiamate"), "quick" to tr("Risposte rapide"), "speed" to tr("Chiamata rapida"),
             "network" to tr("Rete e SIM"), "recording" to tr("Registrazione"), "security" to tr("Sicurezza e privacy"),
             "blocked" to tr("Numeri bloccati"), "spam" to tr("Filtro spam e ID chiamante"), "about" to tr("Informazioni"),
         )
