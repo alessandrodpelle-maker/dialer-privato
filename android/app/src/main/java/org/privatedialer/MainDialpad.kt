@@ -118,7 +118,8 @@ internal fun MainActivity.setDigits(s: String) {
 }
 
 internal fun MainActivity.showDialpad(show: Boolean) {
-    dialpad.visibility = if (show) View.VISIBLE else View.GONE
+    if (show) ensureDialpad()
+    if (dialpadReady) dialpad.visibility = if (show) View.VISIBLE else View.GONE
     dialFab.visibility = if (show) View.GONE else View.VISIBLE
     bottomNav.visibility = if (show) View.GONE else View.VISIBLE
     if (show) {
@@ -129,7 +130,7 @@ internal fun MainActivity.showDialpad(show: Boolean) {
             dialpad.translationY = dpf(400f)
             dialpad.animate().translationY(0f).setDuration(d).start()
         } else dialpad.translationY = 0f
-    } else {
+    } else if (dialpadReady) {
         setDigits("")
     }
 }

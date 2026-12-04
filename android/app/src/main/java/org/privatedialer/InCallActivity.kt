@@ -397,7 +397,7 @@ class InCallActivity : BaseActivity() {
         }
         number.visibility = if (number.text.isNotEmpty()) View.VISIBLE else View.GONE
         if (shownKey != key) {
-            avatar.setAvatar(contact?.first, key, contact?.second)
+            avatar.setAvatar(contact?.first, key, contact?.second, 128)
             shownKey = key
             applyCard(if (contact != null) CallCards.forNumber(this, num) else null)
         }

@@ -40,6 +40,15 @@ class MainActivity : BaseActivity() {
     internal lateinit var bottomNav: LinearLayout
     internal lateinit var dialFab: View
     internal lateinit var dialpad: LinearLayout
+    internal lateinit var rootFrame: FrameLayout
+    internal val dialpadReady get() = ::dialpad.isInitialized
+
+    internal fun ensureDialpad() {
+        if (dialpadReady) return
+        dialpad = buildDialpad()
+        rootFrame.addView(dialpad, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM))
+        dialpad.visibility = View.GONE
+    }
     internal lateinit var digits: TextView
     internal lateinit var results: ListView
     internal lateinit var recentsAdapter: RowAdapter<RecentCall>
@@ -82,6 +91,7 @@ class MainActivity : BaseActivity() {
     internal var permsAsked = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val t0 = android.os.SystemClock.uptimeMillis()
         super.onCreate(savedInstanceState)
         val root = FrameLayout(this)
         val column = vbox()
@@ -198,9 +208,8 @@ class MainActivity : BaseActivity() {
         }
         root.addView(dialFab)
 
-        dialpad = buildDialpad()
-        root.addView(dialpad, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM))
-        dialpad.visibility = View.GONE
+        // il tastierino si costruisce al primo uso: avvio più rapido e meno memoria se non serve
+        rootFrame = root
 
         setContentView(root)
         runCatching {
@@ -216,6 +225,10 @@ class MainActivity : BaseActivity() {
         selectTab(1)
         handleIntent(intent)
         CrashReporter.showIfAny(this)
+        val built = android.os.SystemClock.uptimeMillis() - t0
+        window.decorView.post {
+            android.util.Log.i(TAG, "avvio: app ${App.appInitMs} ms, schermata $built ms, primo disegno ${android.os.SystemClock.uptimeMillis() - t0} ms")
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -264,7 +277,7 @@ class MainActivity : BaseActivity() {
     override fun onBackPressed() {
         when {
             selecting -> endSelection()
-            dialpad.visibility == View.VISIBLE -> showDialpad(false)
+            dialpadReady && dialpad.visibility == View.VISIBLE -> showDialpad(false)
             search.text.isNotEmpty() -> search.setText("")
             else -> @Suppress("DEPRECATION") super.onBackPressed()
         }
@@ -460,7 +473,7 @@ class MainActivity : BaseActivity() {
         override fun getItemId(p: Int) = p.toLong()
         override fun getView(p: Int, convertView: View?, parent: android.view.ViewGroup?): View {
             val c = items[p]
-            val img = ImageView(this@MainActivity).apply { setAvatar(c.name, c.id.toString(), c.photo) }
+            val img = ImageView(this@MainActivity).apply { setAvatar(c.name, c.id.toString(), c.photo, 72) }
             val name = text(c.name, 14f, pal.text, gravity = Gravity.CENTER).apply { maxLines = 1 }
             return vbox().apply {
                 gravity = Gravity.CENTER_HORIZONTAL

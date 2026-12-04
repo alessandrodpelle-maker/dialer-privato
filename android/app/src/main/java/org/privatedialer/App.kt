@@ -6,6 +6,7 @@ import android.app.NotificationManager
 
 class App : Application() {
     override fun onCreate() {
+        val t0 = android.os.SystemClock.uptimeMillis()
         super.onCreate()
         CrashReporter.install(this)
         Anim.level = Prefs(this).animations
@@ -19,6 +20,7 @@ class App : Application() {
             prefs.edit().putString("channels_lang", I18n.lang).apply()
         }
         Thread({ runCatching { NativeCore.toString() } }, "core-preload").start()
+        appInitMs = android.os.SystemClock.uptimeMillis() - t0
     }
 
     /** Android chiede memoria (o l'app è passata in background): liberiamo le cache. */
@@ -32,6 +34,9 @@ class App : Application() {
     }
 
     companion object {
+        /** Durata di App.onCreate, per la misura dell'avvio nei log (nessun dato personale). */
+        @Volatile var appInitMs = 0L
+
         /** Canali di notifica; si ricreano dopo un cambio di lingua per aggiornarne i nomi. */
         fun createChannels(ctx: android.content.Context) {
             val nm = ctx.getSystemService(NotificationManager::class.java)!!
