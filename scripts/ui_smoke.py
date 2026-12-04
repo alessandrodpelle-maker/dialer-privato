@@ -561,8 +561,15 @@ def name_after_saving():
         print("  nome aggiornato nei Recenti: sì")
 
 
-def main(apk):
-    adb("install", "-r", apk, check=True, timeout=180)
+def main(apk, fallback=None):
+    try:
+        adb("install", "-r", apk, check=True, timeout=180)
+    except RuntimeError as e:
+        if "NO_MATCHING_ABIS" not in str(e) or not fallback:
+            raise
+        # immagine senza traduzione del codice ARM: stesso codice compilato per x86_64
+        print("ATTENZIONE: l'emulatore non esegue codice ARM, si prova l'APK x86_64 con lo stesso codice")
+        adb("install", "-r", fallback, check=True, timeout=180)
     for p in ["CALL_PHONE", "READ_PHONE_STATE", "READ_CONTACTS", "READ_CALL_LOG", "WRITE_CALL_LOG",
               "RECORD_AUDIO", "POST_NOTIFICATIONS"]:
         sh(f"pm grant {PKG} android.permission.{p}")
@@ -795,4 +802,4 @@ def main(apk):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
