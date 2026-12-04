@@ -220,6 +220,18 @@ def timings():
         USAGE.append(f"ricerca T9 su {n} contatti: media {sum(found) / len(found):.2f} ms per tasto (max {max(found):.2f})")
 
 
+def end_all_calls():
+    """Chiude ogni chiamata simulata rimasta aperta (una chiamata in attesa dimenticata falsa i passi dopo)."""
+    for _ in range(3):
+        left = re.findall(r"(?:inbound from|outbound to)\s+(\S+)", adb("emu", "gsm", "list"))
+        if not left:
+            return
+        print("  chiamate rimaste aperte:", ", ".join(left))
+        for num in left:
+            adb("emu", "gsm", "cancel", num)
+        time.sleep(2)
+
+
 def back(wait=1.0):
     sh("input keyevent KEYCODE_BACK")
     time.sleep(wait)
@@ -232,6 +244,7 @@ def step(name, fn):
     except Exception as e:  # noqa: BLE001
         print(f"  ! errore dello script: {e}")
     time.sleep(1)
+    end_all_calls()
     if not alive():
         failures.append(name)
         print(f"  !!! l'app non è più in esecuzione dopo: {name}")
@@ -401,8 +414,7 @@ def monkey(events=4000):
     USAGE.append(f"monkey: {MONKEY['eventi']} eventi casuali, " +
                  ("nessun crash" if not any(b in out for b in ("// CRASH", "// NOT RESPONDING")) else "PROBLEMI"))
     # eventuali chiamate partite dal tastierino durante la prova
-    for num in re.findall(r"(?:inbound from|outbound to)\s+(\S+)", adb("emu", "gsm", "list")):
-        adb("emu", "gsm", "cancel", num)
+    end_all_calls()
     sh("settings put system user_rotation 0")
 
 
@@ -459,9 +471,14 @@ def main(apk):
                             back()
                 if page == "Registrazione":
                     for fmt in ("MP3", "Opus (OGG)", "AMR-NB (molto leggero)", "AAC (M4A/ADTS)"):
-                        if tap("Formato", exact=True, required=False) or (
-                                sh("input swipe 540 1600 540 900 400"), time.sleep(1),
-                                tap("Formato", exact=True))[-1]:
+                        found = tap("Formato", exact=True, required=False)
+                        for _ in range(5):
+                            if found:
+                                break
+                            sh("input swipe 540 1500 540 600 300")
+                            time.sleep(1)
+                            found = tap("Formato", exact=True, required=False)
+                        if found:
                             tap(fmt, exact=True)
                 back()
         back()
