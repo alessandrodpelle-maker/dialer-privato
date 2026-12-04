@@ -142,7 +142,6 @@
 141	# One pattern per line. * = anything after, ? = one digit\n+39899*   # premium-rate numbers\n+39895*\n+39892*\n+39893*\n+39894*\n
 142	Android does not allow recording right now
 143	No recordings
-144	{0} recordings · {1} MB · long-press to delete
 145	{0} · {1} · {2} KB
 146	Play recording
 147	Invalid file
@@ -545,3 +544,45 @@
 546	Duration {0}
 547	Time {0}
 548	Call details
+549	Preferred SIM: {0}
+550	Preferred SIM
+551	Remove from favourites
+552	Add to favourites
+553	Allow editing contacts and try again
+554	Removed from favourites
+555	Added to favourites
+556	Change failed
+557	Search by name, number, date or note
+558	No results
+559	{0} of {1} recordings
+560	{0} recordings · {1} MB · long-press for note or delete
+561	Add a note
+562	Edit the note
+563	E.g. quote, appointment, case number
+564	Note
+565	Scheduled do not disturb
+566	Every day
+567	Monday to Friday
+568	Saturday and Sunday
+569	No days
+570	From {0} to {1} · {2}
+571	 · active now
+572	During the chosen hours calls arrive without ringing and stay in Recents as missed. Android's own "Do not disturb" is not touched.
+573	When
+574	Start
+575	End
+576	Days
+577	The period crosses midnight: the day it starts is what counts.
+578	Who rings anyway
+579	Favourites only
+580	All contacts
+581	Callers who ring again within 15 minutes
+582	A second call soon after may be urgent: it rings
+583	Works when the dialer is the default Phone app.
+584	Screen and notifications
+585	Block screenshots
+586	No screenshots or screen recordings in the app, and the preview is hidden in recent apps
+587	Discreet notifications on the lock screen
+588	When the phone is locked, notifications show no names or numbers
+589	As in settings
+590	Preferred SIM for {0}

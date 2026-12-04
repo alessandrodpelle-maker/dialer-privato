@@ -64,6 +64,7 @@ class SettingsActivity : BaseActivity() {
             "calls" -> calls()
             "quick" -> quick()
             "speed" -> speedDialPage()
+            "quiet" -> quietPage()
             "network" -> network()
             "recording" -> recording()
             "security" -> security()
@@ -182,7 +183,7 @@ class SettingsActivity : BaseActivity() {
         internal const val REQ_BACKUP_SAVE = 8
         internal const val REQ_BACKUP_OPEN = 9
         private val TITLES get() = mapOf(
-            "main" to tr("Impostazioni"), "display" to tr("Aspetto"), "calls" to tr("Chiamate"), "quick" to tr("Risposte rapide"), "speed" to tr("Chiamata rapida"),
+            "main" to tr("Impostazioni"), "display" to tr("Aspetto"), "calls" to tr("Chiamate"), "quick" to tr("Risposte rapide"), "speed" to tr("Chiamata rapida"), "quiet" to tr("Non disturbare programmato"),
             "network" to tr("Rete e SIM"), "recording" to tr("Registrazione"), "security" to tr("Sicurezza e privacy"),
             "blocked" to tr("Numeri bloccati"), "spam" to tr("Filtro spam e ID chiamante"), "about" to tr("Informazioni"), "backup" to tr("Backup cifrato"),
         )

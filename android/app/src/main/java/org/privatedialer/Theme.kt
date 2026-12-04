@@ -53,6 +53,9 @@ open class BaseActivity : Activity() {
         super.onResume()
         // tema o colore d'accento cambiati nelle impostazioni: la schermata si ricostruisce
         if (createdLook.isNotEmpty() && createdLook != look()) { recreate(); return }
+        // screenshot e anteprima nelle app recenti: bloccati solo se l'utente lo sceglie
+        if (Prefs(this).blockScreenshots) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         if (lockable && AppLock.needsUnlock(this)) AppLock.showOverlay(this) else AppLock.hideOverlay(this)
     }
 

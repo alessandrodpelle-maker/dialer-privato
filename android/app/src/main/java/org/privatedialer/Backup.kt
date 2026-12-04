@@ -52,7 +52,7 @@ object Backup {
     private const val T_KEY = 4
 
     /** File di impostazioni e cartelle, con la parte a cui appartengono. La cassaforte delle chiavi non esce mai. */
-    private val PREFS = mapOf("settings" to Part.SETTINGS, "speed_dial" to Part.SPEED, "spamlists" to Part.SPAM, "cards" to Part.CARDS)
+    private val PREFS = mapOf("settings" to Part.SETTINGS, "speed_dial" to Part.SPEED, "spamlists" to Part.SPAM, "cards" to Part.CARDS, "rec_notes" to Part.RECORDINGS)
     /** Impostazioni legate a questo telefono: non escono e non vengono toccate dall'importazione (PIN e blocco compresi). */
     private val LOCAL_KEYS = setOf("lock_mode", "lock_pin", "lock_timeout", "battery_asked", "call_account", "connector_hint", "connector_step", "rec_diag")
     private fun local(name: String, key: String) = name == "settings" && key in LOCAL_KEYS
@@ -230,7 +230,7 @@ object Backup {
         DataOutputStream(EncOut(out, key, header).buffered(CHUNK)).use { d ->
             fun entry(type: Int, name: String, bytes: ByteArray) { d.writeByte(type); d.writeUTF(name); d.writeLong(bytes.size.toLong()); d.write(bytes) }
             entry(T_MANIFEST, "manifest", manifest.toString().toByteArray())
-            PREFS.keys.forEach { entry(T_PREFS, it, prefsJson(ctx, it).toString().toByteArray()) }
+            PREFS.filter { withRecordings || it.value != Part.RECORDINGS }.keys.forEach { entry(T_PREFS, it, prefsJson(ctx, it).toString().toByteArray()) }
             if (withRecordings && counts[Part.RECORDINGS]!! > 0) {
                 val k = KeyVault.dataKey(ctx)
                 try { entry(T_KEY, "recordings", k) } finally { k.fill(0) }
