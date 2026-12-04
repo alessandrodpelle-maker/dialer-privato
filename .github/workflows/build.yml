@@ -180,14 +180,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # Android 12 e 14 decidono la release; l'esito su Android 17 viene riportato ma non la blocca
-    continue-on-error: ${{ matrix.api == 37 }}
+    continue-on-error: ${{ matrix.api == '37.0' }}
     strategy:
       fail-fast: false
       matrix:
         # Android 12, 14 e l'ultima versione (17). Si prova l'APK pubblicato (arm64, eseguito dall'emulatore
         # x86 traducendo il codice ARM); se un'immagine non traduce più il codice ARM si usa lo stesso
         # codice compilato per x86_64 (APK di prova, mai pubblicato) e lo si scrive nel registro.
-        api: [31, 34, 37]
+        # Android 17 si chiama "37.0" nell'SDK
+        api: ['31', '34', '37.0']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
