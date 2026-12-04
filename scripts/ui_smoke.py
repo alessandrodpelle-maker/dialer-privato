@@ -220,6 +220,12 @@ def timings():
         USAGE.append(f"ricerca T9 su {n} contatti: media {sum(found) / len(found):.2f} ms per tasto (max {max(found):.2f})")
 
 
+def telecom_calls():
+    """Chiamate che Telecom considera ancora aperte (anche se il modem simulato le ha chiuse)."""
+    out = sh("dumpsys telecom | grep -E '^ *Call TC@[0-9]+ ' | grep -v DISCONNECTED", timeout=30)
+    return [l.strip()[:120] for l in out.splitlines() if l.strip()]
+
+
 def end_all_calls():
     """Chiude ogni chiamata simulata rimasta aperta (una chiamata in attesa dimenticata falsa i passi dopo)."""
     for _ in range(3):
@@ -321,6 +327,7 @@ def rotation_in_call():
     sh("input keyevent KEYCODE_WAKEUP")
     sh("wm dismiss-keyguard")
     # chiamata in uscita: la schermata di chiamata si apre subito, senza dipendere dall'avviso in arrivo
+    print("  chiamate per Telecom prima della prova:", telecom_calls() or "nessuna")
     sh("am start -a android.intent.action.CALL -d tel:5559990000")
     time.sleep(6)
     adb("emu", "gsm", "accept", "5559990000")
@@ -581,11 +588,13 @@ def main(apk):
         shot("09-dopo-eliminazione")
     step("recenti: filtri e selezione multipla", recents_select)
     step("tempi e ricaricamenti", timings)
-    if SDK >= 33:
-        step("lingue", languages)
     step("lingua cambiata dall'app", in_app_language)
     step("rotazione durante la chiamata", rotation_in_call)
     step("chiamata in arrivo dopo il cambio lingua", incoming_after_language)
+    # per ultimo tra le prove con chiamate: il cambio lingua di sistema riavvia il processo e, con una
+    # chiamata ancora registrata da Telecom, Android passa per sicurezza all'interfaccia di chiamata di sistema
+    if SDK >= 33:
+        step("lingue", languages)
     step("memoria scarsa e ripristino", process_death)
     step("uso ripetuto", endurance)
     sh("input keyevent KEYCODE_HOME")
