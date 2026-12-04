@@ -9,11 +9,12 @@ import android.widget.Toast
 
 /** Azioni su un numero, come il menu della cronologia AOSP. */
 object NumberActions {
-    fun show(a: BaseActivity, number: String, name: String?, onChanged: () -> Unit) {
+    fun show(a: BaseActivity, number: String, name: String?, onChanged: () -> Unit, details: (() -> Unit)? = null) {
         val blocked = Blocked.isBlocked(a, number)
         val known = name != null
         val items = mutableListOf<MenuEntry>()
         items += MenuEntry(R.drawable.ic_call, tr("Chiama")) { Telephony.placeCall(a, number) }
+        if (details != null) items += MenuEntry(R.drawable.ic_info, tr("Dettagli chiamata")) { details() }
         items += MenuEntry(R.drawable.ic_message, tr("Invia messaggio")) {
             a.launch(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)))
         }

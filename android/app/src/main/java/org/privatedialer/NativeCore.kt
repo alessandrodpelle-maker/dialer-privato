@@ -44,6 +44,9 @@ object NativeCore {
     /** Decifra un file .rdrec in un file audio (wav/mp3/aac/opus/amr). null se ok. */
     @JvmStatic external fun decryptToWav(input: String, output: String, key: ByteArray): String?
 
+    /** Ricifra una registrazione importata con la chiave di questo telefono. null = riuscito, altrimenti l'errore. */
+    @JvmStatic external fun rekeyRecording(input: String, output: String, oldKey: ByteArray, newKey: ByteArray): String?
+
     @JvmStatic external fun normalize(raw: String): String
 
     @JvmStatic external fun sameNumber(a: String, b: String): Boolean

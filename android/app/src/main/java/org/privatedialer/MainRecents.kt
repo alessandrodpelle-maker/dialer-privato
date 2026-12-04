@@ -158,3 +158,35 @@ internal fun MainActivity.confirmDelete() {
         }
         .show()
 }
+
+/** "Dettagli chiamata": data, ora, tipo e durata di ogni chiamata raggruppata nella riga. */
+internal fun MainActivity.showCallDetails(c: RecentCall) {
+    val name = c.name?.takeIf { it.isNotBlank() } ?: c.business
+    val missed = c.type == CallLog.Calls.MISSED_TYPE || c.type == CallLog.Calls.REJECTED_TYPE
+    val kind = when (c.type) {
+        CallLog.Calls.OUTGOING_TYPE -> tr("In uscita")
+        CallLog.Calls.MISSED_TYPE -> tr("Persa")
+        CallLog.Calls.REJECTED_TYPE -> tr("Rifiutata")
+        CallLog.Calls.BLOCKED_TYPE -> tr("Bloccata")
+        CallLog.Calls.VOICEMAIL_TYPE -> tr("Segreteria")
+        else -> tr("In entrata")
+    }
+    val dateFmt = java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL)
+    val timeFmt = java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM)
+    val box = vbox().apply { setPadding(dp(24), dp(4), dp(24), dp(8)) }
+    if (c.number.isNotEmpty()) box.addView(text(listOf(c.number, c.typeLabel).filter { it.isNotEmpty() }.joinToString(" · "), 14f, pal.textSecondary).apply { setPadding(0, 0, 0, dp(4)) })
+    c.calls.forEach { (date, duration) ->
+        val d = java.util.Date(date)
+        box.addView(text(dateFmt.format(d).replaceFirstChar { it.uppercase() }, 16f, pal.text).apply { setPadding(0, dp(12), 0, 0) })
+        val dur = when {
+            missed -> ""
+            duration > 0 -> tr("Durata {0}", durationLabel(duration))
+            else -> tr("Nessuna risposta")
+        }
+        val line = listOf(tr("Ora {0}", timeFmt.format(d)), kind, dur).filter { it.isNotEmpty() }.joinToString(" · ")
+        box.addView(text(line, 14f, if (missed) pal.missed else pal.textSecondary))
+    }
+    android.app.AlertDialog.Builder(this).setTitle(name ?: c.number.ifEmpty { tr("Numero privato") })
+        .setView(android.widget.ScrollView(this).apply { addView(box) })
+        .setPositiveButton(tr("Chiudi"), null).show()
+}

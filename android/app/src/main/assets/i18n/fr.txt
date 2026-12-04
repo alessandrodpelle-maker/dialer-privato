@@ -476,3 +476,72 @@
 476	Échec de l'appel : composez le 112 depuis l'écran de verrouillage du téléphone
 477	Ne jamais bloquer les contacts
 478	Les numéros de vos contacts passent toujours, même étrangers ou présents dans une liste anti-spam
+479	Bleu
+480	Bleu clair
+481	Sarcelle
+482	Vert
+483	Citron vert
+484	Ambre
+485	Orange
+486	Rouge
+487	Rose
+488	Bloqué
+489	Sans réponse
+491	Couleur du système
+492	Personnalisée ({0})
+493	Couleur d'accent
+494	Personnaliser
+495	Aperçu
+496	Ajustée pour rester lisible : {0}
+497	Teinte
+498	Saturation
+499	Luminosité
+500	Appliquer
+501	Numérotation rapide
+502	Sauvegarde chiffrée
+503	Exporter ou importer réglages, listes, fiches et enregistrements
+504	Le fichier est protégé par un mot de passe que vous choisissez : sans lui, personne ne peut le lire. L'app ne l'envoie nulle part, c'est vous qui décidez où l'enregistrer. Le code PIN et le verrouillage de l'app restent uniquement sur ce téléphone.
+505	Exporter la sauvegarde
+506	Créer un fichier chiffré
+507	Importer une sauvegarde
+508	Affiche le contenu avant toute modification
+509	Mot de passe (au moins {0} caractères)
+510	Répéter le mot de passe
+511	Inclure les enregistrements ({0}, {1})
+512	Si vous oubliez le mot de passe, la sauvegarde est irrécupérable.
+513	Au moins {0} caractères
+514	Les mots de passe ne correspondent pas
+515	Création de la sauvegarde…
+516	Sauvegarde enregistrée
+517	Échec de la sauvegarde : {0}
+518	Mot de passe de la sauvegarde
+519	Ouvrir
+520	Vérification du fichier…
+521	Mot de passe incorrect ou fichier non valide.
+522	Rien n'a été modifié.
+523	Fiches d'appel
+524	Créée le {0} avec la version {1}
+525	La sauvegarde est vide
+526	Fusionner : ajouter seulement ce qui manque
+527	Remplacer les parties choisies
+528	Les enregistrements déjà présents ne sont jamais dupliqués.
+529	Contenu de la sauvegarde
+530	Importer
+531	Importation…
+532	Importation terminée · {0} enregistrements ajoutés
+533	Importation terminée
+534	{0} touches attribuées · appui long de 2 à 9
+535	Sauvegarde
+536	Numérotation rapide {0}
+537	Aucun contact n'est attribué à cette touche. Voulez-vous en choisir un ?
+538	Choisir
+539	Aucun contact
+540	Touche {0} : {1}
+541	Sur le clavier vide, appuyez longuement sur une touche de 2 à 9 pour appeler le contact attribué.
+542	Touche {0}
+543	Non attribuée
+544	Changer de contact
+545	Retirer
+546	Durée {0}
+547	Heure {0}
+548	Détails de l'appel

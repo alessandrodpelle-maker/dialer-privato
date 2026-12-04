@@ -239,6 +239,33 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_decryptToWav<'l>(
     }
 }
 
+/// Ricifra una registrazione con la chiave di questo telefono (importazione). null = riuscito.
+#[no_mangle]
+pub extern "system" fn Java_org_privatedialer_NativeCore_rekeyRecording<'l>(
+    mut env: JNIEnv<'l>,
+    _c: JClass<'l>,
+    input: JString<'l>,
+    output: JString<'l>,
+    old_key: JByteArray<'l>,
+    new_key: JByteArray<'l>,
+) -> jstring {
+    let res: Result<(), String> = guard(Err("panic".into()), || {
+        let input = jstr(&mut env, &input);
+        let output = jstr(&mut env, &output);
+        let old_key = key_bytes(&mut env, &old_key);
+        let new_key = key_bytes(&mut env, &new_key);
+        let inp = File::open(&input).map_err(|e| e.to_string())?;
+        let out = File::create(&output).map_err(|e| e.to_string())?;
+        crate::crypto::rekey(std::io::BufReader::new(inp), BufWriter::new(out), &old_key, &new_key)
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    });
+    match res {
+        Ok(()) => std::ptr::null_mut(),
+        Err(e) => out_str(&mut env, &e),
+    }
+}
+
 #[no_mangle]
 pub extern "system" fn Java_org_privatedialer_NativeCore_normalize<'l>(
     mut env: JNIEnv<'l>,

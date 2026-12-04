@@ -65,6 +65,8 @@ class Prefs(private val ctx: Context) {
     // --- Visualizzazione ---
     /** 0 sistema, 1 chiaro, 2 scuro */
     var theme get() = int("theme", 0); set(v) = setInt("theme", v)
+    /** Colore d'accento: 0 predefinito, 1 colore di sistema, altrimenti il colore (ARGB). */
+    var accent get() = int("accent", Accent.DEFAULT); set(v) = setInt("accent", v)
     /** true = ordina per cognome */
     var sortByLastName get() = bool("sort_last", false); set(v) = setBool("sort_last", v)
     /** true = mostra "Cognome, Nome" */

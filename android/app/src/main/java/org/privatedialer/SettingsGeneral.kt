@@ -45,6 +45,7 @@ internal fun SettingsActivity.display() {
     choice(tr("Animazioni"), listOf(0 to tr("Complete"), 1 to tr("Limitate (più reattiva)"), 2 to tr("Disattivate (massima reattività)")), prefs.animations, iconRes = R.drawable.ic_animation) {
         prefs.animations = it; recreate()
     }
+    accentRow()
     header(tr("Lingua"))
     val cur = prefs.language
     val langs = listOf("" to tr("Automatica (lingua del telefono)")) + I18n.LANGS
@@ -90,6 +91,7 @@ internal fun SettingsActivity.calls() {
     ) { prefs.answerStyle = it }
     val qr = prefs.quickResponses()
     row(tr("Risposte rapide"), tr("{0} messaggi per rifiutare con un SMS", qr.size), R.drawable.ic_quickreply) { open("quick") }
+    row(tr("Chiamata rapida"), tr("{0} tasti assegnati · pressione lunga da 2 a 9", SpeedDial.all(this).size), R.drawable.ic_flash_on) { open("speed") }
 
     header(tr("Suoni e tastierino"))
     row(tr("Suoneria e vibrazione del telefono"), tr("Si cambiano nelle impostazioni audio di sistema"), R.drawable.ic_volume_up) { Telephony.openSounds(this) }

@@ -439,6 +439,8 @@ def monkey(events=4000):
         print("  monkey interrotto per lentezza dell'emulatore")
     done = re.search(r"Events injected: (\d+)", out)
     MONKEY["eventi"] = int(done.group(1)) if done else 0
+    if MONKEY["eventi"] < events:
+        print("  monkey fermato prima della fine, ultime righe:\n" + out[-1500:])
     for bad in ("// CRASH", "// NOT RESPONDING", "ANR in"):
         if bad in out:
             failures.append(f"monkey: {bad.strip('/ ')}")
@@ -560,6 +562,104 @@ def name_after_saving():
         print("  testi:", [t for t in after if t][:15])
     else:
         print("  nome aggiornato nei Recenti: sì")
+
+
+def find_scrolling(label, exact=False, tries=5):
+    """Tocca una voce, scorrendo la pagina se non è visibile."""
+    for _ in range(tries):
+        if tap(label, exact=exact, required=False):
+            return True
+        scroll_down()
+    print(f"  ! elemento non trovato: {label}")
+    return False
+
+
+def cold_start():
+    """0.7.0: avvio a freddo (processo chiuso) misurato 5 volte; si riporta la mediana."""
+    times = []
+    for _ in range(5):
+        sh(f"am force-stop {PKG}")
+        time.sleep(2)
+        m = re.search(r"TotalTime:\s*(\d+)", sh(f"am start -W -n {PKG}/.MainActivity"))
+        if m:
+            times.append(int(m.group(1)))
+        time.sleep(3)
+    if not times:
+        failures.append("avvio a freddo non misurato")
+        return
+    times.sort()
+    med = times[len(times) // 2]
+    USAGE.append(f"avvio a freddo (5 volte): mediana {med} ms (min {times[0]}, max {times[-1]})")
+    if med > 5000:
+        failures.append(f"avvio a freddo troppo lento: {med} ms")
+
+
+def call_details():
+    """0.7.0: tocco su una chiamata dei Recenti, voce Dettagli chiamata con data, ora e durata."""
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(3)
+    tap("Recenti")
+    chip = next((n for n in nodes() if n.get("text") == "Tutte"), None)
+    if chip is None:
+        failures.append("filtro Recenti assente (dettagli)")
+        return
+    _, cy = center(chip)
+    rows = [center(n) for n in nodes() if (n.get("text") or "") and center(n)[1] > cy + 20
+            and n.get("text") not in ("Preferiti", "Recenti", "Contatti")]
+    if not rows:
+        failures.append("nessuna chiamata nei Recenti (dettagli)")
+        return
+    x, y = rows[0]
+    sh(f"input tap {x} {y}")
+    time.sleep(1.5)
+    if not tap("Dettagli chiamata", exact=True):
+        failures.append("voce Dettagli chiamata assente")
+        back()
+        return
+    shot("16-dettagli-chiamata")
+    t = texts()
+    if not any(x.startswith("Ora ") for x in t):
+        failures.append("dettagli chiamata senza ora")
+        print("  testi:", [x for x in t if x][:15])
+    back()
+
+
+def new_settings_070():
+    """0.7.0: colore d'accento, chiamata rapida e backup cifrato si aprono senza errori."""
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(2)
+    tap("Altre opzioni", desc=True)
+    tap("Impostazioni")
+    if tap("Aspetto", wait=2):
+        if find_scrolling("Colore d'accento", exact=True):
+            shot("17-colori")
+            tap("Verde", exact=True, wait=3)  # l'activity si ricrea con il nuovo colore
+            if find_scrolling("Colore d'accento", exact=True):
+                tap("Personalizza", exact=True, wait=2)
+                shot("18-personalizza")
+                back()
+            if find_scrolling("Colore d'accento", exact=True):
+                tap("Predefinito", wait=3)
+        back()
+    if tap("Chiamate", wait=2):
+        if find_scrolling("Chiamata rapida", exact=True):
+            shot("19-chiamata-rapida")
+            if tap("Tasto 2", wait=2, required=False):
+                back()
+            back()
+        back()
+    if tap("Sicurezza e privacy", wait=2):
+        if find_scrolling("Backup cifrato", exact=True):
+            shot("20-backup")
+            if tap("Esporta backup", exact=True, wait=2):
+                sh("input text corta")
+                tap("Continua", wait=1, required=False) or tap("CONTINUA", wait=1, required=False)
+                shot("21-backup-password")
+                back()
+                back()
+            back()
+        back()
+    back()
 
 
 def main(apk, fallback=None):
@@ -746,6 +846,9 @@ def main(apk, fallback=None):
     step("recenti: filtri e selezione multipla", recents_select)
     step("tempi e ricaricamenti", timings)
     step("nome nei Recenti dopo il salvataggio in rubrica", name_after_saving)
+    step("dettagli chiamata", call_details)
+    step("nuove impostazioni 0.7.0", new_settings_070)
+    step("avvio a freddo", cold_start)
     step("lingua cambiata dall'app", in_app_language)
     step("rotazione durante la chiamata", rotation_in_call)
     step("chiamata in arrivo dopo il cambio lingua", incoming_after_language)

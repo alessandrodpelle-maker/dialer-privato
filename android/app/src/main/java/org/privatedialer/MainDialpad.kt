@@ -62,6 +62,11 @@ internal fun MainActivity.buildDialpad(): LinearLayout {
                 when (d) {
                     "0" -> setOnLongClickListener { pressKey(it, '+'); true }
                     "1" -> setOnLongClickListener { Telephony.callVoicemail(this@buildDialpad); true }
+                    // chiamata rapida: solo a numero vuoto, altrimenti la pressione lunga non fa nulla di diverso
+                    in SpeedDial.KEYS.map { it.toString() } -> setOnLongClickListener { v ->
+                        if (digits.text.isEmpty()) SpeedDial.onLongPress(this@buildDialpad, d.toInt()) else pressKey(v, d[0])
+                        true
+                    }
                 }
             }
             addView(key, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply {

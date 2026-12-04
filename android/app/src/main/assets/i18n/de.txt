@@ -476,3 +476,72 @@
 476	Anruf fehlgeschlagen: wähle 112 über den Sperrbildschirm des Telefons
 477	Kontakte nie blockieren
 478	Nummern aus deinen Kontakten kommen immer durch, auch aus dem Ausland oder auf einer Spam-Liste
+479	Blau
+480	Hellblau
+481	Petrol
+482	Grün
+483	Limette
+484	Bernstein
+485	Orange
+486	Rot
+487	Rosa
+488	Blockiert
+489	Keine Antwort
+491	Systemfarbe
+492	Eigene ({0})
+493	Akzentfarbe
+494	Anpassen
+495	Vorschau
+496	Für bessere Lesbarkeit angepasst: {0}
+497	Farbton
+498	Sättigung
+499	Helligkeit
+500	Übernehmen
+501	Kurzwahl
+502	Verschlüsseltes Backup
+503	Einstellungen, Listen, Karten und Aufnahmen exportieren oder importieren
+504	Die Datei ist mit einem selbst gewählten Passwort geschützt: Ohne es kann niemand sie lesen. Die App sendet sie nirgendwohin, du entscheidest, wo sie gespeichert wird. PIN und App-Sperre bleiben nur auf diesem Telefon.
+505	Backup exportieren
+506	Verschlüsselte Datei erstellen
+507	Backup importieren
+508	Zeigt den Inhalt, bevor etwas geändert wird
+509	Passwort (mindestens {0} Zeichen)
+510	Passwort wiederholen
+511	Aufnahmen einschließen ({0}, {1})
+512	Wenn du das Passwort vergisst, lässt sich das Backup nicht wiederherstellen.
+513	Mindestens {0} Zeichen
+514	Die Passwörter stimmen nicht überein
+515	Backup wird erstellt…
+516	Backup gespeichert
+517	Backup fehlgeschlagen: {0}
+518	Backup-Passwort
+519	Öffnen
+520	Datei wird geprüft…
+521	Falsches Passwort oder ungültige Datei.
+522	Es wurde nichts geändert.
+523	Anrufkarten
+524	Erstellt am {0} mit Version {1}
+525	Das Backup ist leer
+526	Zusammenführen: nur Fehlendes hinzufügen
+527	Ausgewählte Teile ersetzen
+528	Bereits vorhandene Aufnahmen werden nie doppelt angelegt.
+529	Inhalt des Backups
+530	Importieren
+531	Wird importiert…
+532	Import abgeschlossen · {0} Aufnahmen hinzugefügt
+533	Import abgeschlossen
+534	{0} Tasten belegt · lange auf 2 bis 9 drücken
+535	Backup
+536	Kurzwahl {0}
+537	Dieser Taste ist kein Kontakt zugewiesen. Möchtest du einen auswählen?
+538	Auswählen
+539	Keine Kontakte
+540	Taste {0}: {1}
+541	Halte auf dem leeren Wählfeld eine Taste von 2 bis 9 gedrückt, um den zugewiesenen Kontakt anzurufen.
+542	Taste {0}
+543	Nicht belegt
+544	Kontakt ändern
+545	Entfernen
+546	Dauer {0}
+547	Uhrzeit {0}
+548	Anrufdetails

@@ -476,3 +476,72 @@
 476	La llamada no se pudo realizar: marca el 112 desde la pantalla de bloqueo del teléfono
 477	No bloquear nunca los contactos
 478	Los números de tus contactos siempre pasan, aunque sean extranjeros o estén en una lista antispam
+479	Azul
+480	Celeste
+481	Verde azulado
+482	Verde
+483	Lima
+484	Ámbar
+485	Naranja
+486	Rojo
+487	Rosa
+488	Bloqueada
+489	Sin respuesta
+491	Color del sistema
+492	Personalizado ({0})
+493	Color de acento
+494	Personalizar
+495	Vista previa
+496	Ajustado para que se lea bien: {0}
+497	Tono
+498	Saturación
+499	Luminosidad
+500	Aplicar
+501	Marcación rápida
+502	Copia de seguridad cifrada
+503	Exportar o importar ajustes, listas, fichas y grabaciones
+504	El archivo está protegido con una contraseña que eliges tú: sin ella, nadie puede leerlo. La app no lo envía a ningún sitio, tú decides dónde guardarlo. El PIN y el bloqueo de la app se quedan solo en este teléfono.
+505	Exportar copia
+506	Crear un archivo cifrado
+507	Importar copia
+508	Muestra el contenido antes de cambiar nada
+509	Contraseña (al menos {0} caracteres)
+510	Repite la contraseña
+511	Incluir grabaciones ({0}, {1})
+512	Si olvidas la contraseña, la copia no se puede recuperar.
+513	Al menos {0} caracteres
+514	Las contraseñas no coinciden
+515	Creando la copia…
+516	Copia guardada
+517	No se pudo crear la copia: {0}
+518	Contraseña de la copia
+519	Abrir
+520	Comprobando el archivo…
+521	Contraseña incorrecta o archivo no válido.
+522	No se ha cambiado nada.
+523	Fichas de llamada
+524	Creada el {0} con la versión {1}
+525	La copia está vacía
+526	Combinar: añadir solo lo que falta
+527	Sustituir las partes elegidas
+528	Las grabaciones que ya existen nunca se duplican.
+529	Contenido de la copia
+530	Importar
+531	Importando…
+532	Importación completada · {0} grabaciones añadidas
+533	Importación completada
+534	{0} teclas asignadas · pulsación larga de 2 a 9
+535	Copia de seguridad
+536	Marcación rápida {0}
+537	No hay ningún contacto asignado a esta tecla. ¿Quieres elegir uno?
+538	Elegir
+539	No hay contactos
+540	Tecla {0}: {1}
+541	Mantén pulsada una tecla del 2 al 9 con el teclado vacío para llamar al contacto asignado.
+542	Tecla {0}
+543	Sin asignar
+544	Cambiar contacto
+545	Quitar
+546	Duración {0}
+547	Hora {0}
+548	Detalles de la llamada
