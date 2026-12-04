@@ -246,6 +246,8 @@ object Favorites {
     /** (id contatto, è preferito) per il numero, o null se non è in rubrica. */
     fun state(ctx: android.content.Context, number: String): Pair<Long, Boolean>? = runCatching {
         if (number.isEmpty() || ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return null
+        // stessa corrispondenza dei nomi nei Recenti (ultime 9 cifre): funziona anche con prefissi scritti diversamente
+        Data.snapshot?.contactFor(Data.key(number))?.let { return it.id to it.starred }
         val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
         ctx.contentResolver.query(uri, arrayOf(ContactsContract.PhoneLookup._ID, ContactsContract.PhoneLookup.STARRED), null, null, null)
             ?.use { c -> if (c.moveToFirst()) c.getLong(0) to (c.getInt(1) == 1) else null }

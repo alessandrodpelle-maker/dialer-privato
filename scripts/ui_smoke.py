@@ -706,12 +706,13 @@ def settings_080():
         back()
     if tap("Chiamate", wait=2):
         if find_scrolling("Non disturbare programmato", exact=True):
-            tap("Non disturbare programmato", exact=True, wait=2)  # interruttore: acceso
+            # il titolo della pagina ha lo stesso testo: si tocca il riepilogo dell'interruttore
+            tap("Disattivato", exact=True, wait=2)  # acceso
             shot("24-non-disturbare")
             for label in ("Inizio", "Giorni", "Eccezioni"):
                 if not any(t == label for t in texts()):
-                    print(f"  ! voce non visibile: {label}")
-            tap("Non disturbare programmato", exact=True, wait=2)  # spento
+                    failures.append(f"non disturbare: voce non visibile {label}")
+            tap("Dalle ", wait=2)  # spento
             back()
         back()
     back()
