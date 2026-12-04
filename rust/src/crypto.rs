@@ -131,6 +131,66 @@ impl<W: Write> EncryptedWriter<W> {
     }
 }
 
+/// Ricifra un file `.rdrec` con un'altra chiave, blocco per blocco (memoria costante): serve a
+/// importare le registrazioni da un altro telefono, che le aveva cifrate con la sua chiave.
+/// Un file troncato resta troncato (si ricifrano i blocchi integri); un blocco non autentico
+/// (chiave sbagliata o file manomesso) interrompe tutto con errore.
+/// Restituisce (blocchi ricifrati, file completo).
+pub fn rekey<R: Read, W: Write>(
+    mut input: R,
+    mut out: W,
+    old_key: &[u8],
+    new_key: &[u8],
+) -> Result<(u32, bool), CryptoError> {
+    let old = cipher(old_key)?;
+    let new = cipher(new_key)?;
+    let mut header = [0u8; HEADER_LEN];
+    input.read_exact(&mut header).map_err(|_| CryptoError::BadHeader)?;
+    let fmt = parse_header(&header)?;
+    let old_prefix: [u8; PREFIX_LEN] = header[13..32].try_into().unwrap();
+    let mut new_prefix = [0u8; PREFIX_LEN];
+    getrandom::getrandom(&mut new_prefix).map_err(|e| io::Error::other(e.to_string()))?;
+    let new_header = header_bytes(fmt, &new_prefix);
+    out.write_all(&new_header)?;
+    let mut counter = 0u32;
+    let mut complete = false;
+    loop {
+        let mut len = [0u8; 4];
+        match input.read_exact(&mut len) {
+            Ok(()) => {}
+            Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => break,
+            Err(e) => return Err(e.into()),
+        }
+        let len = u32::from_le_bytes(len) as usize;
+        if len > CHUNK_PLAIN + TAG_LEN + 1024 {
+            return Err(CryptoError::Auth);
+        }
+        let mut ct = vec![0u8; len];
+        if input.read_exact(&mut ct).is_err() {
+            break;
+        }
+        let (pt, last) = if let Ok(pt) = old.decrypt(&nonce(&old_prefix, counter, false), Payload { msg: &ct[..], aad: &header[..] }) {
+            (Zeroizing::new(pt), false)
+        } else if let Ok(pt) = old.decrypt(&nonce(&old_prefix, counter, true), Payload { msg: &ct[..], aad: &header[..] }) {
+            (Zeroizing::new(pt), true)
+        } else {
+            return Err(CryptoError::Auth);
+        };
+        let ct2 = new
+            .encrypt(&nonce(&new_prefix, counter, last), Payload { msg: &pt[..], aad: &new_header[..] })
+            .map_err(|_| CryptoError::Auth)?;
+        out.write_all(&(ct2.len() as u32).to_le_bytes())?;
+        out.write_all(&ct2)?;
+        counter = counter.checked_add(1).ok_or(CryptoError::Truncated)?;
+        if last {
+            complete = true;
+            break;
+        }
+    }
+    out.flush()?;
+    Ok((counter, complete))
+}
+
 /// Legge solo l'intestazione: formato e codec, senza decifrare.
 pub fn read_format<R: Read>(mut input: R) -> Result<AudioFormat, CryptoError> {
     let mut header = [0u8; HEADER_LEN];
@@ -322,5 +382,29 @@ mod tests {
         assert_eq!(f.codec, 1);
         assert_eq!(n as usize, data.len());
         assert_eq!(out, data);
+    }
+
+    #[test]
+    fn ricifratura() {
+        let k1 = [7u8; 32];
+        let k2 = [9u8; 32];
+        let fmt = AudioFormat { sample_rate: 16000, channels: 1, codec: 2 };
+        let mut w = EncryptedWriter::new(Vec::new(), &k1, fmt).unwrap();
+        let data: Vec<u8> = (0..200_000u32).map(|i| (i % 251) as u8).collect();
+        w.write_bytes(&data).unwrap();
+        let file = w.finish().unwrap();
+        let mut out = Vec::new();
+        let (blocks, complete) = rekey(&file[..], &mut out, &k1, &k2).unwrap();
+        assert!(complete && blocks == 4);
+        let mut plain = Vec::new();
+        let (_, ok, f2) = decrypt_to_file(&out[..], &mut plain, &k2, false).unwrap();
+        assert!(ok && f2 == fmt && plain == data);
+        // la vecchia chiave non apre più il file nuovo; una chiave sbagliata non ricifra nulla
+        assert!(decrypt_to_file(&out[..], &mut Vec::new(), &k1, false).is_err());
+        assert!(rekey(&file[..], &mut Vec::new(), &k2, &k1).is_err());
+        // file troncato: i blocchi integri passano, il file resta segnato come incompleto
+        let cut = &file[..file.len() - 100];
+        let (_, complete) = rekey(cut, &mut Vec::new(), &k1, &k2).unwrap();
+        assert!(!complete);
     }
 }
