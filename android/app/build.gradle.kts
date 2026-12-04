@@ -8,17 +8,23 @@ plugins {
 val rustDir = rootDir.resolve("../rust")
 val jniLibsDir = projectDir.resolve("src/main/jniLibs")
 
-// Compila la libreria Rust per arm64-v8a con cargo-ndk prima di ogni build.
+// Architettura: arm64-v8a per i telefoni. Solo per le prove su emulatore Android 10 (che non traduce
+// il codice ARM) la CI compila anche un APK di prova x86_64 con -PtestAbi=x86_64: mai pubblicato.
+val testAbi = project.findProperty("testAbi") as String?
+val abi = testAbi ?: "arm64-v8a"
+
+// Compila la libreria Rust con cargo-ndk prima di ogni build.
 val cargoBuild by tasks.registering(Exec::class) {
     group = "rust"
     workingDir = rustDir
     commandLine(
         "cargo", "ndk",
-        "-t", "arm64-v8a",
+        "-t", abi,
         "--platform", "29",
         "-o", jniLibsDir.absolutePath,
         "build", "--release", "--lib",
     )
+    inputs.property("abi", abi)
     inputs.dir(rustDir.resolve("src"))
     inputs.file(rustDir.resolve("Cargo.toml"))
     outputs.dir(jniLibsDir)
@@ -43,8 +49,8 @@ android {
         // Numero di build crescente (GitHub Actions) così Obtainium riconosce gli aggiornamenti.
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = build
-        versionName = "0.6.6"
-        ndk { abiFilters += "arm64-v8a" }
+        versionName = "0.6.7"
+        ndk { abiFilters += abi }
     }
 
     signingConfigs {
@@ -63,7 +69,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // l'APK di prova x86_64 non usa mai la chiave del progetto
+            signingConfig = signingConfigs.findByName("release")?.takeIf { testAbi == null } ?: signingConfigs.getByName("debug")
         }
     }
 

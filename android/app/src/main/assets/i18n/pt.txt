@@ -472,4 +472,5 @@
 472	Código-fonte e versões · abre no navegador
 473	Perdida
 474	Recusada
-475	Nenhum app disponível para esta ação
+475	Nenhuma app disponível para esta ação
+476	A chamada falhou: ligue 112 a partir do ecrã de bloqueio do telefone

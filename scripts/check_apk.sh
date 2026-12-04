@@ -47,6 +47,7 @@ PY
 # 4. niente backup dei dati e nessuna modalità di debug
 grep -Eq 'android:debuggable\(0x0101000f\)=(true|\(type 0x12\)0xffffffff)' <<<"$tree" && { echo "::error::APK debuggable"; fail=1; }
 grep -Eq 'android:allowBackup\(0x01010280\)=(true|\(type 0x12\)0xffffffff)' <<<"$tree" && { echo "::error::backup consentito"; fail=1; }
+grep -q 'android:dataExtractionRules' <<<"$tree" || { echo "::error::manca il blocco del trasferimento dati tra telefoni (dataExtractionRules)"; fail=1; }
 
 [ $fail -eq 0 ] && echo "Controlli APK superati"
 exit $fail

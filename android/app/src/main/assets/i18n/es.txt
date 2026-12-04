@@ -473,3 +473,4 @@
 473	Perdida
 474	Rechazada
 475	No hay ninguna app disponible para esta acción
+476	La llamada no se pudo realizar: marca el 112 desde la pantalla de bloqueo del teléfono

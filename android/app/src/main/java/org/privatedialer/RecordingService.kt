@@ -28,6 +28,7 @@ class RecordingService : Service() {
     private var stockMode = false
     private var startedAt = 0L
     private var rootThread: Thread? = null
+    private var outFile: File? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -69,6 +70,7 @@ class RecordingService : Service() {
         // cifrato: .rdrec; in chiaro: estensione del formato, apribile da qualunque lettore
         val name = if (prefs.encrypt) base else base.removeSuffix(".rdrec") + "." + NativeCore.codecExtension(fmt.id)
         val file = File(dir, name)
+        outFile = file
         val rate = NativeCore.effectiveSampleRate(fmt.id, prefs.sampleRate)
         val channels = if (prefs.stereo && fmt != RecFormat.AMR_NB && fmt != RecFormat.AMR_WB) 2 else 1
         val bitrate = fmt.bps(prefs.bitrateKbps)
@@ -247,6 +249,8 @@ class RecordingService : Service() {
         rootThread?.join(2000)
         val wasRecording = runCatching { NativeCore.isRecording() }.getOrDefault(false)
         runCatching { if (wasRecording) NativeCore.stopRecording() }
+        // solo formato e dimensione (niente numero né nome) per la diagnosi e le prove automatiche
+        if (wasRecording) outFile?.let { Log.i(TAG, "file registrazione: .${it.extension} ${it.length()} byte") }
         if (wasRecording && System.currentTimeMillis() - startedAt > 3000) {
             val peak = runCatching { NativeCore.lastPeak() }.getOrDefault(-1)
             lastPeak = peak

@@ -153,8 +153,17 @@ object AppLock {
         val sos = a.text(tr("Chiamata di emergenza (112)"), 15f, pal.red, medium = true, gravity = Gravity.CENTER).apply {
             setPadding(a.dp(16), a.dp(16), a.dp(16), a.dp(16))
             setOnClickListener {
-                runCatching {
-                    a.getSystemService(TelecomManager::class.java)?.placeCall(Uri.fromParts("tel", "112", null), null)
+                // chiamata diretta; se Android la rifiuta (permesso tolto, telefonia occupata) si apre il
+                // tastierino d'emergenza di sistema con 112 già composto, che funziona anche col telefono bloccato
+                val tel = Uri.fromParts("tel", "112", null)
+                val placed = runCatching {
+                    a.getSystemService(TelecomManager::class.java)!!.placeCall(tel, null)
+                }.isSuccess
+                if (!placed) runCatching {
+                    a.startActivity(android.content.Intent("com.android.phone.EmergencyDialer.DIAL", tel)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                }.onFailure {
+                    android.widget.Toast.makeText(a, tr("Chiamata non riuscita: componi 112 dalla schermata di blocco del telefono"), android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         }

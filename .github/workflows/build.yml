@@ -156,7 +156,23 @@ jobs:
         if: always()
         run: rm -f android/keystore.properties android/release.p12
 
-  # Prova automatica su Android 11 e Android 14: avvio, navigazione, impostazioni, chiamate
+      # Solo per la prova su emulatore Android 10, che non esegue codice ARM: APK x86_64 firmato con
+      # una chiave di debug temporanea, conservato pochi giorni come artefatto e mai pubblicato.
+      - name: APK di prova x86_64 (solo emulatore)
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
+          rustup target add x86_64-linux-android
+          test ! -f android/keystore.properties
+          (cd android && gradle assembleRelease -PtestAbi=x86_64)
+          mkdir -p prova && cp android/app/build/outputs/apk/release/app-release.apk prova/app-prova-x86_64.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-prova-x86_64
+          path: prova/app-prova-x86_64.apk
+          retention-days: 3
+
+  # Prova automatica su Android 10, 11 e 14: avvio, navigazione, impostazioni, chiamate
   # simulate (in arrivo, in uscita, spam), rotazione, memoria scarsa, cambio lingua e
   # migliaia di tocchi casuali. Se l'app si chiude la release non esce.
   emulator-test:
@@ -166,14 +182,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # l'APK è solo arm64: Android 10 sull'emulatore x86 non traduce le librerie ARM, Android 11 sì
-        api: [30, 34]
+        # l'APK pubblicato è solo arm64: Android 11 e 14 lo eseguono sull'emulatore x86 traducendo il
+        # codice ARM; Android 10 no, quindi lì si prova lo stesso codice compilato per x86_64
+        include:
+          - api: 29
+            apk: artifact-prova/app-prova-x86_64.apk
+          - api: 30
+            apk: artifact/android/app/build/outputs/apk/release/app-release.apk
+          - api: 34
+            apk: artifact/android/app/build/outputs/apk/release/app-release.apk
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: private-dialer
           path: artifact
+      - uses: actions/download-artifact@v4
+        if: matrix.api == 29
+        with:
+          name: apk-prova-x86_64
+          path: artifact-prova
       - name: Abilita KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -187,7 +215,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics
-          script: python3 scripts/ui_smoke.py artifact/android/app/build/outputs/apk/release/app-release.apk
+          script: python3 scripts/ui_smoke.py ${{ matrix.apk }}
 
       # schermate della prova (senza dati personali: emulatore vuoto)
       - uses: actions/upload-artifact@v4
@@ -224,7 +252,7 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "release/PrivateDialer-${VERSION}.apk"
           cp dist/PrivateDialer-magisk.zip "release/PrivateDialer-${VERSION}-magisk.zip"
           (cd release && sha256sum * > SHA256SUMS.txt)
-          NOTES="APK per telefoni stock e modulo Magisk per la modalità root. Firmato con la chiave del progetto. Superata la prova automatica su Android 11 e Android 14."
+          NOTES="APK per telefoni stock e modulo Magisk per la modalità root. Firmato con la chiave del progetto. Superata la prova automatica su Android 10, 11 e 14."
           if [ -f "../src/notes/${VERSION}.md" ]; then NOTES="$(cat "../src/notes/${VERSION}.md")"$'\n\n'"$NOTES"; fi
           gh release create "$TAG" release/* \
             --repo "$GITHUB_REPOSITORY" \

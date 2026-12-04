@@ -473,3 +473,4 @@
 473	Manqué
 474	Refusé
 475	Aucune application disponible pour cette action
+476	Échec de l'appel : composez le 112 depuis l'écran de verrouillage du téléphone

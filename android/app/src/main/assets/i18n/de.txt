@@ -473,3 +473,4 @@
 473	Verpasst
 474	Abgelehnt
 475	Keine App für diese Aktion verfügbar
+476	Anruf fehlgeschlagen: wähle 112 über den Sperrbildschirm des Telefons

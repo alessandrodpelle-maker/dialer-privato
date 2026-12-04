@@ -433,6 +433,71 @@ def monkey(events=4000):
     end_all_calls()
     sh("settings put system user_rotation 0")
 
+FORMATS = [("WAV (senza perdita)", "Pcm"), ("MP3", "Mp3"), ("Opus (OGG)", "Opus"),
+           ("AMR-NB (molto leggero)", "AmrNb"), ("AMR-WB", "AmrWb"), ("AAC (M4A/ADTS)", "Aac")]
+
+
+def set_format(label):
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(2)
+    tap("Altre opzioni", desc=True)
+    tap("Impostazioni")
+    tap("Registrazione", wait=2)
+    found = tap("Formato", exact=True, required=False)
+    for _ in range(5):
+        if found:
+            break
+        sh("input swipe 540 1500 540 600 300")
+        time.sleep(1)
+        found = tap("Formato", exact=True, required=False)
+    ok = found and tap(label, exact=True)
+    for _ in range(3):
+        back()
+    return ok
+
+
+def record_formats():
+    """Una breve chiamata registrata per ogni formato: ognuno deve avviarsi, chiudersi e scrivere un file."""
+    sh("log -t dialer_core inizio-prova-formati")  # segnaposto: il registro non si cancella
+    for label, codec in FORMATS:
+        if not set_format(label):
+            failures.append(f"formato {label}: non selezionabile")
+            continue
+        sh("input keyevent KEYCODE_HOME")
+        time.sleep(2)
+        adb("emu", "gsm", "call", "3335550000")
+        time.sleep(5)
+        if not swipe_answer("destra", required=False):
+            failures.append(f"formato {label}: chiamata non mostrata")
+            end_all_calls()
+            continue
+        time.sleep(2)
+        if not tap("Registra", desc=True, wait=1):
+            failures.append(f"formato {label}: pulsante Registra assente")
+        time.sleep(6)
+        tap("Chiudi chiamata", desc=True, wait=3)
+        adb("emu", "gsm", "cancel", "3335550000")
+        time.sleep(3)
+    log = adb("logcat", "-d", "-v", "brief", "dialer_core:I", "RecordingService:I", "*:S", timeout=60)
+    log = log[log.rfind("inizio-prova-formati"):]
+    # ogni sessione: "avviata: <Codec>", poi "chiusa: N campioni", poi "file registrazione: ... B byte"
+    started = re.findall(r"registrazione avviata: (\w+) (\d+) Hz", log)
+    closed = [int(n) for n in re.findall(r"registrazione chiusa: (\d+) campioni", log)]
+    sizes = [int(b) for b in re.findall(r"file registrazione: \.\w+ (\d+) byte", log)]
+    for i, (label, codec) in enumerate(FORMATS):
+        got = next((j for j, (c, _) in enumerate(started) if c == codec), None)
+        if got is None:
+            failures.append(f"formato {label}: registrazione non avviata")
+            continue
+        n = closed[got] if got < len(closed) else 0
+        b = sizes[got] if got < len(sizes) else 0
+        rate = int(started[got][1])
+        USAGE.append(f"formato {label}: {n / max(rate, 1):.1f} s registrati, file di {b} byte")
+        if n < rate * 2 or b < 1000:
+            failures.append(f"formato {label}: file non valido ({n} campioni, {b} byte)")
+    if "errore chiusura" in log:
+        failures.append("errore nella chiusura di una registrazione")
+
 
 def main(apk):
     adb("install", "-r", apk, check=True, timeout=180)
@@ -448,6 +513,8 @@ def main(apk):
     else:
         italian_system_locale()
     print(sh(f"cmd role add-role-holder --user 0 android.app.role.DIALER {PKG}", timeout=90))
+    if SDK <= 29:
+        print(sh(f"telecom set-default-dialer {PKG}", timeout=60))
     print("ruolo dialer:", sh("cmd role get-role-holders --user 0 android.app.role.DIALER").strip())
     # connettore di registrazione (servizio di accessibilità) attivo, come sul telefono reale
     sh(f"settings put secure enabled_accessibility_services {PKG}/{PKG}.RecorderConnector")
@@ -539,6 +606,7 @@ def main(apk):
         adb("emu", "gsm", "cancel", "3337654321")
         time.sleep(3)
     step("chiamata rifiutata a scorrimento", declined)
+    step("registrazione in ogni formato", record_formats)
 
     def outgoing():
         sh("am start -a android.intent.action.CALL -d tel:5551234")
@@ -633,7 +701,7 @@ def main(apk):
     if not rec:
         failures.append("registrazione non creata o non chiusa")
     else:
-        samples, dropped, peak = map(int, rec[-1])
+        samples, dropped, peak = map(int, max(rec, key=lambda r: int(r[0])))
         secs = samples / 16000
         USAGE.append(f"registrazione di prova: {samples} campioni (circa {secs:.0f} s a 16 kHz), {dropped} persi, picco {peak}")
         if samples < 16000 * 5:

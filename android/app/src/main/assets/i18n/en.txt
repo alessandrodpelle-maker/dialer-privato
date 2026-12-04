@@ -473,3 +473,4 @@
 473	Missed
 474	Declined
 475	No app available for this action
+476	Call failed: dial 112 from the phone's lock screen
