@@ -334,7 +334,6 @@ def rotation_in_call():
     sh("wm dismiss-keyguard")
     # chiamata in uscita: la schermata di chiamata si apre subito, senza dipendere dall'avviso in arrivo
     print("  chiamate per Telecom prima della prova:", telecom_calls() or "nessuna")
-    print("  interfaccia:", telecom_ui())
     sh("am start -a android.intent.action.CALL -d tel:5559990000")
     time.sleep(6)
     adb("emu", "gsm", "accept", "5559990000")
@@ -353,6 +352,9 @@ def rotation_in_call():
         failures.append("schermata di chiamata assente dopo la rotazione")
     tap("Chiudi chiamata", desc=True, wait=3)
     adb("emu", "gsm", "cancel", "5559990000")
+    time.sleep(2)
+    if telecom_calls():
+        failures.append("chiamata non chiusa dopo la rotazione")
     time.sleep(3)
 
 
@@ -542,13 +544,18 @@ def main(apk):
         sh("am start -a android.intent.action.CALL -d tel:5551234")
         time.sleep(6)
         shot("06b-in-uscita")
-        print("  modem:", adb("emu", "gsm", "list").strip().replace("\n", " / "))
-        print("  telecom:", telecom_calls())
-        print("  interfaccia:", telecom_ui())
         adb("emu", "gsm", "accept", "5551234")
         time.sleep(5)
+        # chiusura dal pulsante rosso dell'app: su Android 14 il modem simulato non elenca la chiamata
+        # in uscita e "gsm cancel" non la chiuderebbe (resterebbe attiva per Telecom)
+        if not tap("Chiudi chiamata", desc=True, wait=3):
+            failures.append("pulsante Chiudi chiamata assente nella chiamata in uscita")
         adb("emu", "gsm", "cancel", "5551234")
-        time.sleep(4)
+        time.sleep(3)
+        left = telecom_calls()
+        if left:
+            print("  telecom:", left)
+            failures.append("chiamata in uscita non chiusa dal pulsante rosso")
     step("chiamata in uscita", outgoing)
 
     def rejected():
