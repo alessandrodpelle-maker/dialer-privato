@@ -64,16 +64,22 @@ object Data {
     /** (nome, foto) dal numero: prima dai dati già letti, poi dalla rubrica di sistema. */
     fun lookup(ctx: Context, number: String): Pair<String, String?>? {
         if (number.isBlank()) return null
-        snapshot?.let { s ->
-            val key = runCatching { NativeCore.normalize(number) }.getOrDefault(number)
-            s.contactFor(key)?.let { return it.name to it.photo }
-        }
+        snapshot?.let { s -> s.contactFor(key(number))?.let { return it.name to it.photo } }
         return Contacts.lookup(ctx, number)
     }
 
     /** Memoria scarsa: si libera tutto, alla prossima apertura si rilegge. */
     fun clear() {
         snapshot = null
+    }
+
+    /**
+     * Chiave per riconoscere lo stesso numero scritto in modi diversi ("0445 539069", "+39 0445 539069"):
+     * le ultime 9 cifre, come nel confronto in Rust; i numeri brevi (meno di 7 cifre) per intero.
+     */
+    internal fun key(number: String): String {
+        val digits = runCatching { NativeCore.normalize(number) }.getOrDefault(number).filter { it in '0'..'9' }
+        return if (digits.length < 7) digits else digits.takeLast(9)
     }
 
     private fun read(app: Context, sig: String): Snapshot {
@@ -84,10 +90,18 @@ object Data {
         Contacts.prepareSearch(contacts)
         val byNumber = HashMap<String, Contact>(contacts.size * 2)
         contacts.forEach { c ->
-            val key = runCatching { NativeCore.normalize(c.number) }.getOrDefault(c.number)
+            val key = key(c.number)
             if (key.isNotEmpty()) byNumber.putIfAbsent(key, c)
         }
         val recents = runCatching { Contacts.recents(app) }.getOrDefault(emptyList())
+        // Il nome salvato nel registro chiamate è una copia fatta al momento della chiamata e Android
+        // non la aggiorna: un numero salvato (o rinominato) dopo resterebbe senza nome. Vale la rubrica attuale.
+        recents.forEach { r ->
+            val c = byNumber[key(r.number)] ?: return@forEach
+            r.name = c.name
+            if (c.photo != null) r.photo = c.photo
+            r.typeLabel = c.typeLabel
+        }
         if (Prefs(app).businessIds) recents.forEach { r ->
             if (r.name.isNullOrBlank() && r.number.isNotEmpty()) r.business = BusinessDb.name(app, r.number)
         }

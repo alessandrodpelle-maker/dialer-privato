@@ -499,6 +499,45 @@ def record_formats():
         failures.append("errore nella chiusura di una registrazione")
 
 
+def name_after_saving():
+    """Bug 0.6.6: un numero già chiamato e salvato dopo in rubrica restava senza nome nei Recenti."""
+    num = "0445539069"
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(2)
+    adb("emu", "gsm", "call", num)
+    time.sleep(5)
+    adb("emu", "gsm", "cancel", num)  # chiamata persa, registrata senza nome
+    time.sleep(4)
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(3)
+    tap("Recenti")
+    before = texts()
+    if not any(num in t or "445539069" in t.replace(" ", "") for t in before):
+        print("  ! numero non visto nei Recenti prima del salvataggio:", [t for t in before if t][:12])
+    # salvataggio in rubrica con il numero scritto in un altro formato
+    base = "content://com.android.contacts"
+    sh(f"content insert --uri {base}/raw_contacts --bind account_type:n: --bind account_name:n:")
+    ids = [int(i) for i in re.findall(r"_id=(\d+)", sh(f"content query --uri {base}/raw_contacts --projection _id", timeout=60))]
+    rid = max(ids)
+    sh(f"content insert --uri {base}/data --bind raw_contact_id:i:{rid} "
+       f"--bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'GiGroup Prova'")
+    sh(f"content insert --uri {base}/data --bind raw_contact_id:i:{rid} "
+       f"--bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:'+39 0445 539069' --bind data2:i:3")
+    time.sleep(3)
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(2)
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(5)
+    tap("Recenti", required=False)
+    after = texts()
+    shot("15-nome-dopo-salvataggio")
+    if not any(t.startswith("GiGroup Prova") for t in after):
+        failures.append("nome non aggiornato nei Recenti dopo il salvataggio in rubrica")
+        print("  testi:", [t for t in after if t][:15])
+    else:
+        print("  nome aggiornato nei Recenti: sì")
+
+
 def main(apk):
     adb("install", "-r", apk, check=True, timeout=180)
     for p in ["CALL_PHONE", "READ_PHONE_STATE", "READ_CONTACTS", "READ_CALL_LOG", "WRITE_CALL_LOG",
@@ -674,6 +713,7 @@ def main(apk):
         shot("09-dopo-eliminazione")
     step("recenti: filtri e selezione multipla", recents_select)
     step("tempi e ricaricamenti", timings)
+    step("nome nei Recenti dopo il salvataggio in rubrica", name_after_saving)
     step("lingua cambiata dall'app", in_app_language)
     step("rotazione durante la chiamata", rotation_in_call)
     step("chiamata in arrivo dopo il cambio lingua", incoming_after_language)

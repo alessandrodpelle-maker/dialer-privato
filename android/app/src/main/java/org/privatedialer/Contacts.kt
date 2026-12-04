@@ -25,12 +25,13 @@ data class Contact(
 data class RecentCall(
     val id: Long,
     val number: String,
-    val name: String?,
+    /** Nome dalla rubrica attuale (o, se il numero non c'è, quello salvato nel registro). */
+    var name: String?,
     val type: Int,
     val date: Long,
     val duration: Long,
-    val photo: String?,
-    val typeLabel: String,
+    var photo: String?,
+    var typeLabel: String,
     var count: Int = 1,
     /** Nome dell'attività (database OpenStreetMap) se il numero non è in rubrica. */
     var business: String? = null,
