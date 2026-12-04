@@ -8,8 +8,8 @@ enum class RecMode { AUTO, STOCK, ROOT }
 /** Formati di registrazione: id = codec Rust. */
 enum class RecFormat(val id: Int, private val rawLabel: String, val bitrates: List<Int>, val rates: List<Int>, val defBitrate: Int) {
     WAV(0, trKey("WAV (senza perdita)"), emptyList(), listOf(8000, 16000, 22050, 32000, 44100, 48000), 0),
-    MP3(1, "MP3", listOf(32, 48, 64, 96, 128, 160, 192, 256, 320), listOf(8000, 16000, 22050, 32000, 44100, 48000), 64),
-    AAC(2, "AAC (M4A/ADTS)", listOf(24, 32, 48, 64, 96, 128, 192, 256), listOf(8000, 16000, 22050, 32000, 44100, 48000), 64),
+    MP3(1, "MP3", listOf(32, 48, 64, 96, 128, 160, 192, 256, 320), listOf(8000, 16000, 22050, 32000, 44100, 48000), 48),
+    AAC(2, "AAC (M4A/ADTS)", listOf(24, 32, 48, 64, 96, 128, 192, 256), listOf(8000, 16000, 22050, 32000, 44100, 48000), 32),
     OPUS(3, "Opus (OGG)", listOf(12, 16, 24, 32, 48, 64, 96, 128), listOf(8000, 12000, 16000, 24000, 48000), 24),
     AMR_NB(4, trKey("AMR-NB (molto leggero)"), listOf(5, 7, 10, 12), listOf(8000), 12),
     AMR_WB(5, "AMR-WB", listOf(7, 9, 12, 16, 19, 24), listOf(16000), 24);
@@ -25,15 +25,15 @@ enum class RecFormat(val id: Int, private val rawLabel: String, val bitrates: Li
     }
 
     /**
-     * Il telefono ha l'encoder necessario? WAV e MP3 sono in Rust; AAC, Opus e AMR usano quelli di
-     * Android, e alcuni mancano (Opus per esempio su Android 10): quei formati non vengono proposti.
+     * Formato proposto su questo telefono? WAV e MP3 sono in Rust; AAC e Opus usano gli encoder di
+     * Android, che su alcuni telefoni mancano: in quel caso il formato non compare nelle opzioni.
      */
     val available: Boolean get() = when (this) {
         WAV, MP3 -> true
         AAC -> hasEncoder("audio/mp4a-latm")
         OPUS -> hasEncoder("audio/opus")
-        AMR_NB -> hasEncoder("audio/3gpp")
-        AMR_WB -> hasEncoder("audio/amr-wb")
+        // AMR non più proposti: restano solo per le vecchie registrazioni; chi li aveva scelti passa ad AAC
+        AMR_NB, AMR_WB -> false
     }
 
     companion object {

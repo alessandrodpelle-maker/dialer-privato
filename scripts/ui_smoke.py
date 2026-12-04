@@ -449,8 +449,7 @@ def monkey(events=4000):
     end_all_calls()
     sh("settings put system user_rotation 0")
 
-FORMATS = [("WAV (senza perdita)", "Pcm"), ("MP3", "Mp3"), ("Opus (OGG)", "Opus"),
-           ("AMR-NB (molto leggero)", "AmrNb"), ("AMR-WB", "AmrWb"), ("AAC (M4A/ADTS)", "Aac")]
+FORMATS = [("WAV (senza perdita)", "Pcm"), ("MP3", "Mp3"), ("Opus (OGG)", "Opus"), ("AAC (M4A/ADTS)", "Aac")]
 
 
 def set_format(label):
@@ -478,8 +477,8 @@ def record_formats():
     for label, codec in FORMATS:
         if not set_format(label):
             if codec == "Opus" and SDK < 30:
-                # Android 10 non ha l'encoder Opus: l'app non lo propone (corretto)
-                print("  Opus non proposto su Android 10 (nessun encoder): corretto")
+                # senza encoder Opus (Android 10) l'app non lo propone: corretto
+                print("  Opus non proposto (nessun encoder sul telefono): corretto")
                 skipped.add(codec)
             else:
                 failures.append(f"formato {label}: non selezionabile")
@@ -520,6 +519,8 @@ def record_formats():
             failures.append(f"formato {label}: file non valido ({n} campioni, {b} byte)")
     if "errore chiusura" in log:
         failures.append("errore nella chiusura di una registrazione")
+    if set_format("AMR-WB") or set_format("AMR-NB (molto leggero)"):
+        failures.append("i formati AMR sono ancora proposti")
 
 
 def name_after_saving():
@@ -624,7 +625,7 @@ def main(apk, fallback=None):
                         if tap(sub, wait=2):
                             back()
                 if page == "Registrazione":
-                    for fmt in ("MP3", "Opus (OGG)", "AMR-NB (molto leggero)", "AAC (M4A/ADTS)"):
+                    for fmt in ("MP3", "Opus (OGG)", "WAV (senza perdita)", "AAC (M4A/ADTS)"):
                         found = tap("Formato", exact=True, required=False)
                         for _ in range(5):
                             if found:
