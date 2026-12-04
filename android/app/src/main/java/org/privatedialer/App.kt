@@ -11,7 +11,14 @@ class App : Application() {
         Anim.level = Prefs(this).animations
         AppLock.install(this)
         I18n.ensure(this)
-        createChannels(this)
+        // avvio a freddo: i canali si ricreano solo al primo avvio o se è cambiata la lingua,
+        // e la libreria Rust si carica in parallelo mentre si disegna la prima schermata
+        val prefs = getSharedPreferences("startup", MODE_PRIVATE)
+        if (prefs.getString("channels_lang", null) != I18n.lang) {
+            createChannels(this)
+            prefs.edit().putString("channels_lang", I18n.lang).apply()
+        }
+        Thread({ runCatching { NativeCore.toString() } }, "core-preload").start()
     }
 
     /** Android chiede memoria (o l'app è passata in background): liberiamo le cache. */
