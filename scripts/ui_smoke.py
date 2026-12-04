@@ -222,8 +222,14 @@ def timings():
 
 def telecom_calls():
     """Chiamate che Telecom considera ancora aperte (anche se il modem simulato le ha chiuse)."""
-    out = sh("dumpsys telecom | grep -E '^ *Call TC@[0-9]+ ' | grep -v DISCONNECTED", timeout=30)
-    return [l.strip()[:120] for l in out.splitlines() if l.strip()]
+    out = sh("dumpsys telecom | grep -iE 'TC@[0-9]+' | grep -iE 'state|ACTIVE|HOLD|DIAL|RING' | grep -v DISCONNECTED | head -8", timeout=30)
+    return [l.strip()[:140] for l in out.splitlines() if l.strip()]
+
+
+def telecom_ui():
+    """Quale interfaccia di chiamata Telecom sta usando (diagnosi)."""
+    out = sh("dumpsys telecom | grep -iE 'InCallController|isBound|mInCallServices|InCallServiceInfo|systemInCall|car mode|fallback' | head -12", timeout=30)
+    return " | ".join(l.strip()[:120] for l in out.splitlines() if l.strip())
 
 
 def end_all_calls():
@@ -328,6 +334,7 @@ def rotation_in_call():
     sh("wm dismiss-keyguard")
     # chiamata in uscita: la schermata di chiamata si apre subito, senza dipendere dall'avviso in arrivo
     print("  chiamate per Telecom prima della prova:", telecom_calls() or "nessuna")
+    print("  interfaccia:", telecom_ui())
     sh("am start -a android.intent.action.CALL -d tel:5559990000")
     time.sleep(6)
     adb("emu", "gsm", "accept", "5559990000")
@@ -534,6 +541,10 @@ def main(apk):
     def outgoing():
         sh("am start -a android.intent.action.CALL -d tel:5551234")
         time.sleep(6)
+        shot("06b-in-uscita")
+        print("  modem:", adb("emu", "gsm", "list").strip().replace("\n", " / "))
+        print("  telecom:", telecom_calls())
+        print("  interfaccia:", telecom_ui())
         adb("emu", "gsm", "accept", "5551234")
         time.sleep(5)
         adb("emu", "gsm", "cancel", "5551234")
