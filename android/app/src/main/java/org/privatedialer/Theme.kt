@@ -14,15 +14,16 @@ import android.view.View
 import android.view.WindowInsetsController
 
 /** Colori dell'unico tema, moderno: sfondo grigio chiaro o nero, schede arrotondate. */
-class Palette(val dark: Boolean) {
+class Palette(val dark: Boolean, accent: Int = if (dark) 0xFF5B9BFF.toInt() else 0xFF2F6FED.toInt()) {
     val bg = if (dark) 0xFF000000.toInt() else 0xFFF3F3F6.toInt()
     /** Schede e barra di ricerca. */
     val card = if (dark) 0xFF1A1A1C.toInt() else Color.WHITE
     val surface = card
     val text = if (dark) 0xFFF2F2F2.toInt() else 0xFF111111.toInt()
     val textSecondary = if (dark) 0xFF8E8E93.toInt() else 0xFF7A7A80.toInt()
-    val primary = if (dark) 0xFF5B9BFF.toInt() else 0xFF2F6FED.toInt()
-    val onPrimary = Color.WHITE
+    /** Colore d'accento (scelto in Aspetto, già corretto per la leggibilità). */
+    val primary = accent
+    val onPrimary = if (accent == 0xFF5B9BFF.toInt() || accent == 0xFF2F6FED.toInt()) Color.WHITE else Accent.onColor(accent)
     val divider = if (dark) 0xFF2C2C2E.toInt() else 0xFFE5E5EA.toInt()
     val green = 0xFF23A55A.toInt()
     val red = 0xFFD93025.toInt()
@@ -43,8 +44,15 @@ open class BaseActivity : Activity() {
     /** false per la schermata di chiamata: le chiamate non si bloccano mai. */
     open val lockable = true
 
+    /** Tema e colore d'accento con cui la schermata è stata costruita. */
+    private var createdLook = ""
+
+    private fun look() = "${Prefs(this).theme}/${Prefs(this).accent}/${isDarkTheme()}"
+
     override fun onResume() {
         super.onResume()
+        // tema o colore d'accento cambiati nelle impostazioni: la schermata si ricostruisce
+        if (createdLook.isNotEmpty() && createdLook != look()) { recreate(); return }
         if (lockable && AppLock.needsUnlock(this)) AppLock.showOverlay(this) else AppLock.hideOverlay(this)
     }
 
@@ -54,7 +62,8 @@ open class BaseActivity : Activity() {
             if (dark) android.R.style.Theme_DeviceDefault_NoActionBar
             else android.R.style.Theme_DeviceDefault_Light_NoActionBar
         )
-        pal = Palette(dark)
+        pal = Palette(dark, Accent.primary(this, dark))
+        createdLook = look()
         I18n.ensure(this)
         super.onCreate(savedInstanceState)
         if (!Anim.full) noTransition()

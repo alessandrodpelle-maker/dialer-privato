@@ -45,6 +45,7 @@ internal fun SettingsActivity.display() {
     choice(tr("Animazioni"), listOf(0 to tr("Complete"), 1 to tr("Limitate (più reattiva)"), 2 to tr("Disattivate (massima reattività)")), prefs.animations, iconRes = R.drawable.ic_animation) {
         prefs.animations = it; recreate()
     }
+    accentRow()
     header(tr("Lingua"))
     val cur = prefs.language
     val langs = listOf("" to tr("Automatica (lingua del telefono)")) + I18n.LANGS
