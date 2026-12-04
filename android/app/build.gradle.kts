@@ -49,8 +49,10 @@ android {
         // Numero di build crescente (GitHub Actions) così Obtainium riconosce gli aggiornamenti.
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = build
-        versionName = "0.8.0"
+        versionName = "0.8.1"
         ndk { abiFilters += abi }
+        // solo nell'APK di prova (mai pubblicato): StrictMode segnala letture e scritture sul thread principale
+        resValue("bool", "selftest", (testAbi != null).toString())
     }
 
     signingConfigs {

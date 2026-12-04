@@ -105,13 +105,14 @@ internal fun SettingsActivity.backupResult(requestCode: Int, uri: Uri?) {
             val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: ""
             Thread {
                 val err = runCatching {
-                    contentResolver.openOutputStream(uri, "wt")!!.use { Backup.export(applicationContext, it, password, withRec, version) }
+                    (runCatching { contentResolver.openOutputStream(uri, "wt") }.getOrNull() ?: contentResolver.openOutputStream(uri, "w"))!!.use { Backup.export(applicationContext, it, password, withRec, version) }
                 }.exceptionOrNull()
                 password.fill('\u0000')
                 // un file a metà non deve restare in giro
                 if (err != null) runCatching { DocumentsContract.deleteDocument(contentResolver, uri) }
                 runOnUiThread {
-                    wait.dismiss()
+                    // la schermata può essere stata chiusa o ruotata nel frattempo: niente crash
+                    runCatching { wait.dismiss() }
                     toast(if (err == null) tr("Backup salvato") else tr("Backup non riuscito: {0}", err.message))
                 }
             }.start()
@@ -134,7 +135,8 @@ private fun SettingsActivity.askImportPassword(uri: Uri) {
             Thread {
                 val r = runCatching { contentResolver.openInputStream(uri)!!.use { Backup.inspect(it, password) } }
                 runOnUiThread {
-                    wait.dismiss()
+                    runCatching { wait.dismiss() }
+                    if (isFinishing || isDestroyed) { password.fill('\u0000'); return@runOnUiThread }
                     r.onSuccess { importPreview(uri, password, it) }.onFailure {
                         password.fill('\u0000')
                         val why = if (it is Backup.WrongPassword) tr("Password errata o file non valido.") else tr("File non leggibile: {0}", it.message)
@@ -195,7 +197,7 @@ private fun SettingsActivity.runImport(uri: Uri, password: CharArray, parts: Set
         val r = runCatching { contentResolver.openInputStream(uri)!!.use { Backup.import(applicationContext, it, password, parts, replace) } }
         password.fill('\u0000')
         runOnUiThread {
-            wait.dismiss()
+            runCatching { wait.dismiss() }
             r.onSuccess { added ->
                 val msg = if (Backup.Part.RECORDINGS in parts) tr("Importazione completata · {0} registrazioni aggiunte", added) else tr("Importazione completata")
                 toast(msg)

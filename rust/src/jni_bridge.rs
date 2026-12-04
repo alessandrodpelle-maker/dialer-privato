@@ -440,3 +440,20 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_t9ScoreAll<'l>(
     }
     arr.into_raw()
 }
+
+/// Non disturbare programmato: fascia attiva? (vedi quiet.rs)
+#[no_mangle]
+pub extern "system" fn Java_org_privatedialer_NativeCore_quietActive<'l>(
+    _env: JNIEnv<'l>,
+    _c: JClass<'l>,
+    now_min: jint,
+    weekday: jint,
+    from: jint,
+    to: jint,
+    days: jint,
+) -> jboolean {
+    let ok = guard(false, || {
+        crate::quiet::active(now_min.max(0) as u32, weekday.max(0) as u32, from.max(0) as u32, to.max(0) as u32, days.max(0) as u32)
+    });
+    if ok { JNI_TRUE } else { JNI_FALSE }
+}

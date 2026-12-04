@@ -8,6 +8,14 @@ class App : Application() {
     override fun onCreate() {
         val t0 = android.os.SystemClock.uptimeMillis()
         super.onCreate()
+        if (runCatching { resources.getBoolean(R.bool.selftest) }.getOrDefault(false)) {
+            android.os.StrictMode.setThreadPolicy(
+                android.os.StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectCustomSlowCalls().penaltyLog().build(),
+            )
+            android.os.StrictMode.setVmPolicy(
+                android.os.StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().detectActivityLeaks().penaltyLog().build(),
+            )
+        }
         CrashReporter.install(this)
         Anim.level = Prefs(this).animations
         AppLock.install(this)
