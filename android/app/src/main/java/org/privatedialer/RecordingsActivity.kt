@@ -27,6 +27,11 @@ class RecordingsActivity : BaseActivity() {
     private var playing: File? = null
     private var tmp: File? = null
     private var unlocked = false
+    private var all: List<File> = emptyList()
+    private var query = ""
+    /** Testo di ricerca per file, calcolato una volta per apertura (la rubrica non si interroga a ogni tasto). */
+    private val hay = HashMap<String, String>()
+    private lateinit var searchBox: android.widget.EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,12 +45,32 @@ class RecordingsActivity : BaseActivity() {
         val toolbar = hbox(back, text(tr("Registrazioni"), 24f, pal.text).apply { setPadding(dp(12), 0, 0, 0) })
             .apply { setPadding(dp(4), dp(24), dp(16), dp(16)) }
         status = text("", 14f, pal.textSecondary).apply { setPadding(dp(16), 0, dp(16), dp(8)) }
+        searchBox = android.widget.EditText(this).apply {
+            hint = tr("Cerca per nome, numero, data o nota")
+            setHintTextColor(pal.textSecondary)
+            setTextColor(pal.text)
+            textSize = 16f
+            background = null
+            isSingleLine = true
+            setPadding(dp(12), 0, dp(4), 0)
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: android.text.Editable?) { query = s?.toString()?.trim() ?: ""; filter() }
+            })
+        }
+        val searchBar = hbox(icon(R.drawable.ic_search, pal.textSecondary), searchBox).apply {
+            searchBox.layoutParams = lp(0, WRAP, 1f)
+            setPadding(dp(16), 0, dp(4), 0)
+            minimumHeight = dp(48)
+            background = roundRect(pal.surface, dpf(24f))
+        }
         adapter = RowAdapter(this, pal, emptyList(), ::bind)
         val list = ListView(this).apply {
             this.adapter = this@RecordingsActivity.adapter
             divider = null
             setOnItemClickListener { _, _, pos, _ -> toggle(this@RecordingsActivity.adapter.items[pos]) }
-            setOnItemLongClickListener { _, _, pos, _ -> confirmDelete(this@RecordingsActivity.adapter.items[pos]); true }
+            setOnItemLongClickListener { _, _, pos, _ -> actions(this@RecordingsActivity.adapter.items[pos]); true }
         }
         empty = text(tr("Nessuna registrazione"), 16f, pal.textSecondary, gravity = Gravity.CENTER).apply {
             layoutParams = FrameLayout.LayoutParams(MATCH, MATCH)
@@ -55,7 +80,9 @@ class RecordingsActivity : BaseActivity() {
             background = roundRect(pal.card, dpf(26f))
             clipToOutline = true
         }
-        setContentView(vbox(toolbar, status, frame).apply {
+        setContentView(vbox(toolbar, searchBar.also {
+            it.layoutParams = lp().apply { setMargins(dp(12), 0, dp(12), dp(8)) }
+        }, status, frame).apply {
             (frame.layoutParams as LinearLayout.LayoutParams).apply { height = 0; weight = 1f; setMargins(dp(12), 0, dp(12), dp(12)) }
         })
     }
@@ -74,18 +101,70 @@ class RecordingsActivity : BaseActivity() {
     private fun load() {
         val files = RecordingService.recordingsDir(this).listFiles { f -> f.extension in RecordingService.AUDIO_EXT }
             ?.sortedByDescending { it.name } ?: emptyList()
-        adapter.update(files)
-        empty.visibility = if (files.isEmpty()) View.VISIBLE else View.GONE
-        val total = files.sumOf { it.length() } / (1024 * 1024)
-        status.text = if (files.isEmpty()) "" else tr("{0} registrazioni · {1} MB · tieni premuto per eliminare", files.size, total)
+        all = files
+        hay.clear()
+        RecNotes.prune(this, files.map { it.name }.toSet())
+        filter()
+    }
+
+    /** Testo in cui cercare: nome del contatto, numero, data, nota. */
+    private fun haystack(f: File): String = hay.getOrPut(f.name) { buildHaystack(f) }
+
+    private fun buildHaystack(f: File): String {
+        val (ms, _, num) = parse(f)
+        val name = Data.lookup(this, num)?.first ?: ""
+        val date = DateFormat.getLongDateFormat(this).format(Date(ms)) + " " + DateFormat.getMediumDateFormat(this).format(Date(ms))
+        return "$name $num $date ${RecNotes.get(this, f.name)}".lowercase()
+    }
+
+    private fun filter() {
+        val words = query.lowercase().split(' ').filter { it.isNotEmpty() }
+        val digits = query.filter { it.isDigit() }
+        val shown = if (words.isEmpty()) all else all.filter { f ->
+            val h = haystack(f)
+            words.all { it in h } || (digits.length >= 3 && digits in parse(f).third.filter { it.isDigit() })
+        }
+        adapter.update(shown)
+        empty.text = if (all.isEmpty()) tr("Nessuna registrazione") else tr("Nessun risultato")
+        empty.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
+        val total = all.sumOf { it.length() } / (1024 * 1024)
+        status.text = when {
+            all.isEmpty() -> ""
+            words.isNotEmpty() -> tr("{0} di {1} registrazioni", shown.size, all.size)
+            else -> tr("{0} registrazioni · {1} MB · tieni premuto per nota o eliminazione", all.size, total)
+        }
+    }
+
+    private fun parse(f: File): Triple<Long, Boolean, String> {
+        val parts = f.nameWithoutExtension.split('_')
+        val ms = parts.getOrNull(0)?.toLongOrNull() ?: f.lastModified()
+        return Triple(ms, parts.getOrNull(1) == "in", parts.getOrNull(2)?.takeIf { it != "sconosciuto" } ?: "")
+    }
+
+    private fun actions(f: File) {
+        val note = RecNotes.get(this, f.name)
+        iconMenu(null, listOf(
+            MenuEntry(R.drawable.ic_speaker_notes, if (note.isEmpty()) tr("Aggiungi una nota") else tr("Modifica la nota")) { editNote(f) },
+            MenuEntry(R.drawable.ic_delete, tr("Elimina")) { confirmDelete(f) },
+        ))
+    }
+
+    private fun editNote(f: File) {
+        val input = android.widget.EditText(this).apply {
+            setText(RecNotes.get(this@RecordingsActivity, f.name))
+            hint = tr("Es. preventivo, appuntamento, numero di pratica")
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            maxLines = 5
+        }
+        AlertDialog.Builder(this).setTitle(tr("Nota"))
+            .setView(LinearLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(input, lp()) })
+            .setPositiveButton(tr("Salva")) { _, _ -> RecNotes.set(this, f.name, input.text.toString()); hay.remove(f.name); filter() }
+            .setNegativeButton(tr("Annulla"), null).show()
     }
 
     /** Nome file: <ms>_<in|out>_<numero>.<ext> (generato in Rust). */
     private fun bind(row: ListRow, f: File) {
-        val parts = f.nameWithoutExtension.split('_')
-        val ms = parts.getOrNull(0)?.toLongOrNull() ?: f.lastModified()
-        val incoming = parts.getOrNull(1) == "in"
-        val num = parts.getOrNull(2)?.takeIf { it != "sconosciuto" } ?: ""
+        val (ms, incoming, num) = parse(f)
         val contact = Data.lookup(this, num)
         row.avatar.setAvatar(contact?.first, num.ifEmpty { "?" }, contact?.second)
         row.title.text = contact?.first ?: num.ifEmpty { tr("Numero privato") }
@@ -98,7 +177,8 @@ class RecordingsActivity : BaseActivity() {
             val c = NativeCore.recordingCodec(f.path)
             (if (c >= 0) NativeCore.codecExtension(c).uppercase() else "?") + " 🔒"
         } else f.extension.uppercase()
-        row.subtitle.text = tr("{0} · {1} · {2} KB", date, kind, f.length() / 1024)
+        val note = RecNotes.get(this, f.name)
+        row.subtitle.text = tr("{0} · {1} · {2} KB", date, kind, f.length() / 1024) + if (note.isNotEmpty()) " · " + note.replace('\n', ' ') else ""
         row.action.visibility = View.VISIBLE
         row.action.setImageResource(if (playing == f) R.drawable.ic_pause else R.drawable.ic_record)
         row.action.imageTintList = android.content.res.ColorStateList.valueOf(if (playing == f) pal.primary else pal.textSecondary)
@@ -157,8 +237,23 @@ class RecordingsActivity : BaseActivity() {
     private fun confirmDelete(f: File) {
         AlertDialog.Builder(this)
             .setMessage(tr("Eliminare questa registrazione?"))
-            .setPositiveButton(tr("Elimina")) { _, _ -> if (playing == f) stopPlayback(); f.delete(); load() }
+            .setPositiveButton(tr("Elimina")) { _, _ -> if (playing == f) stopPlayback(); f.delete(); RecNotes.set(this, f.name, ""); load() }
             .setNegativeButton(tr("Annulla"), null)
             .show()
+    }
+}
+
+/** Note delle registrazioni, nella memoria privata dell'app (finiscono anche nel backup cifrato). */
+object RecNotes {
+    private fun p(ctx: android.content.Context) = ctx.getSharedPreferences("rec_notes", android.content.Context.MODE_PRIVATE)
+    fun get(ctx: android.content.Context, name: String): String = p(ctx).getString(name, "") ?: ""
+    fun set(ctx: android.content.Context, name: String, note: String) {
+        val t = note.trim()
+        p(ctx).edit().apply { if (t.isEmpty()) remove(name) else putString(name, t) }.apply()
+    }
+    /** Toglie le note di registrazioni che non esistono più (eliminate o scadute). */
+    fun prune(ctx: android.content.Context, existing: Set<String>) {
+        val stale = p(ctx).all.keys.filter { it !in existing }
+        if (stale.isNotEmpty()) p(ctx).edit().apply { stale.forEach { remove(it) } }.apply()
     }
 }

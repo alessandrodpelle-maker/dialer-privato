@@ -142,7 +142,6 @@
 141	# Ein Muster pro Zeile. * = beliebige Fortsetzung, ? = eine Ziffer\n+39899*   # Mehrwertnummern\n+39895*\n+39892*\n+39893*\n+39894*\n
 142	Android erlaubt die Aufnahme gerade nicht
 143	Keine Aufnahmen
-144	{0} Aufnahmen · {1} MB · lange drücken zum Löschen
 145	{0} · {1} · {2} KB
 146	Aufnahme anhören
 147	Ungültige Datei
@@ -545,3 +544,45 @@
 546	Dauer {0}
 547	Uhrzeit {0}
 548	Anrufdetails
+549	Bevorzugte SIM: {0}
+550	Bevorzugte SIM
+551	Aus Favoriten entfernen
+552	Zu Favoriten hinzufügen
+553	Erlaube das Bearbeiten von Kontakten und versuche es erneut
+554	Aus Favoriten entfernt
+555	Zu Favoriten hinzugefügt
+556	Änderung fehlgeschlagen
+557	Nach Name, Nummer, Datum oder Notiz suchen
+558	Keine Ergebnisse
+559	{0} von {1} Aufnahmen
+560	{0} Aufnahmen · {1} MB · lange drücken für Notiz oder Löschen
+561	Notiz hinzufügen
+562	Notiz bearbeiten
+563	Z. B. Angebot, Termin, Aktenzeichen
+564	Notiz
+565	Geplantes Nicht stören
+566	Jeden Tag
+567	Montag bis Freitag
+568	Samstag und Sonntag
+569	Keine Tage
+570	Von {0} bis {1} · {2}
+571	 · jetzt aktiv
+572	In der gewählten Zeit kommen Anrufe ohne Klingeln an und bleiben als verpasst in den Letzten. Das "Nicht stören" von Android wird nicht verändert.
+573	Wann
+574	Beginn
+575	Ende
+576	Tage
+577	Der Zeitraum geht über Mitternacht: Es zählt der Tag, an dem er beginnt.
+578	Wer trotzdem klingelt
+579	Nur Favoriten
+580	Alle Kontakte
+581	Wer innerhalb von 15 Minuten erneut anruft
+582	Ein zweiter Anruf kurz danach kann dringend sein: Er klingelt
+583	Funktioniert, wenn der Dialer die Standard-Telefon-App ist.
+584	Bildschirm und Benachrichtigungen
+585	Screenshots blockieren
+586	Keine Screenshots oder Bildschirmaufnahmen in der App, Vorschau in den letzten Apps ausgeblendet
+587	Diskrete Benachrichtigungen auf dem Sperrbildschirm
+588	Bei gesperrtem Telefon zeigen Benachrichtigungen keine Namen oder Nummern
+589	Wie in den Einstellungen
+590	Bevorzugte SIM für {0}

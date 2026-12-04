@@ -662,6 +662,93 @@ def new_settings_070():
     back()
 
 
+def favorite_from_recents():
+    """0.8.0: dal menu dei Recenti "Aggiungi ai preferiti"; il contatto deve comparire in Preferiti."""
+    sh(f"pm grant {PKG} android.permission.WRITE_CONTACTS")
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(3)
+    tap("Recenti")
+    if not tap("GiGroup Prova", wait=1.5):
+        failures.append("contatto di prova non trovato nei Recenti (preferiti)")
+        return
+    if not tap("Aggiungi ai preferiti", exact=True, wait=2):
+        failures.append("voce Aggiungi ai preferiti assente")
+        back()
+        return
+    time.sleep(2)
+    tap("Preferiti", exact=True, wait=3)
+    shot("22-preferiti")
+    if not any(t.startswith("GiGroup Prova") for t in texts()):
+        failures.append("il contatto aggiunto non compare nei Preferiti")
+    # e si toglie di nuovo dallo stesso menu (pressione lunga sul preferito)
+    tap("Recenti")
+    if tap("GiGroup Prova", wait=1.5) and not tap("Togli dai preferiti", exact=True, wait=2):
+        failures.append("voce Togli dai preferiti assente")
+        back()
+
+
+def settings_080():
+    """0.8.0: blocco screenshot, notifiche discrete e non disturbare programmato."""
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(2)
+    tap("Altre opzioni", desc=True)
+    tap("Impostazioni")
+    if tap("Sicurezza e privacy", wait=2):
+        if find_scrolling("Blocca gli screenshot", exact=True):
+            time.sleep(2)
+            shot("23-screenshot-bloccati")  # deve risultare nera
+            find_scrolling("Blocca gli screenshot", exact=True)  # di nuovo spento
+            time.sleep(2)
+        if not find_scrolling("Notifiche discrete sulla schermata di blocco", exact=True):
+            failures.append("opzione notifiche discrete assente")
+        else:
+            tap("Notifiche discrete sulla schermata di blocco", exact=True)  # torna come prima
+        back()
+    if tap("Chiamate", wait=2):
+        if find_scrolling("Non disturbare programmato", exact=True):
+            tap("Non disturbare programmato", exact=True, wait=2)  # interruttore: acceso
+            shot("24-non-disturbare")
+            for label in ("Inizio", "Giorni", "Eccezioni"):
+                if not any(t == label for t in texts()):
+                    print(f"  ! voce non visibile: {label}")
+            tap("Non disturbare programmato", exact=True, wait=2)  # spento
+            back()
+        back()
+    back()
+
+
+def recordings_080():
+    """0.8.0: ricerca e nota nelle registrazioni."""
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(2)
+    tap("Altre opzioni", desc=True)
+    tap("Registrazioni", wait=2)
+    rows = [center(n) for n in nodes() if (n.get("text") or "").count("KB")]
+    if rows:
+        x, y = rows[0]
+        sh(f"input swipe {x} {y} {x} {y} 900")
+        time.sleep(1.5)
+        if tap("Aggiungi una nota", exact=True, wait=1.5):
+            sh("input text preventivo")
+            tap("Salva", wait=1.5, required=False) or tap("SALVA", wait=1.5, required=False)
+        else:
+            failures.append("voce Aggiungi una nota assente")
+    if tap("Cerca per nome, numero, data o nota", exact=True, wait=1):
+        sh("input text preventivo")
+        time.sleep(1.5)
+        shot("25-ricerca-registrazioni")
+        if rows and not any("preventivo" in t for t in texts()):
+            failures.append("la ricerca non trova la nota appena scritta")
+        sh("input text zzzz")
+        time.sleep(1)
+        if not any(t == "Nessun risultato" for t in texts()):
+            failures.append("ricerca senza risultati non segnalata")
+    else:
+        failures.append("campo di ricerca registrazioni assente")
+    back()
+    back()
+
+
 def main(apk, fallback=None):
     try:
         adb("install", "-r", apk, check=True, timeout=180)
@@ -847,6 +934,9 @@ def main(apk, fallback=None):
     step("tempi e ricaricamenti", timings)
     step("nome nei Recenti dopo il salvataggio in rubrica", name_after_saving)
     step("dettagli chiamata", call_details)
+    step("preferiti dai Recenti", favorite_from_recents)
+    step("nuove impostazioni 0.8.0", settings_080)
+    step("note e ricerca nelle registrazioni", recordings_080)
     step("nuove impostazioni 0.7.0", new_settings_070)
     step("avvio a freddo", cold_start)
     step("lingua cambiata dall'app", in_app_language)

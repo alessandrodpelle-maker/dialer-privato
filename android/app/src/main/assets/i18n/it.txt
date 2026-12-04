@@ -142,7 +142,6 @@
 141	# Uno schema per riga. * = qualsiasi seguito, ? = una cifra\n+39899*   # numeri a sovrapprezzo\n+39895*\n+39892*\n+39893*\n+39894*\n
 142	Android non consente la registrazione in questo momento
 143	Nessuna registrazione
-144	{0} registrazioni · {1} MB · tieni premuto per eliminare
 145	{0} · {1} · {2} KB
 146	Ascolta registrazione
 147	File non valido
@@ -545,3 +544,45 @@
 546	Durata {0}
 547	Ora {0}
 548	Dettagli chiamata
+549	SIM preferita: {0}
+550	SIM preferita
+551	Togli dai preferiti
+552	Aggiungi ai preferiti
+553	Consenti la modifica dei contatti e riprova
+554	Tolto dai preferiti
+555	Aggiunto ai preferiti
+556	Modifica non riuscita
+557	Cerca per nome, numero, data o nota
+558	Nessun risultato
+559	{0} di {1} registrazioni
+560	{0} registrazioni · {1} MB · tieni premuto per nota o eliminazione
+561	Aggiungi una nota
+562	Modifica la nota
+563	Es. preventivo, appuntamento, numero di pratica
+564	Nota
+565	Non disturbare programmato
+566	Tutti i giorni
+567	Dal lunedì al venerdì
+568	Sabato e domenica
+569	Nessun giorno
+570	Dalle {0} alle {1} · {2}
+571	 · attivo ora
+572	Nella fascia scelta le chiamate arrivano senza suoneria e restano nei Recenti come perse. Il "Non disturbare" di Android non viene toccato.
+573	Quando
+574	Inizio
+575	Fine
+576	Giorni
+577	La fascia passa la mezzanotte: conta il giorno in cui inizia.
+578	Chi squilla lo stesso
+579	Solo i preferiti
+580	Tutti i contatti in rubrica
+581	Chi richiama entro 15 minuti
+582	Una seconda chiamata ravvicinata può essere un'urgenza: squilla
+583	Funziona quando il dialer è l'app Telefono predefinita.
+584	Schermo e notifiche
+585	Blocca gli screenshot
+586	Niente screenshot o registrazioni dello schermo nell'app, e anteprima nascosta tra le app recenti
+587	Notifiche discrete sulla schermata di blocco
+588	A telefono bloccato le notifiche non mostrano nomi e numeri
+589	Come da impostazioni
+590	SIM preferita per {0}

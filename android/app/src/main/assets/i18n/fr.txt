@@ -142,7 +142,6 @@
 141	# Un motif par ligne. * = n'importe quelle suite, ? = un chiffre\n+39899*   # numéros surtaxés\n+39895*\n+39892*\n+39893*\n+39894*\n
 142	Android n'autorise pas l'enregistrement pour le moment
 143	Aucun enregistrement
-144	{0} enregistrements · {1} Mo · appui long pour supprimer
 145	{0} · {1} · {2} Ko
 146	Écouter l'enregistrement
 147	Fichier non valide
@@ -545,3 +544,45 @@
 546	Durée {0}
 547	Heure {0}
 548	Détails de l'appel
+549	SIM préférée : {0}
+550	SIM préférée
+551	Retirer des favoris
+552	Ajouter aux favoris
+553	Autorisez la modification des contacts et réessayez
+554	Retiré des favoris
+555	Ajouté aux favoris
+556	Échec de la modification
+557	Rechercher par nom, numéro, date ou note
+558	Aucun résultat
+559	{0} enregistrements sur {1}
+560	{0} enregistrements · {1} Mo · appui long pour note ou suppression
+561	Ajouter une note
+562	Modifier la note
+563	Ex. devis, rendez-vous, numéro de dossier
+564	Note
+565	Ne pas déranger programmé
+566	Tous les jours
+567	Du lundi au vendredi
+568	Samedi et dimanche
+569	Aucun jour
+570	De {0} à {1} · {2}
+571	 · actif maintenant
+572	Pendant la plage choisie, les appels arrivent sans sonnerie et restent dans les Récents comme manqués. Le « Ne pas déranger » d'Android n'est pas modifié.
+573	Quand
+574	Début
+575	Fin
+576	Jours
+577	La plage passe minuit : c'est le jour de début qui compte.
+578	Qui sonne quand même
+579	Favoris uniquement
+580	Tous les contacts
+581	Qui rappelle dans les 15 minutes
+582	Un deuxième appel rapproché peut être urgent : il sonne
+583	Fonctionne quand le composeur est l'app Téléphone par défaut.
+584	Écran et notifications
+585	Bloquer les captures d'écran
+586	Pas de captures ni d'enregistrements d'écran dans l'app, aperçu masqué dans les apps récentes
+587	Notifications discrètes sur l'écran de verrouillage
+588	Téléphone verrouillé, les notifications n'affichent ni noms ni numéros
+589	Comme dans les réglages
+590	SIM préférée pour {0}

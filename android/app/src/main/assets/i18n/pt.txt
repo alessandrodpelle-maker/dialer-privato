@@ -142,7 +142,6 @@
 141	# Um padrão por linha. * = qualquer continuação, ? = um dígito\n+39899*   # números de valor acrescentado\n+39895*\n+39892*\n+39893*\n+39894*\n
 142	O Android não permite gravar neste momento
 143	Sem gravações
-144	{0} gravações · {1} MB · toque longo para eliminar
 145	{0} · {1} · {2} KB
 146	Ouvir gravação
 147	Ficheiro inválido
@@ -545,3 +544,45 @@
 546	Duração {0}
 547	Hora {0}
 548	Detalhes da chamada
+549	SIM preferido: {0}
+550	SIM preferido
+551	Remover dos favoritos
+552	Adicionar aos favoritos
+553	Permita a alteração dos contactos e tente novamente
+554	Removido dos favoritos
+555	Adicionado aos favoritos
+556	Falha na alteração
+557	Pesquisar por nome, número, data ou nota
+558	Sem resultados
+559	{0} de {1} gravações
+560	{0} gravações · {1} MB · toque longo para nota ou eliminar
+561	Adicionar uma nota
+562	Editar a nota
+563	Ex. orçamento, marcação, número de processo
+564	Nota
+565	Não incomodar programado
+566	Todos os dias
+567	De segunda a sexta
+568	Sábado e domingo
+569	Nenhum dia
+570	Das {0} às {1} · {2}
+571	 · ativo agora
+572	No período escolhido as chamadas chegam sem tocar e ficam nos Recentes como perdidas. O "Não incomodar" do Android não é alterado.
+573	Quando
+574	Início
+575	Fim
+576	Dias
+577	O período passa a meia-noite: conta o dia em que começa.
+578	Quem toca na mesma
+579	Só os favoritos
+580	Todos os contactos
+581	Quem volta a ligar em 15 minutos
+582	Uma segunda chamada seguida pode ser urgente: toca
+583	Funciona quando o marcador é a app Telefone predefinida.
+584	Ecrã e notificações
+585	Bloquear capturas de ecrã
+586	Sem capturas nem gravações de ecrã na app, e pré-visualização oculta nas apps recentes
+587	Notificações discretas no ecrã de bloqueio
+588	Com o telemóvel bloqueado, as notificações não mostram nomes nem números
+589	Conforme as definições
+590	SIM preferido para {0}
