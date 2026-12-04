@@ -439,6 +439,8 @@ def monkey(events=4000):
         print("  monkey interrotto per lentezza dell'emulatore")
     done = re.search(r"Events injected: (\d+)", out)
     MONKEY["eventi"] = int(done.group(1)) if done else 0
+    if MONKEY["eventi"] < events:
+        print("  monkey fermato prima della fine, ultime righe:\n" + out[-1500:])
     for bad in ("// CRASH", "// NOT RESPONDING", "ANR in"):
         if bad in out:
             failures.append(f"monkey: {bad.strip('/ ')}")
