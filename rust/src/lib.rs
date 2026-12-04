@@ -7,6 +7,7 @@ pub mod crypto;
 #[cfg(target_os = "android")]
 mod mediacodec;
 pub mod phone;
+pub mod quiet;
 pub mod recorder;
 pub mod spam;
 pub mod t9;

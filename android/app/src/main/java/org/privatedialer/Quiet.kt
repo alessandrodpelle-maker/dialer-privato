@@ -16,22 +16,12 @@ import java.util.Calendar
 object Quiet {
     private const val REPEAT_MS = 15 * 60 * 1000L
 
-    /** Lunedì = bit 0 … domenica = bit 6. */
-    fun dayBit(cal: Calendar): Int = 1 shl ((cal.get(Calendar.DAY_OF_WEEK) + 5) % 7)
-
-    /** La fascia è attiva in questo momento? Una fascia notturna (22-7) conta per il giorno in cui inizia. */
+    /** La fascia è attiva in questo momento? La logica (provata con i test) è in Rust, quiet.rs. */
     fun activeAt(prefs: Prefs, cal: Calendar): Boolean {
         if (!prefs.dndOn) return false
-        val from = prefs.dndFrom
-        val to = prefs.dndTo
-        if (from == to) return false
         val now = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
-        val startDay = cal.clone() as Calendar
-        val inside = if (from < to) now in from until to else {
-            if (now < to) startDay.add(Calendar.DAY_OF_YEAR, -1)
-            now >= from || now < to
-        }
-        return inside && (prefs.dndDays and dayBit(startDay)) != 0
+        val weekday = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7 // lunedì = 0
+        return NativeCore.quietActive(now, weekday, prefs.dndFrom, prefs.dndTo, prefs.dndDays)
     }
 
     fun active(ctx: Context) = activeAt(Prefs(ctx), Calendar.getInstance())

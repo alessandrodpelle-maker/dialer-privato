@@ -6,7 +6,16 @@ import android.app.NotificationManager
 
 class App : Application() {
     override fun onCreate() {
+        val t0 = android.os.SystemClock.uptimeMillis()
         super.onCreate()
+        if (runCatching { resources.getBoolean(R.bool.selftest) }.getOrDefault(false)) {
+            android.os.StrictMode.setThreadPolicy(
+                android.os.StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectCustomSlowCalls().penaltyLog().build(),
+            )
+            android.os.StrictMode.setVmPolicy(
+                android.os.StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().detectActivityLeaks().penaltyLog().build(),
+            )
+        }
         CrashReporter.install(this)
         Anim.level = Prefs(this).animations
         AppLock.install(this)
@@ -19,6 +28,7 @@ class App : Application() {
             prefs.edit().putString("channels_lang", I18n.lang).apply()
         }
         Thread({ runCatching { NativeCore.toString() } }, "core-preload").start()
+        appInitMs = android.os.SystemClock.uptimeMillis() - t0
     }
 
     /** Android chiede memoria (o l'app è passata in background): liberiamo le cache. */
@@ -32,6 +42,9 @@ class App : Application() {
     }
 
     companion object {
+        /** Durata di App.onCreate, per la misura dell'avvio nei log (nessun dato personale). */
+        @Volatile var appInitMs = 0L
+
         /** Canali di notifica; si ricreano dopo un cambio di lingua per aggiornarne i nomi. */
         fun createChannels(ctx: android.content.Context) {
             val nm = ctx.getSystemService(NotificationManager::class.java)!!

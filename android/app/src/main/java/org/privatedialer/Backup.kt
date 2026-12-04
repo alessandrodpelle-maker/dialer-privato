@@ -203,19 +203,28 @@ object Backup {
     /** Cosa finirebbe nel file (per la finestra di esportazione). */
     fun recordingsSummary(ctx: Context): Pair<Int, Long> = files(ctx, "recordings").let { l -> l.size to l.sumOf { it.length() } }
 
-    fun export(ctx: Context, out: OutputStream, password: CharArray, withRecordings: Boolean, appVersion: String) {
+    /** Intestazione e cifratura del flusso; [body] scrive le voci in chiaro. Separata per i test. */
+    internal fun encryptTo(out: OutputStream, password: CharArray, iterations: Int = ITERATIONS, body: (DataOutputStream) -> Unit) {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val prefix = ByteArray(8).also { SecureRandom().nextBytes(it) }
         val header = ByteArray(HEADER).also {
             System.arraycopy(MAGIC, 0, it, 0, 4)
             it[4] = VERSION
-            it[5] = (ITERATIONS ushr 24).toByte(); it[6] = (ITERATIONS ushr 16).toByte()
-            it[7] = (ITERATIONS ushr 8).toByte(); it[8] = ITERATIONS.toByte()
+            it[5] = (iterations ushr 24).toByte(); it[6] = (iterations ushr 16).toByte()
+            it[7] = (iterations ushr 8).toByte(); it[8] = iterations.toByte()
             System.arraycopy(salt, 0, it, 9, 16)
             System.arraycopy(prefix, 0, it, 25, 8)
         }
         out.write(header)
-        val key = deriveKey(password, salt, ITERATIONS)
+        val key = deriveKey(password, salt, iterations)
+        DataOutputStream(EncOut(out, key, header).buffered(CHUNK)).use { d -> body(d); d.writeByte(T_END) }
+    }
+
+    internal fun entry(d: DataOutputStream, type: Int, name: String, bytes: ByteArray) {
+        d.writeByte(type); d.writeUTF(name); d.writeLong(bytes.size.toLong()); d.write(bytes)
+    }
+
+    fun export(ctx: Context, out: OutputStream, password: CharArray, withRecordings: Boolean, appVersion: String) {
         val dirs = DIRS.keys.filter { it != "recordings" || withRecordings }
         val counts = mutableMapOf(
             Part.SETTINGS to prefsJson(ctx, "settings").length(),
@@ -227,8 +236,8 @@ object Backup {
         val manifest = JSONObject().put("app", appVersion).put("created", System.currentTimeMillis())
             .put("recBytes", if (withRecordings) recordingsSummary(ctx).second else 0L)
         counts.forEach { (p, n) -> manifest.put(p.name, n) }
-        DataOutputStream(EncOut(out, key, header).buffered(CHUNK)).use { d ->
-            fun entry(type: Int, name: String, bytes: ByteArray) { d.writeByte(type); d.writeUTF(name); d.writeLong(bytes.size.toLong()); d.write(bytes) }
+        encryptTo(out, password) { d ->
+            fun entry(type: Int, name: String, bytes: ByteArray) = entry(d, type, name, bytes)
             entry(T_MANIFEST, "manifest", manifest.toString().toByteArray())
             PREFS.filter { withRecordings || it.value != Part.RECORDINGS }.keys.forEach { entry(T_PREFS, it, prefsJson(ctx, it).toString().toByteArray()) }
             if (withRecordings && counts[Part.RECORDINGS]!! > 0) {
@@ -241,7 +250,6 @@ object Backup {
                     f.inputStream().use { it.copyTo(d) }
                 }
             }
-            d.writeByte(T_END)
         }
     }
 

@@ -77,4 +77,7 @@ object NativeCore {
     @JvmStatic external fun businessName(fd: Int, offset: Long, length: Long, number: String, cc: String): String?
 
     @JvmStatic external fun matchesPattern(pattern: String, number: String, homeCc: String): Boolean
+
+    /** Non disturbare programmato: fascia attiva? weekday 0 = lunedì; days bit 0 = lunedì. */
+    @JvmStatic external fun quietActive(nowMin: Int, weekday: Int, from: Int, to: Int, days: Int): Boolean
 }

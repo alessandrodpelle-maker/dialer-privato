@@ -104,6 +104,14 @@ def usage(label):
             parts = line.split()
             cpu = parts[8] + "%" if len(parts) > 8 else "?"
     USAGE.append(f"{label}: RAM {pss}, CPU {cpu}")
+    # ripartizione della memoria (App Summary di dumpsys): dove si può risparmiare
+    parts = []
+    for name in ("Java Heap", "Native Heap", "Code", "Stack", "Graphics", "Private Other", "System"):
+        mm = re.search(rf"^\s*{name}:\s+(\d+)", mem, re.M)
+        if mm:
+            parts.append(f"{name} {int(mm.group(1)) // 1024}")
+    if parts:
+        USAGE.append(f"  di cui (MB): " + ", ".join(parts))
 
 
 def pss_kb():
@@ -112,7 +120,7 @@ def pss_kb():
     return int(m.group(1)) if m else -1
 
 
-def endurance(rounds=20):
+def endurance(rounds=60):
     """Uso ripetuto: se la memoria continua a crescere c'è una perdita (memory leak)."""
     samples = []
     for i in range(rounds):
@@ -429,7 +437,7 @@ def monkey(events=4000):
     time.sleep(2)
     try:
         out = sh(f"monkey -p {PKG} -s 6606 --throttle 60 --pct-syskeys 0 --pct-appswitch 2 "
-                 f"--ignore-security-exceptions -v {events}", timeout=900)
+                 f"--ignore-security-exceptions --ignore-crashes --ignore-timeouts -v {events}", timeout=900)
     except subprocess.TimeoutExpired:
         # emulatore lento (Android 10 senza accelerazione grafica): si ferma la prova e si controlla
         # comunque che l'app non sia andata in crash o bloccata
@@ -441,12 +449,18 @@ def monkey(events=4000):
     MONKEY["eventi"] = int(done.group(1)) if done else 0
     if MONKEY["eventi"] < events:
         print("  monkey fermato prima della fine, ultime righe:\n" + out[-1500:])
-    for bad in ("// CRASH", "// NOT RESPONDING", "ANR in"):
+    # contano solo crash e blocchi dell'app: un crash dell'interfaccia di sistema dell'emulatore
+    # (succede su Android 12, AssistManager) non deve fermare la prova né farla fallire
+    bad_marks = (f"// CRASH: {PKG}", f"// NOT RESPONDING: {PKG}", f"ANR in {PKG}")
+    for bad in bad_marks:
         if bad in out:
             failures.append(f"monkey: {bad.strip('/ ')}")
             print(out[-4000:])
+    others = sorted(set(re.findall(r"// CRASH: ([\w.]+)", out)) - {PKG})
+    if others:
+        print("  crash di altre app durante il monkey (non dell'app): " + ", ".join(others))
     USAGE.append(f"monkey: {MONKEY['eventi']} eventi casuali, " +
-                 ("nessun crash" if not any(b in out for b in ("// CRASH", "// NOT RESPONDING")) else "PROBLEMI"))
+                 ("nessun crash" if not any(b in out for b in bad_marks) else "PROBLEMI"))
     # eventuali chiamate partite dal tastierino durante la prova
     end_all_calls()
     sh("settings put system user_rotation 0")
@@ -577,6 +591,7 @@ def find_scrolling(label, exact=False, tries=5):
 def cold_start():
     """0.7.0: avvio a freddo (processo chiuso) misurato 5 volte; si riporta la mediana."""
     times = []
+    mark()
     for _ in range(5):
         sh(f"am force-stop {PKG}")
         time.sleep(2)
@@ -590,6 +605,11 @@ def cold_start():
     times.sort()
     med = times[len(times) // 2]
     USAGE.append(f"avvio a freddo (5 volte): mediana {med} ms (min {times[0]}, max {times[-1]})")
+    phases = re.findall(r"avvio: app (\d+) ms, schermata (\d+) ms, primo disegno (\d+) ms", dialer_log())
+    if phases:
+        cols = list(zip(*[tuple(map(int, p)) for p in phases]))
+        mid = [sorted(c)[len(c) // 2] for c in cols]
+        USAGE.append(f"avvio per fasi (mediana): app {mid[0]} ms, schermata {mid[1]} ms, primo disegno {mid[2]} ms")
     if med > 5000:
         failures.append(f"avvio a freddo troppo lento: {med} ms")
 
@@ -786,7 +806,7 @@ def main(apk, fallback=None):
     sh("svc power stayon true")
     sh("settings put system screen_off_timeout 1800000")
     # registro più grande: la prova è lunga e le righe dei primi passi non devono essere sovrascritte
-    adb("logcat", "-G", "16M")
+    adb("logcat", "-G", "64M")
     adb("logcat", "-c")
     sh("dumpsys batterystats --reset")
     # come sul telefono dopo il "Consenti": batteria senza limitazioni (niente finestra al primo avvio)
@@ -854,7 +874,13 @@ def main(apk, fallback=None):
         time.sleep(8)
         usage("durante chiamata con registrazione")
         for t in ("Disattiva audio", "Vivavoce", "Tastiera", "Tastiera", "Attesa", "Attesa"):
-            tap(t, desc=True, wait=1)
+            if not tap(t, desc=True, wait=1):
+                # diagnosi (Android 17): quale finestra è in primo piano e cosa si vede
+                focus = [l.strip() for l in sh("dumpsys window windows").splitlines() if "mCurrentFocus" in l][:1]
+                print(f"  finestra in primo piano: {focus}; chiamate: {telecom_calls()}")
+                print("  descrizioni visibili:", [n.get("content-desc") for n in nodes() if n.get("content-desc")][:15])
+                shot("06b-pulsante-mancante")
+                break
         time.sleep(4)
         tap("Chiudi chiamata", desc=True, wait=3)
         adb("emu", "gsm", "cancel", "3331234567")
@@ -959,6 +985,17 @@ def main(apk, fallback=None):
     usage("in background dopo 15 s")
     # Android 10 sull'emulatore è molto più lento: meno eventi, stessi controlli
     step("tocchi casuali (monkey)", lambda: monkey(4000 if SDK >= 30 else 1000))
+    # StrictMode (solo APK di prova): letture/scritture sul thread principale, con il punto dell'app
+    sm = adb("logcat", "-d", "-v", "brief", "StrictMode:D", "*:S", timeout=60)
+    viol = sm.count("StrictMode policy violation")
+    where = {}
+    for block in sm.split("StrictMode policy violation")[1:]:
+        frame = next((l.split("at ", 1)[1].strip() for l in block.splitlines() if "at org.privatedialer" in l), None)
+        kind = re.search(r"android\.os\.strictmode\.(\w+)", block)
+        if frame:
+            k = f"{kind.group(1) if kind else '?'} @ {frame}"
+            where[k] = where.get(k, 0) + 1
+    USAGE.append(f"StrictMode: {viol} segnalazioni" + (" — " + "; ".join(f"{n}× {k}" for k, n in sorted(where.items(), key=lambda x: -x[1])[:8]) if where else ""))
     bs = sh(f"dumpsys batterystats {PKG}", timeout=90)
     wl = [l.strip() for l in bs.splitlines() if "wake lock" in l.lower() and PKG in l]
     print("=== CONSUMI")
