@@ -474,3 +474,5 @@
 474	Rifiutata
 475	Nessuna app disponibile per questa azione
 476	Chiamata non riuscita: componi 112 dalla schermata di blocco del telefono
+477	Non bloccare mai i contatti
+478	I numeri in rubrica passano sempre, anche se sono esteri o in una lista antispam

@@ -474,3 +474,5 @@
 474	Abgelehnt
 475	Keine App für diese Aktion verfügbar
 476	Anruf fehlgeschlagen: wähle 112 über den Sperrbildschirm des Telefons
+477	Kontakte nie blockieren
+478	Nummern aus deinen Kontakten kommen immer durch, auch aus dem Ausland oder auf einer Spam-Liste

@@ -68,6 +68,7 @@ internal fun SettingsActivity.spam() {
     ) { prefs.businessIds = it }
 
     header(tr("Regole"))
+    switchRow(tr("Non bloccare mai i contatti"), tr("I numeri in rubrica passano sempre, anche se sono esteri o in una lista antispam"), { prefs.neverBlockContacts }, on, iconRes = R.drawable.ic_verified_user) { prefs.neverBlockContacts = it }
     switchRow(tr("Blocca numeri nascosti"), tr("Chiamate con ID chiamante privato"), { prefs.blockHidden }, on, iconRes = R.drawable.ic_visibility_off) { prefs.blockHidden = it }
     switchRow(tr("Blocca numeri non in rubrica"), tr("Passano solo i tuoi contatti"), { prefs.blockUnknown }, on, iconRes = R.drawable.ic_person_off) { prefs.blockUnknown = it }
     switchRow(tr("Blocca numeri esteri"), tr("Numeri con prefisso diverso da +{0}", prefs.countryCode), { prefs.blockForeign }, on, iconRes = R.drawable.ic_public) { prefs.blockForeign = it }

@@ -474,3 +474,5 @@
 474	Refusé
 475	Aucune application disponible pour cette action
 476	Échec de l'appel : composez le 112 depuis l'écran de verrouillage du téléphone
+477	Ne jamais bloquer les contacts
+478	Les numéros de vos contacts passent toujours, même étrangers ou présents dans une liste anti-spam

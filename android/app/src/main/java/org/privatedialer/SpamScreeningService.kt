@@ -49,7 +49,12 @@ class SpamScreeningService : CallScreeningService() {
         }
         val number = details.handle?.schemeSpecificPart ?: ""
         val hidden = details.handlePresentation != TelecomManager.PRESENTATION_ALLOWED
-        val inContacts = Contacts.nameFor(this, number) != null
+        val inContacts = number.isNotEmpty() &&
+            (Contacts.nameFor(this, number) != null || Data.snapshot?.contactFor(Data.key(number)) != null)
+        // contatti sempre ammessi: nessuna regola, lista o controllo li blocca
+        if (inContacts && prefs.neverBlockContacts) {
+            respondToCall(details, allow); return
+        }
         var verdict = runCatching {
             NativeCore.spamVerdict(
                 number, inContacts, hidden,

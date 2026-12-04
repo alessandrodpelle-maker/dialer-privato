@@ -97,6 +97,8 @@ class Prefs(private val ctx: Context) {
     var blockHidden get() = bool("spam_hidden", false); set(v) = setBool("spam_hidden", v)
     var blockUnknown get() = bool("spam_unknown", false); set(v) = setBool("spam_unknown", v)
     var blockForeign get() = bool("spam_foreign", false); set(v) = setBool("spam_foreign", v)
+    /** I numeri in rubrica passano sempre, prima di qualunque regola o lista (attivo di default). */
+    var neverBlockContacts get() = bool("spam_contacts_pass", true); set(v) = setBool("spam_contacts_pass", v)
     /** 0 rifiuta, 1 silenzia, 2 solo segnala ("Sospetto spam") */
     var spamAction get() = int("spam_action", 0); set(v) = setInt("spam_action", v)
     var spamSkipLog get() = bool("spam_skip_log", false); set(v) = setBool("spam_skip_log", v)

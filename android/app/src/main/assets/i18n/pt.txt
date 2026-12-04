@@ -474,3 +474,5 @@
 474	Recusada
 475	Nenhuma app disponível para esta ação
 476	A chamada falhou: ligue 112 a partir do ecrã de bloqueio do telefone
+477	Nunca bloquear contactos
+478	Os números dos seus contactos passam sempre, mesmo estrangeiros ou numa lista antispam
