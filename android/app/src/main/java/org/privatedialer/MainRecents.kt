@@ -91,11 +91,14 @@ internal fun MainActivity.bindRecent(row: ListRow, c: RecentCall) {
     row.subIcon.setImageResource(ic)
     row.subIcon.imageTintList = android.content.res.ColorStateList.valueOf(tint)
     val whenTxt = DateUtils.getRelativeTimeSpanString(c.date, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
-    val status = when (c.type) {
-        CallLog.Calls.MISSED_TYPE -> tr("Persa")
-        CallLog.Calls.REJECTED_TYPE -> tr("Rifiutata")
-        else -> ""
-    }
+    val status = listOf(
+        if (c.spam) tr("Sospetto spam") else "",
+        when (c.type) {
+            CallLog.Calls.MISSED_TYPE -> tr("Persa")
+            CallLog.Calls.REJECTED_TYPE -> tr("Rifiutata")
+            else -> ""
+        },
+    ).filter { it.isNotEmpty() }.joinToString(" · ")
     val dur = if (showDuration && c.type != CallLog.Calls.MISSED_TYPE && c.type != CallLog.Calls.REJECTED_TYPE) durationLabel(c.duration) else ""
     val line = listOf(status, c.typeLabel, whenTxt.toString(), dur).filter { it.isNotEmpty() }.joinToString(" · ")
     row.subtitle.text = if (status.isEmpty()) line else android.text.SpannableString(line).apply {

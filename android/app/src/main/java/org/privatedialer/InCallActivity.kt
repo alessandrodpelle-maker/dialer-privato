@@ -418,8 +418,9 @@ class InCallActivity : BaseActivity() {
         updateTimer()
 
         val spam = if (st == Call.STATE_RINGING || st == Call.STATE_ACTIVE) SpamFlags.reasonFor(num) else null
-        spamBadge.text = spam?.let { tr("⚠ Sospetto spam · {0}", it) } ?: ""
-        spamBadge.visibility = if (spam != null) View.VISIBLE else View.GONE
+        val quiet = spam == null && st == Call.STATE_RINGING && SpamFlags.silenced(num)
+        spamBadge.text = spam?.let { tr("⚠ Sospetto spam · {0}", it) } ?: if (quiet) tr("🔕 Silenziata · non in rubrica") else ""
+        spamBadge.visibility = if (spam != null || quiet) View.VISIBLE else View.GONE
         quality.text = if (st == Call.STATE_ACTIVE || st == Call.STATE_HOLDING) qualityLabel(call) else ""
         quality.visibility = if (quality.text.isEmpty()) View.GONE else View.VISIBLE
 

@@ -56,7 +56,7 @@ object NativeCore {
 
     @JvmStatic external fun recordingFileName(number: String, unixMs: Long, incoming: Boolean): String
 
-    /** Filtro spam locale: 0 consenti, 1 nascosto, 2 sconosciuto, 3 in elenco, 4 estero. */
+    /** Filtro spam locale: 0 consenti, 1 nascosto, 2 sconosciuto, 3 in elenco, 4 estero, 5 call center. */
     @JvmStatic external fun spamVerdict(
         number: String,
         inContacts: Boolean,
@@ -64,10 +64,14 @@ object NativeCore {
         blockHidden: Boolean,
         blockUnknown: Boolean,
         blockForeign: Boolean,
+        blockTelemarketing: Boolean,
         homeCc: String,
         blockList: String,
         allowList: String,
     ): Int
+
+    /** "Sospetto spam" per i Recenti: numeri uno per riga, risposta un carattere per numero ('1' sospetto). */
+    @JvmStatic external fun spamSuspects(numbers: String, blockTelemarketing: Boolean, homeCc: String, blockList: String, allowList: String): String
 
     /** Nome dell'attività dal database incluso (asset non compresso), null se sconosciuto. */
     /** Prepara in Rust la rubrica per la ricerca dal tastierino (righe "nome\u0001numero"). */

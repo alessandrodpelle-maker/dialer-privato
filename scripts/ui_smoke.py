@@ -775,6 +775,221 @@ def recordings_080():
     back()
 
 
+def spam_log():
+    """Righe del filtro chiamate (tag SpamScreening) scritte dopo l'ultimo segnaposto."""
+    log = adb("logcat", "-d", "-s", "SpamScreening:I", timeout=60)
+    tag = f"segnaposto-spam-{_marks[0]}"
+    return log[log.rfind(tag):] if tag in log else ""
+
+
+def spam_mark():
+    _marks[0] += 1
+    sh(f"log -t SpamScreening segnaposto-spam-{_marks[0]}")
+
+
+def open_spam_settings():
+    """Impostazioni > Sicurezza e privacy > Filtro spam e ID chiamante, ogni volta da capo (pagina in cima)."""
+    sh("input keyevent KEYCODE_WAKEUP")
+    sh(f"am force-stop {PKG}")
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(3)
+    tap("Altre opzioni", desc=True)
+    tap("Impostazioni")
+    tap("Sicurezza e privacy", wait=2)
+    return tap("Filtro spam e ID chiamante", wait=2)
+
+
+def close_settings():
+    for _ in range(4):
+        back(0.6)
+
+
+def spam_choice(title, option):
+    """Sceglie un'opzione di una voce a scelta nella pagina del filtro spam."""
+    ok = open_spam_settings() and find_scrolling(title, exact=True) and tap(option, wait=2)
+    if not ok:
+        failures.append(f"filtro spam: impossibile scegliere {option!r} in {title!r}")
+    close_settings()
+    return ok
+
+
+def incoming_screen():
+    """True se la schermata di chiamata in arrivo è visibile (cioè la chiamata squilla)."""
+    for _ in range(3):
+        if any((n.get("content-desc") or "") == "Scorri per rispondere" for n in nodes()):
+            return True
+        time.sleep(1.5)
+    return False
+
+
+def simulated_call(num, wait=6):
+    """Chiamata simulata dall'emulatore; restituisce (squilla, testi visibili, righe del filtro)."""
+    sh("input keyevent KEYCODE_WAKEUP")
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(1.5)
+    spam_mark()
+    adb("emu", "gsm", "call", num)
+    time.sleep(wait)
+    ringing = incoming_screen()
+    seen = texts() if ringing else []
+    log = spam_log()
+    return ringing, seen, log
+
+
+def hang_up(num):
+    adb("emu", "gsm", "cancel", num)
+    time.sleep(3)
+    end_all_calls()
+
+
+def spam_090():
+    """0.9.0: blocco call center (0843/0844), prefisso personalizzato, "Segnala come spam" dai Recenti,
+    "Sospetto spam" in chiamata e nei Recenti, sconosciuti silenziati, contatti sempre ammessi."""
+    def expect(cond, what):
+        print(f"  {'ok' if cond else 'NO'}: {what}")
+        if not cond:
+            failures.append(f"spam: {what}")
+
+    # l'emulatore ha una SIM americana: come sul telefono di Nigel, paese Italia (i numeri 0843/0844
+    # senza prefisso internazionale sono call center solo con una SIM italiana)
+    set_country("Italia (+39)")
+    try:
+        spam_090_calls(expect)
+    finally:
+        set_country("Automatico", up_first=True)
+
+
+def set_country(label, up_first=False):
+    """Paese di utilizzo dalla pagina del filtro spam; la lista dei paesi si scorre nei due sensi."""
+    ok = open_spam_settings() and find_scrolling("Paese di utilizzo", exact=True)
+    if ok:
+        m = re.search(r"(\d+)x(\d+)", sh("wm size"))
+        w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 1920)
+        ok = False
+        for direction in ((-1, 1) if up_first else (1, -1)):
+            for _ in range(40):
+                if tap(label, required=False, wait=2):
+                    ok = True
+                    break
+                a, b = (h * 3 // 4, h // 4) if direction == 1 else (h // 4, h * 3 // 4)
+                sh(f"input swipe {w // 2} {a} {w // 2} {b} 300")
+                time.sleep(0.6)
+            if ok:
+                break
+    print(f"  paese {label}: {'impostato' if ok else 'NON impostato'}")
+    if not ok:
+        failures.append(f"spam: paese {label} non impostato")
+    close_settings()
+
+
+def spam_090_calls(expect):
+
+    # 1. impostazioni predefinite: 0844 (telemarketing) e 0843 (sondaggi) rifiutati senza squillare
+    for num in ("08441234567", "0843123456"):
+        ringing, _, log = simulated_call(num)
+        expect(not ringing and "verdetto 5: rifiuto" in log, f"chiamata da {num[:4]} rifiutata di default")
+        hang_up(num)
+
+    # 2. prefisso personalizzato aggiunto dalle impostazioni
+    if open_spam_settings() and find_scrolling("Blocca un prefisso", exact=True):
+        sh("input text 0571")
+        tap("Salva", wait=1.5, required=False) or tap("SALVA", wait=1.5, required=False)
+        shot("26-prefisso-bloccato")
+    else:
+        failures.append("spam: voce Blocca un prefisso assente")
+    close_settings()
+    ringing, _, log = simulated_call("0571123456")
+    expect(not ringing and "verdetto 3: rifiuto" in log, "prefisso personalizzato 0571 rifiutato")
+    hang_up("0571123456")
+
+    # 3. un contatto in rubrica con numero 0844 squilla comunque ("Non bloccare mai i contatti")
+    base = "content://com.android.contacts"
+    sh(f"content insert --uri {base}/raw_contacts --bind account_type:n: --bind account_name:n:")
+    rid = max(int(i) for i in re.findall(r"_id=(\d+)", sh(f"content query --uri {base}/raw_contacts --projection _id", timeout=60)))
+    sh(f"content insert --uri {base}/data --bind raw_contact_id:i:{rid} "
+       f"--bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'Assistenza Amica'")
+    sh(f"content insert --uri {base}/data --bind raw_contact_id:i:{rid} "
+       f"--bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:'+39 0844 9990000' --bind data2:i:3")
+    # come sul telefono, il contatto c'è già quando arriva la chiamata: l'app riapre e rilegge la rubrica.
+    # (La ricerca di sistema per numero usa il paese della SIM, americana sull'emulatore, e non trova
+    # "+39 0844…" da "0844…": vale la rubrica letta dall'app, che confronta le ultime cifre.)
+    sh(f"am force-stop {PKG}")
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(5)
+    ringing, seen, log = simulated_call("08449990000")
+    expect(ringing and "verdetto" not in log, "contatto con numero 0844 squilla")
+    expect(not any(t.startswith("⚠ Sospetto spam") for t in seen), "contatto senza \"Sospetto spam\"")
+    swipe_answer("sinistra", required=False)
+    hang_up("08449990000")
+
+    # 4. "Sospetto spam" resta nei Recenti sui numeri bloccati
+    sh(f"am force-stop {PKG}")
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(4)
+    tap("Recenti")
+    tap("Tutte", wait=1, required=False)
+    shot("27-recenti-sospetto-spam")
+    seen = texts()
+    expect(any("Sospetto spam" in t for t in seen), "\"Sospetto spam\" nei Recenti")
+
+    # 5. "Segnala come spam e blocca" dai Recenti: chiamata persa da uno sconosciuto, poi segnalata
+    num = "3201112222"
+    ringing, _, _ = simulated_call(num)
+    hang_up(num)
+    sh(f"am force-stop {PKG}")
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(4)
+    tap("Recenti")
+    before = sum(1 for t in texts() if t.startswith("Sospetto spam"))
+    row = next((n for n in nodes() if num in re.sub(r"\D", "", n.get("text") or "")[-10:]), None)
+    if row is None:
+        failures.append("spam: numero da segnalare non trovato nei Recenti")
+    else:
+        x, y = center(row)
+        sh(f"input tap {x} {y}")
+        time.sleep(1.5)
+        expect(tap("Segnala come spam e blocca", exact=True, wait=2), "voce Segnala come spam e blocca")
+        time.sleep(2)
+        sh(f"am force-stop {PKG}")
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(4)
+        tap("Recenti")
+        shot("28-segnalato")
+        after = sum(1 for t in texts() if t.startswith("Sospetto spam"))
+        expect(after > before, f"numero segnalato con \"Sospetto spam\" nei Recenti ({before} -> {after} righe)")
+        ringing, _, _ = simulated_call(num)
+        expect(not ringing, "numero segnalato non squilla più")
+        hang_up(num)
+
+    # 6. azione "Fai squillare, mostrando Sospetto spam": la schermata di chiamata lo dice
+    if spam_choice("Cosa fare con lo spam", "Fai squillare, mostrando"):
+        ringing, seen, log = simulated_call("08441234567")
+        shot("29-sospetto-spam-in-chiamata")
+        expect(ringing and "verdetto 5: segnala" in log, "0844 squilla con l'azione \"solo segnala\"")
+        expect(any(t.startswith("⚠ Sospetto spam") and "0843/0844" in t for t in seen),
+               "dicitura \"Sospetto spam · call center\" in chiamata")
+        swipe_answer("sinistra", required=False)
+        hang_up("08441234567")
+        spam_choice("Cosa fare con lo spam", "Rifiuta la chiamata")
+
+    # 7. sconosciuti silenziati: arrivano senza squillo, con la dicitura, e restano nei Recenti
+    if spam_choice("Numeri non in rubrica", "Silenziati"):
+        ringing, seen, log = simulated_call("3209998888")
+        shot("30-sconosciuto-silenziato")
+        expect("non in rubrica: silenzio" in log, "sconosciuto silenziato dal filtro")
+        expect(any(t.startswith("🔕 Silenziata") for t in seen), "dicitura \"Silenziata · non in rubrica\" in chiamata")
+        hang_up("3209998888")
+        ringing, seen, log = simulated_call("08449990000")
+        expect(ringing and "silenzio" not in log, "contatto non silenziato")
+        swipe_answer("sinistra", required=False)
+        hang_up("08449990000")
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(3)
+        tap("Recenti")
+        expect(any("3209998888" in re.sub(r"\D", "", t) for t in texts()), "chiamata silenziata presente nei Recenti")
+        spam_choice("Numeri non in rubrica", "Fanno squillare")
+
+
 def main(apk, fallback=None):
     try:
         adb("install", "-r", apk, check=True, timeout=180)
@@ -969,6 +1184,7 @@ def main(apk, fallback=None):
     step("preferiti dai Recenti", favorite_from_recents)
     step("nuove impostazioni 0.8.0", settings_080)
     step("note e ricerca nelle registrazioni", recordings_080)
+    step("anti-spam 0.9.0: call center, prefissi, segnalati, sconosciuti", spam_090)
     step("nuove impostazioni 0.7.0", new_settings_070)
     step("avvio a freddo", cold_start)
     step("lingua cambiata dall'app", in_app_language)
@@ -1004,7 +1220,7 @@ def main(apk, fallback=None):
     print("  wakelock dell'app: " + ("; ".join(wl[:5]) if wl else "nessuno"))
 
     log = adb("logcat", "-d", "-v", "brief", "AndroidRuntime:E", "DEBUG:F", "libc:F", "dialer_core:I",
-              "RecordingService:I", "SpamScreening:W", "InCall:I", "*:S")
+              "RecordingService:I", "SpamScreening:I", "InCall:I", "*:S")
     # la registrazione deve essere stata scritta e chiusa correttamente
     rec = re.findall(r"registrazione chiusa: (\d+) campioni, (\d+) persi, picco (-?\d+)", log)
     if not rec:

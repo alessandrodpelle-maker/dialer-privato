@@ -378,8 +378,6 @@
 379	Reglas
 380	Bloquear números ocultos
 381	Llamadas con identificador privado
-382	Bloquear números que no están en la agenda
-383	Solo pasan tus contactos
 384	Bloquear números extranjeros
 385	Números con prefijo distinto de +{0}
 386	Números falsificados
@@ -586,3 +584,18 @@
 588	Con el teléfono bloqueado, las notificaciones no muestran nombres ni números
 589	Según los ajustes
 590	SIM preferida para {0}
+591	🔕 Silenciada · no está en contactos
+592	Posible spam
+593	Bloquear centros de llamadas
+594	Números que empiezan por 0843 (encuestas) o 0844 (telemarketing)
+595	Números que no están en contactos
+596	Hacen sonar el teléfono
+597	Silenciados: no suenan, quedan en Recientes
+598	Bloqueados: solo pasan tus contactos
+599	Bloquear un prefijo
+600	Todos los números que empiezan así, p. ej. 0571
+601	P. ej. 0571 o +44
+602	Escribe al menos 3 cifras
+603	prefijo
+604	Bloqueados los números que empiezan por {0}
+605	centro de llamadas (0843/0844)

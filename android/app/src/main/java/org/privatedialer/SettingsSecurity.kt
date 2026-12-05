@@ -85,7 +85,9 @@ internal fun SettingsActivity.spam() {
     header(tr("Regole"))
     switchRow(tr("Non bloccare mai i contatti"), tr("I numeri in rubrica passano sempre, anche se sono esteri o in una lista antispam"), { prefs.neverBlockContacts }, on, iconRes = R.drawable.ic_verified_user) { prefs.neverBlockContacts = it }
     switchRow(tr("Blocca numeri nascosti"), tr("Chiamate con ID chiamante privato"), { prefs.blockHidden }, on, iconRes = R.drawable.ic_visibility_off) { prefs.blockHidden = it }
-    switchRow(tr("Blocca numeri non in rubrica"), tr("Passano solo i tuoi contatti"), { prefs.blockUnknown }, on, iconRes = R.drawable.ic_person_off) { prefs.blockUnknown = it }
+    switchRow(tr("Blocca i call center"), tr("Numeri che iniziano con 0843 (sondaggi) o 0844 (telemarketing)"), { prefs.blockTelemarketing }, on, iconRes = R.drawable.ic_report) { prefs.blockTelemarketing = it }
+    if (on) choice(tr("Numeri non in rubrica"), listOf(0 to tr("Fanno squillare il telefono"), 1 to tr("Silenziati: niente squillo, restano nei Recenti"), 2 to tr("Bloccati: passano solo i tuoi contatti")), prefs.unknownMode, iconRes = R.drawable.ic_person_off) { prefs.unknownMode = it }
+    else row(tr("Numeri non in rubrica"), null, R.drawable.ic_person_off, null)
     switchRow(tr("Blocca numeri esteri"), tr("Numeri con prefisso diverso da +{0}", prefs.countryCode), { prefs.blockForeign }, on, iconRes = R.drawable.ic_public) { prefs.blockForeign = it }
     switchRow(tr("Numeri falsificati"), tr("Quando la verifica dell'operatore (STIR/SHAKEN) fallisce. Nessun dato esce dal telefono"), { prefs.flagSpoofed }, on, iconRes = R.drawable.ic_gpp_bad) { prefs.flagSpoofed = it }
     switchRow(tr("Prefissi esteri a rischio"), tr("Chiamate \"squillo e riattacca\" da paesi spesso usati per truffe"), { prefs.flagRiskyPrefixes }, on, iconRes = R.drawable.ic_warning) { prefs.flagRiskyPrefixes = it }
@@ -124,6 +126,9 @@ internal fun SettingsActivity.spam() {
     row(tr("Elenco personale"), tr("{0} schemi · es. +39899* blocca i numeri a sovrapprezzo", listCount), iconRes = R.drawable.ic_rule) {
         editText(tr("Elenco spam (uno per riga)"), prefs.spamList, true) { prefs.spamList = it }
     }
+    row(tr("Blocca un prefisso"), tr("Tutti i numeri che iniziano così, es. 0571"), iconRes = R.drawable.ic_block) {
+        editText(tr("Blocca un prefisso"), "", false, tr("Es. 0571 oppure +44")) { addPrefix(it) }
+    }
     val allowCount = prefs.spamAllow.lines().count { it.substringBefore('#').isNotBlank() }
     row(tr("Eccezioni"), tr("{0} numeri sempre consentiti", allowCount), iconRes = R.drawable.ic_check_circle) {
         editText(tr("Sempre consentiti (uno per riga)"), prefs.spamAllow, true) { prefs.spamAllow = it }
@@ -132,6 +137,19 @@ internal fun SettingsActivity.spam() {
     choice(tr("Cosa fare con lo spam"), listOf(0 to tr("Rifiuta la chiamata"), 1 to tr("Lascia squillare in silenzio, con \"Sospetto spam\""), 2 to tr("Fai squillare, mostrando \"Sospetto spam\"")), prefs.spamAction, iconRes = R.drawable.ic_pan_tool) { prefs.spamAction = it }
     switchRow(tr("Non registrare nella cronologia"), tr("Le chiamate rifiutate non compaiono nei Recenti"), { prefs.spamSkipLog }, on && prefs.spamAction == 0, iconRes = R.drawable.ic_history_off) { prefs.spamSkipLog = it }
     switchRow(tr("Avvisa delle chiamate bloccate"), tr("Notifica silenziosa"), { prefs.spamNotify }, on && prefs.spamAction == 0, iconRes = R.drawable.ic_notifications) { prefs.spamNotify = it }
+}
+
+/** Aggiunge "<prefisso>*" all'elenco personale (almeno 3 cifre: un prefisso corto bloccherebbe troppo). */
+internal fun SettingsActivity.addPrefix(input: String) {
+    val p = input.trim().filter { it.isDigit() || it == '+' }.let { if (it.startsWith("+")) "+" + it.drop(1).filter(Char::isDigit) else it }
+    if (p.count(Char::isDigit) < 3) {
+        if (input.isNotBlank()) Toast.makeText(this, tr("Scrivi almeno 3 cifre"), Toast.LENGTH_LONG).show()
+        return
+    }
+    val prefs = Prefs(this)
+    if (prefs.spamList.lineSequence().any { it.substringBefore('#').trim() == "$p*" }) return
+    prefs.spamList = prefs.spamList.trimEnd() + "\n$p*   # " + tr("prefisso") + "\n"
+    Toast.makeText(this, tr("Bloccati i numeri che iniziano con {0}", p), Toast.LENGTH_SHORT).show()
 }
 
 internal fun SettingsActivity.listActions(l: SpamList) {

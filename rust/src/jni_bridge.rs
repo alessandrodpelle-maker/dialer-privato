@@ -316,7 +316,7 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_recordingFileName<'l>(
     out_str(&mut env, &name)
 }
 
-/// Filtro spam: 0 consenti, 1 nascosto, 2 sconosciuto, 3 in lista, 4 estero.
+/// Filtro spam: 0 consenti, 1 nascosto, 2 sconosciuto, 3 in lista, 4 estero, 5 call center.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub extern "system" fn Java_org_privatedialer_NativeCore_spamVerdict<'l>(
@@ -328,6 +328,7 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_spamVerdict<'l>(
     block_hidden: jboolean,
     block_unknown: jboolean,
     block_foreign: jboolean,
+    block_telemarketing: jboolean,
     home_cc: JString<'l>,
     block_list: JString<'l>,
     allow_list: JString<'l>,
@@ -337,6 +338,7 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_spamVerdict<'l>(
         block_hidden: block_hidden == JNI_TRUE,
         block_unknown: block_unknown == JNI_TRUE,
         block_foreign: block_foreign == JNI_TRUE,
+        block_telemarketing: block_telemarketing == JNI_TRUE,
         home_cc: jstr(&mut env, &home_cc),
         block_list: crate::spam::Rules::parse_list(&jstr(&mut env, &block_list)),
         allow_list: crate::spam::Rules::parse_list(&jstr(&mut env, &allow_list)),
@@ -344,6 +346,32 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_spamVerdict<'l>(
     guard(0, || {
         crate::spam::verdict(&number, in_contacts == JNI_TRUE, hidden == JNI_TRUE, &rules) as jint
     })
+}
+
+/// "Sospetto spam" nei Recenti: un carattere per numero ('1' sospetto, '0' no), numeri uno per riga.
+#[no_mangle]
+pub extern "system" fn Java_org_privatedialer_NativeCore_spamSuspects<'l>(
+    mut env: JNIEnv<'l>,
+    _c: JClass<'l>,
+    numbers: JString<'l>,
+    block_telemarketing: jboolean,
+    home_cc: JString<'l>,
+    block_list: JString<'l>,
+    allow_list: JString<'l>,
+) -> jstring {
+    let numbers = jstr(&mut env, &numbers);
+    let rules = crate::spam::Rules {
+        block_telemarketing: block_telemarketing == JNI_TRUE,
+        home_cc: jstr(&mut env, &home_cc),
+        block_list: crate::spam::Rules::parse_list(&jstr(&mut env, &block_list)),
+        allow_list: crate::spam::Rules::parse_list(&jstr(&mut env, &allow_list)),
+        ..Default::default()
+    };
+    let out = guard(String::new(), || {
+        let list: Vec<&str> = numbers.split('\n').collect();
+        crate::spam::suspects(&list, &rules).iter().map(|&b| if b { '1' } else { '0' }).collect()
+    });
+    out_str(&mut env, &out)
 }
 
 /// Valida uno schema di blocco (per l'editor delle regole).

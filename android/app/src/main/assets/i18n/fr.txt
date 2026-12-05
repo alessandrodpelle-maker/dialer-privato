@@ -378,8 +378,6 @@
 379	Règles
 380	Bloquer les numéros masqués
 381	Appels avec identifiant masqué
-382	Bloquer les numéros hors répertoire
-383	Seuls vos contacts passent
 384	Bloquer les numéros étrangers
 385	Numéros avec un indicatif différent de +{0}
 386	Numéros usurpés
@@ -586,3 +584,18 @@
 588	Téléphone verrouillé, les notifications n'affichent ni noms ni numéros
 589	Comme dans les réglages
 590	SIM préférée pour {0}
+591	🔕 Silencieux · hors contacts
+592	Spam suspecté
+593	Bloquer les centres d'appels
+594	Numéros commençant par 0843 (sondages) ou 0844 (télémarketing)
+595	Numéros hors contacts
+596	Font sonner le téléphone
+597	Silencieux : pas de sonnerie, ils restent dans Récents
+598	Bloqués : seuls vos contacts passent
+599	Bloquer un préfixe
+600	Tous les numéros qui commencent ainsi, ex. 0571
+601	Ex. 0571 ou +44
+602	Saisissez au moins 3 chiffres
+603	préfixe
+604	Les numéros commençant par {0} sont bloqués
+605	centre d'appels (0843/0844)
