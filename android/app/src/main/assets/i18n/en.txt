@@ -378,8 +378,6 @@
 379	Rules
 380	Block hidden numbers
 381	Calls with private caller ID
-382	Block numbers not in contacts
-383	Only your contacts get through
 384	Block foreign numbers
 385	Numbers with a prefix other than +{0}
 386	Spoofed numbers
@@ -586,3 +584,18 @@
 588	When the phone is locked, notifications show no names or numbers
 589	As in settings
 590	Preferred SIM for {0}
+591	🔕 Silenced · not in contacts
+592	Suspected spam
+593	Block call centers
+594	Numbers starting with 0843 (surveys) or 0844 (telemarketing)
+595	Numbers not in contacts
+596	Ring the phone
+597	Silenced: no ringing, they stay in Recents
+598	Blocked: only your contacts get through
+599	Block a prefix
+600	All numbers starting like this, e.g. 0571
+601	E.g. 0571 or +44
+602	Enter at least 3 digits
+603	prefix
+604	Numbers starting with {0} are blocked
+605	call center (0843/0844)

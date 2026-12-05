@@ -35,6 +35,8 @@ data class RecentCall(
     var count: Int = 1,
     /** Nome dell'attività (database OpenStreetMap) se il numero non è in rubrica. */
     var business: String? = null,
+    /** In elenco spam o call center: "Sospetto spam" nei Recenti. */
+    var spam: Boolean = false,
 ) {
     /** Id di tutte le chiamate raggruppate in questa riga (per eliminarle insieme). */
     val ids = ArrayList<Long>(1).apply { add(id) }

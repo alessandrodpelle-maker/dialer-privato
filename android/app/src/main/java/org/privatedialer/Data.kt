@@ -105,8 +105,22 @@ object Data {
         if (Prefs(app).businessIds) recents.forEach { r ->
             if (r.name.isNullOrBlank() && r.number.isNotEmpty()) r.business = BusinessDb.name(app, r.number)
         }
+        runCatching { markSuspects(app, recents) }.onFailure { Log.w(TAG, "sospetti spam non calcolati", it) }
         Log.i(TAG, "ricarica: ${SystemClock.elapsedRealtime() - t0} ms, ${contacts.size} numeri in rubrica, ${recents.size} righe di registro")
         return Snapshot(contacts, Contacts.people(contacts), Contacts.favorites(contacts), recents, print, sig, byNumber)
+    }
+
+    /** "Sospetto spam" sui numeri non in rubrica che il filtro bloccherebbe (elenchi e call center). */
+    private fun markSuspects(app: Context, recents: List<RecentCall>) {
+        val p = Prefs(app)
+        if (!p.spamEnabled) return
+        val rows = recents.filter { it.name.isNullOrBlank() && it.number.isNotEmpty() }
+        if (rows.isEmpty()) return
+        val flags = NativeCore.spamSuspects(
+            rows.joinToString("\n") { it.number.replace('\n', ' ') }, p.blockTelemarketing, p.countryCode,
+            p.spamList + "\n" + SpamLists.combined(app), p.spamAllow,
+        )
+        rows.forEachIndexed { i, r -> r.spam = flags.getOrNull(i) == '1' }
     }
 
     private const val TAG = "Dialer"

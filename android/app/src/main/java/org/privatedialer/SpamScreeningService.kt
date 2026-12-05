@@ -14,6 +14,7 @@ import android.telecom.TelecomManager
 class SpamScreeningService : CallScreeningService() {
 
     companion object {
+        private const val TAG = "SpamScreening"
         const val V_SPOOFED = 10
         const val V_RISKY = 11
 
@@ -22,6 +23,7 @@ class SpamScreeningService : CallScreeningService() {
             2 -> tr("non in rubrica")
             3 -> tr("in elenco spam")
             4 -> tr("numero estero")
+            5 -> tr("call center (0843/0844)")
             V_SPOOFED -> tr("numero falsificato (verifica dell'operatore fallita)")
             V_RISKY -> tr("prefisso estero a rischio")
             else -> "spam"
@@ -33,7 +35,7 @@ class SpamScreeningService : CallScreeningService() {
         try {
             screen(details)
         } catch (e: Throwable) {
-            android.util.Log.w("SpamScreening", "errore nel filtro", e)
+            android.util.Log.w(TAG, "errore nel filtro", e)
             runCatching { respondToCall(details, CallResponse.Builder().build()) }
         }
     }
@@ -60,7 +62,7 @@ class SpamScreeningService : CallScreeningService() {
         var verdict = runCatching {
             NativeCore.spamVerdict(
                 number, inContacts, hidden,
-                prefs.blockHidden, prefs.blockUnknown, prefs.blockForeign,
+                prefs.blockHidden, prefs.unknownMode == 2, prefs.blockForeign, prefs.blockTelemarketing,
                 prefs.countryCode, prefs.spamList + "\n" + SpamLists.combined(this), prefs.spamAllow,
             )
         }.getOrDefault(0)
@@ -77,6 +79,13 @@ class SpamScreeningService : CallScreeningService() {
                 .any { runCatching { NativeCore.matchesPattern(it, number, prefs.countryCode) }.getOrDefault(false) }
         ) verdict = V_RISKY
         if (verdict == 0) {
+            // sconosciuto da silenziare: niente squillo, la chiamata resta nei Recenti
+            if (prefs.unknownMode == 1 && !inContacts && !allowed) {
+                if (number.isNotEmpty()) SpamFlags.mark(number, null)
+                android.util.Log.i(TAG, "non in rubrica: silenzio")
+                respondToCall(details, CallResponse.Builder().setSilenceCall(true).build())
+                return
+            }
             respondToCall(details, pass)
             runCatching { SpamLists.refreshDue(this) }
             return
@@ -89,6 +98,8 @@ class SpamScreeningService : CallScreeningService() {
                 .setSkipCallLog(prefs.spamSkipLog)
         }
         if (prefs.spamAction != 0) SpamFlags.mark(number, reason(verdict))
+        // nel registro solo il tipo di verdetto e l'azione, mai il numero
+        android.util.Log.i(TAG, "verdetto $verdict: " + when (prefs.spamAction) { 1 -> "silenzio"; 2 -> "segnala"; else -> "rifiuto" })
         respondToCall(details, resp.build())
         runCatching { SpamLists.refreshDue(this) }
         if (prefs.spamNotify && prefs.spamAction == 0) notifyBlocked(number.ifEmpty { tr("Numero privato") }, verdict, false)

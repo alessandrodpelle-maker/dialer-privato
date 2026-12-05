@@ -44,9 +44,11 @@ dipendenze** oltre alla libreria standard Kotlin (niente AndroidX).
 - **Impostazioni come in AOSP**: visualizzazione (tema, ordinamento, formato nomi),
   suoni e vibrazione, risposte rapide, account di chiamata, numeri bloccati,
   segreteria, accessibilità, impostazioni dell'operatore (deviazioni, avviso di chiamata).
-- **Filtro spam locale** (`CallScreeningService` + regole in Rust): numeri nascosti,
-  non in rubrica, esteri, elenco di schemi (`+39899*`, `?` = una cifra), eccezioni;
-  rifiuta o silenzia. Nessun numero viene inviato a servizi esterni.
+- **Filtro spam locale** (`CallScreeningService` + regole in Rust): call center italiani
+  (prefissi 0843 e 0844, bloccati di default), numeri nascosti, non in rubrica (squillano,
+  silenziati o bloccati), esteri, prefissi personalizzati, elenco di schemi (`+39899*`,
+  `?` = una cifra), eccezioni; rifiuta o silenzia. "Segnala come spam" dai Recenti e
+  dicitura "Sospetto spam" nei Recenti e in chiamata. Nessun numero viene inviato a servizi esterni.
 - **VoLTE e chiamate Wi-Fi**: in modalità stock apre le pagine di sistema; con il
   modulo Magisk (permessi `MODIFY_PHONE_STATE`/`READ_PRECISE_PHONE_STATE`) si
   attivano direttamente dall'app.

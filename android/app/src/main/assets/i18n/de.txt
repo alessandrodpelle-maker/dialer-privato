@@ -378,8 +378,6 @@
 379	Regeln
 380	Unterdrückte Nummern blockieren
 381	Anrufe mit privater Anrufer-ID
-382	Nummern außerhalb der Kontakte blockieren
-383	Nur deine Kontakte kommen durch
 384	Ausländische Nummern blockieren
 385	Nummern mit einer anderen Vorwahl als +{0}
 386	Gefälschte Nummern
@@ -586,3 +584,18 @@
 588	Bei gesperrtem Telefon zeigen Benachrichtigungen keine Namen oder Nummern
 589	Wie in den Einstellungen
 590	Bevorzugte SIM für {0}
+591	🔕 Stummgeschaltet · nicht in Kontakten
+592	Spamverdacht
+593	Callcenter blockieren
+594	Nummern, die mit 0843 (Umfragen) oder 0844 (Telemarketing) beginnen
+595	Nummern nicht in Kontakten
+596	Lassen das Telefon klingeln
+597	Stummgeschaltet: kein Klingeln, bleiben in Anrufliste
+598	Blockiert: nur deine Kontakte kommen durch
+599	Vorwahl blockieren
+600	Alle Nummern, die so beginnen, z. B. 0571
+601	Z. B. 0571 oder +44
+602	Mindestens 3 Ziffern eingeben
+603	Vorwahl
+604	Nummern mit {0} am Anfang werden blockiert
+605	Callcenter (0843/0844)

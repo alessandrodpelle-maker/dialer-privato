@@ -115,7 +115,10 @@ class Prefs(private val ctx: Context) {
     // --- Filtro spam ---
     var spamEnabled get() = bool("spam_on", true); set(v) = setBool("spam_on", v)
     var blockHidden get() = bool("spam_hidden", false); set(v) = setBool("spam_hidden", v)
-    var blockUnknown get() = bool("spam_unknown", false); set(v) = setBool("spam_unknown", v)
+    /** Numeri non in rubrica: 0 squillano, 1 silenziati (restano nei Recenti), 2 bloccati. */
+    var unknownMode get() = int("spam_unknown_mode", if (bool("spam_unknown", false)) 2 else 0); set(v) = setInt("spam_unknown_mode", v)
+    /** Call center italiani: prefissi 0843 (sondaggi) e 0844 (telemarketing), bloccati di default. */
+    var blockTelemarketing get() = bool("spam_callcenter", true); set(v) = setBool("spam_callcenter", v)
     var blockForeign get() = bool("spam_foreign", false); set(v) = setBool("spam_foreign", v)
     /** I numeri in rubrica passano sempre, prima di qualunque regola o lista (attivo di default). */
     var neverBlockContacts get() = bool("spam_contacts_pass", true); set(v) = setBool("spam_contacts_pass", v)
