@@ -850,6 +850,40 @@ def spam_090():
         if not cond:
             failures.append(f"spam: {what}")
 
+    # l'emulatore ha una SIM americana: come sul telefono di Nigel, paese Italia (i numeri 0843/0844
+    # senza prefisso internazionale sono call center solo con una SIM italiana)
+    set_country("Italia (+39)")
+    try:
+        spam_090_calls(expect)
+    finally:
+        set_country("Automatico", up_first=True)
+
+
+def set_country(label, up_first=False):
+    """Paese di utilizzo dalla pagina del filtro spam; la lista dei paesi si scorre nei due sensi."""
+    ok = open_spam_settings() and find_scrolling("Paese di utilizzo", exact=True)
+    if ok:
+        m = re.search(r"(\d+)x(\d+)", sh("wm size"))
+        w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 1920)
+        ok = False
+        for direction in ((-1, 1) if up_first else (1, -1)):
+            for _ in range(40):
+                if tap(label, required=False, wait=2):
+                    ok = True
+                    break
+                a, b = (h * 3 // 4, h // 4) if direction == 1 else (h // 4, h * 3 // 4)
+                sh(f"input swipe {w // 2} {a} {w // 2} {b} 300")
+                time.sleep(0.6)
+            if ok:
+                break
+    print(f"  paese {label}: {'impostato' if ok else 'NON impostato'}")
+    if not ok:
+        failures.append(f"spam: paese {label} non impostato")
+    close_settings()
+
+
+def spam_090_calls(expect):
+
     # 1. impostazioni predefinite: 0844 (telemarketing) e 0843 (sondaggi) rifiutati senza squillare
     for num in ("08441234567", "0843123456"):
         ringing, _, log = simulated_call(num)
