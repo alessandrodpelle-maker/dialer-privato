@@ -910,7 +910,12 @@ def spam_090_calls(expect):
        f"--bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'Assistenza Amica'")
     sh(f"content insert --uri {base}/data --bind raw_contact_id:i:{rid} "
        f"--bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:'+39 0844 9990000' --bind data2:i:3")
-    time.sleep(2)
+    # come sul telefono, il contatto c'è già quando arriva la chiamata: l'app riapre e rilegge la rubrica.
+    # (La ricerca di sistema per numero usa il paese della SIM, americana sull'emulatore, e non trova
+    # "+39 0844…" da "0844…": vale la rubrica letta dall'app, che confronta le ultime cifre.)
+    sh(f"am force-stop {PKG}")
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(5)
     ringing, seen, log = simulated_call("08449990000")
     expect(ringing and "verdetto" not in log, "contatto con numero 0844 squilla")
     expect(not any(t.startswith("⚠ Sospetto spam") for t in seen), "contatto senza \"Sospetto spam\"")
