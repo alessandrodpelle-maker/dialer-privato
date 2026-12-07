@@ -599,3 +599,18 @@
 603	Vorwahl
 604	Nummern mit {0} am Anfang werden blockiert
 605	Callcenter (0843/0844)
+606	Anrufverlauf
+607	1 Tag
+608	1 Woche
+609	1 Monat
+610	{0} Tage
+611	Nach 1 Tag
+612	Nach 1 Woche
+613	Nach 1 Monat
+614	Benutzerdefiniert: nach {0} Tagen
+615	Anrufe automatisch löschen
+616	Tage (1-3650)
+617	Nach wie vielen Tagen
+618	Gib eine Anzahl von Tagen zwischen 1 und 3650 ein
+619	Alte Anrufe löschen?
+620	Anrufe, die älter als {0} sind, werden aus der Anrufliste des Telefons gelöscht, jetzt und danach automatisch. Sie können nicht wiederhergestellt werden.\n\nAufnahmen sind nicht betroffen: Sie haben ihre eigene Frist unter Aufnahme.

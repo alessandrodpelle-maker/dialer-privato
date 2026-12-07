@@ -45,6 +45,8 @@ class DialerInCallService : InCallService() {
         if (CallManager.calls.none { it.st() == Call.STATE_RINGING }) cancelIncoming()
         if (CallManager.calls.isEmpty()) CallManager.service = null
         CallManager.notifyChanged()
+        // pulizia del registro anche se l'app non viene aperta per giorni (se attiva)
+        if (CallManager.calls.isEmpty()) Data.io { Data.pruneCalls(applicationContext) }
     }
 
     override fun onCallAudioStateChanged(audioState: CallAudioState?) {

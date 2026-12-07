@@ -990,6 +990,58 @@ def spam_090_calls(expect):
         spam_choice("Numeri non in rubrica", "Fanno squillare")
 
 
+def open_security_settings():
+    """Impostazioni > Sicurezza e privacy, ogni volta da capo (pagina in cima)."""
+    sh("input keyevent KEYCODE_WAKEUP")
+    sh(f"am force-stop {PKG}")
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(3)
+    tap("Altre opzioni", desc=True)
+    tap("Impostazioni")
+    return tap("Sicurezza e privacy", wait=2)
+
+
+def call_log_has(num):
+    out = sh(f"content query --uri content://call_log/calls --projection number --where \"number='{num}'\"", timeout=60)
+    return num in out
+
+
+def call_retention():
+    """0.9.1: "Elimina automaticamente le chiamate": spenta di default; con "Dopo 1 settimana" le chiamate
+    più vecchie spariscono dal registro e le recenti restano."""
+    old, new = "3205550001", "3205550002"
+    now = int(time.time() * 1000)
+    for num, when in ((old, now - 10 * 86_400_000), (new, now - 3_600_000)):
+        sh(f"content insert --uri content://call_log/calls --bind number:s:{num} --bind date:l:{when} "
+           f"--bind duration:l:0 --bind type:i:3 --bind new:i:0")
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(4)
+    if not call_log_has(old):
+        failures.append("pulizia registro: chiamata vecchia eliminata con l'opzione spenta (deve essere spenta di default)")
+    mark()
+    ok = (open_security_settings() and find_scrolling("Elimina automaticamente le chiamate", exact=True)
+          and tap("Dopo 1 settimana", exact=True, wait=2))
+    ok = ok and (tap("Elimina", exact=True, wait=3, required=False) or tap("ELIMINA", exact=True, wait=3))
+    shot("31-pulizia-registro")
+    close_settings()
+    time.sleep(3)
+    if not ok:
+        failures.append("pulizia registro: impossibile scegliere \"Dopo 1 settimana\"")
+    else:
+        gone, kept = not call_log_has(old), call_log_has(new)
+        print(f"  chiamata di 10 giorni fa eliminata: {gone}; chiamata di un'ora fa rimasta: {kept}")
+        print("  " + "; ".join(re.findall(r"pulizia registro: [^\n]*", dialer_log())))
+        if not gone:
+            failures.append("pulizia registro: chiamata più vecchia di una settimana non eliminata")
+        if not kept:
+            failures.append("pulizia registro: eliminata anche una chiamata recente")
+    # si rimette "Mai" (predefinito) per le prove successive
+    if not (open_security_settings() and find_scrolling("Elimina automaticamente le chiamate", exact=True)
+            and tap("Mai", exact=True, wait=2)):
+        failures.append("pulizia registro: impossibile tornare a \"Mai\"")
+    close_settings()
+
+
 def main(apk, fallback=None):
     try:
         adb("install", "-r", apk, check=True, timeout=180)
@@ -1185,6 +1237,7 @@ def main(apk, fallback=None):
     step("nuove impostazioni 0.8.0", settings_080)
     step("note e ricerca nelle registrazioni", recordings_080)
     step("anti-spam 0.9.0: call center, prefissi, segnalati, sconosciuti", spam_090)
+    step("eliminazione automatica delle chiamate vecchie", call_retention)
     step("nuove impostazioni 0.7.0", new_settings_070)
     step("avvio a freddo", cold_start)
     step("lingua cambiata dall'app", in_app_language)

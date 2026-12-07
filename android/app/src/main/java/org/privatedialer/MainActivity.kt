@@ -260,7 +260,7 @@ class MainActivity : BaseActivity() {
     internal fun dataSignature(): String {
         val p = Prefs(this)
         return listOf(
-            p.nameLastFirst, p.sortByLastName, p.businessIds,
+            p.nameLastFirst, p.sortByLastName, p.businessIds, p.callRetentionDays,
             // "Sospetto spam" nei Recenti: si ricalcola se cambiano le regole
             p.spamEnabled, p.blockTelemarketing, p.spamList.hashCode(), p.spamAllow.hashCode(),
             checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED,

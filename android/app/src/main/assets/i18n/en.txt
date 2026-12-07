@@ -599,3 +599,18 @@
 603	prefix
 604	Numbers starting with {0} are blocked
 605	call center (0843/0844)
+606	Call history
+607	1 day
+608	1 week
+609	1 month
+610	{0} days
+611	After 1 day
+612	After 1 week
+613	After 1 month
+614	Custom: after {0} days
+615	Automatically delete calls
+616	Days (1-3650)
+617	After how many days
+618	Enter a number of days between 1 and 3650
+619	Delete old calls?
+620	Calls older than {0} will be deleted from the phone's call log, now and automatically from then on. They cannot be recovered.\n\nRecordings are not affected: they have their own expiry under Recording.

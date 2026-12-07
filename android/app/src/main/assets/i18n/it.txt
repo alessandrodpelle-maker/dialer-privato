@@ -599,3 +599,18 @@
 603	prefisso
 604	Bloccati i numeri che iniziano con {0}
 605	call center (0843/0844)
+606	Cronologia chiamate
+607	1 giorno
+608	1 settimana
+609	1 mese
+610	{0} giorni
+611	Dopo 1 giorno
+612	Dopo 1 settimana
+613	Dopo 1 mese
+614	Personalizzato: dopo {0} giorni
+615	Elimina automaticamente le chiamate
+616	Giorni (1-3650)
+617	Dopo quanti giorni
+618	Inserisci un numero di giorni tra 1 e 3650
+619	Eliminare le chiamate vecchie?
+620	Le chiamate più vecchie di {0} verranno eliminate dal registro del telefono, adesso e poi automaticamente. Non si possono recuperare.\n\nLe registrazioni non vengono toccate: hanno la loro scadenza in Registrazione.

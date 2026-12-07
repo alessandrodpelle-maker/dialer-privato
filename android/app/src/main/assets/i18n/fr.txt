@@ -599,3 +599,18 @@
 603	préfixe
 604	Les numéros commençant par {0} sont bloqués
 605	centre d'appels (0843/0844)
+606	Historique des appels
+607	1 jour
+608	1 semaine
+609	1 mois
+610	{0} jours
+611	Après 1 jour
+612	Après 1 semaine
+613	Après 1 mois
+614	Personnalisé : après {0} jours
+615	Supprimer automatiquement les appels
+616	Jours (1-3650)
+617	Après combien de jours
+618	Saisissez un nombre de jours entre 1 et 3650
+619	Supprimer les anciens appels ?
+620	Les appels de plus de {0} seront supprimés du journal d'appels du téléphone, maintenant puis automatiquement. Ils ne peuvent pas être récupérés.\n\nLes enregistrements ne sont pas concernés : ils ont leur propre durée dans Enregistrement.

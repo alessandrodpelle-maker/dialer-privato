@@ -599,3 +599,18 @@
 603	prefijo
 604	Bloqueados los números que empiezan por {0}
 605	centro de llamadas (0843/0844)
+606	Historial de llamadas
+607	1 día
+608	1 semana
+609	1 mes
+610	{0} días
+611	Después de 1 día
+612	Después de 1 semana
+613	Después de 1 mes
+614	Personalizado: después de {0} días
+615	Eliminar llamadas automáticamente
+616	Días (1-3650)
+617	Después de cuántos días
+618	Introduce un número de días entre 1 y 3650
+619	¿Eliminar las llamadas antiguas?
+620	Las llamadas con más de {0} se eliminarán del registro de llamadas del teléfono, ahora y después automáticamente. No se pueden recuperar.\n\nLas grabaciones no se ven afectadas: tienen su propio plazo en Grabación.

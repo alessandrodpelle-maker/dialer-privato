@@ -47,8 +47,67 @@ internal fun SettingsActivity.security() {
         { prefs.discreetLock }, iconRes = R.drawable.ic_lock_screen,
     ) { prefs.discreetLock = it }
 
+    header(tr("Cronologia chiamate"))
+    callRetention()
+
     header(tr("Backup"))
     backupRow()
+}
+
+/** "1 giorno", "1 settimana", "1 mese" o "N giorni". */
+private fun retentionLabel(days: Int) = when (days) {
+    1 -> tr("1 giorno")
+    7 -> tr("1 settimana")
+    30 -> tr("1 mese")
+    else -> tr("{0} giorni", days)
+}
+
+/** Eliminazione automatica delle chiamate vecchie dal registro (spenta di default). */
+internal fun SettingsActivity.callRetention() {
+    val presets = listOf(0 to tr("Mai"), 1 to tr("Dopo 1 giorno"), 7 to tr("Dopo 1 settimana"), 30 to tr("Dopo 1 mese"))
+    val cur = prefs.callRetentionDays
+    val custom = presets.none { it.first == cur }
+    val opts = presets + (-1 to (if (custom) tr("Personalizzato: dopo {0} giorni", cur) else tr("Personalizzato…")))
+    choice(tr("Elimina automaticamente le chiamate"), opts, if (custom) -1 else cur, iconRes = R.drawable.ic_auto_delete) { v ->
+        when {
+            v == 0 -> prefs.callRetentionDays = 0
+            v > 0 -> confirmCallRetention(v)
+            else -> {
+                val input = EditText(this).apply {
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                    hint = tr("Giorni (1-3650)")
+                    if (custom) setText(cur.toString())
+                }
+                AlertDialog.Builder(this).setTitle(tr("Dopo quanti giorni"))
+                    .setView(vbox(input).apply { setPadding(dp(20), dp(8), dp(20), 0) })
+                    .setPositiveButton(tr("Salva")) { _, _ ->
+                        val d = input.text.toString().toIntOrNull()
+                        if (d == null || d !in 1..3650) Toast.makeText(this, tr("Inserisci un numero di giorni tra 1 e 3650"), Toast.LENGTH_LONG).show()
+                        else confirmCallRetention(d)
+                    }
+                    .setNegativeButton(tr("Annulla"), null).show()
+            }
+        }
+    }
+}
+
+/**
+ * Chiede conferma solo se la scelta elimina chiamate in più rispetto a prima (attivazione o periodo più breve):
+ * le chiamate eliminate non si recuperano. La pulizia parte subito.
+ */
+private fun SettingsActivity.confirmCallRetention(days: Int) {
+    val old = prefs.callRetentionDays
+    fun apply() {
+        prefs.callRetentionDays = days
+        Data.io { Data.pruneCalls(applicationContext) }
+        build()
+    }
+    if (days == old) return
+    if (old in 1 until days) { apply(); return }
+    AlertDialog.Builder(this).setTitle(tr("Eliminare le chiamate vecchie?"))
+        .setMessage(tr("Le chiamate più vecchie di {0} verranno eliminate dal registro del telefono, adesso e poi automaticamente. Non si possono recuperare.\n\nLe registrazioni non vengono toccate: hanno la loro scadenza in Registrazione.", retentionLabel(days)))
+        .setPositiveButton(tr("Elimina")) { _, _ -> apply() }
+        .setNegativeButton(tr("Annulla"), null).show()
 }
 
 internal fun SettingsActivity.blocked() {

@@ -160,6 +160,14 @@ object Contacts {
         return n
     }
 
+    /** Elimina dal registro le chiamate più vecchie di [days] giorni. Restituisce quante ne ha eliminate. */
+    fun deleteCallsOlderThan(ctx: Context, days: Int): Int {
+        if (days <= 0 || !can(ctx, Manifest.permission.WRITE_CALL_LOG)) return 0
+        val limit = System.currentTimeMillis() - days * 86_400_000L
+        if (limit <= 0) return 0 // orologio del telefono non valido: meglio non toccare nulla
+        return ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI, "${CallLog.Calls.DATE} < $limit", null)
+    }
+
     fun clearCallLog(ctx: Context) {
         if (!can(ctx, Manifest.permission.WRITE_CALL_LOG)) return
         runCatching { ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI, null, null) }
