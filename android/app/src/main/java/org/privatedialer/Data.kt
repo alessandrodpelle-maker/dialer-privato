@@ -127,6 +127,7 @@ object Data {
             if (r.name.isNullOrBlank() && r.number.isNotEmpty()) r.business = BusinessDb.name(app, r.number)
         }
         runCatching { markSuspects(app, recents) }.onFailure { Log.w(TAG, "sospetti spam non calcolati", it) }
+        markBlocked(app, recents)
         Log.i(TAG, "ricarica: ${SystemClock.elapsedRealtime() - t0} ms, ${contacts.size} numeri in rubrica, ${recents.size} righe di registro")
         return Snapshot(contacts, Contacts.people(contacts), Contacts.favorites(contacts), recents, print, sig, byNumber)
     }
@@ -142,6 +143,13 @@ object Data {
             p.spamList + "\n" + SpamLists.combined(app), p.spamAllow,
         )
         rows.forEachIndexed { i, r -> r.spam = flags.getOrNull(i) == '1' }
+    }
+
+    /** "Bloccato" sui numeri della lista di blocco del telefono (una sola lettura della lista). */
+    private fun markBlocked(app: Context, recents: List<RecentCall>) {
+        val keys = Blocked.list(app).mapTo(HashSet()) { key(it.number) }.apply { remove("") }
+        if (keys.isEmpty()) return
+        recents.forEach { r -> if (r.number.isNotEmpty() && key(r.number) in keys) r.blocked = true }
     }
 
     private const val TAG = "Dialer"

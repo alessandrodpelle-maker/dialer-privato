@@ -616,3 +616,14 @@
 680	Einstellungen, gesperrte Nummern, Listen, Karten und Aufnahmen exportieren oder importieren
 681	Gesperrte Nummern nicht importiert: Der Dialer muss die Standard-Telefon-App sein.
 682	{0} gesperrte Nummern hinzugefügt
+720	Ausgewählte Nummern blockieren
+721	Blockiert
+722	Keine Nummern zum Blockieren
+723	1 Nummer blockieren?
+724	{0} Nummern blockieren?
+725	Blockieren
+726	1 Nummer blockiert
+727	{0} Nummern blockiert
+728	Nummer blockiert
+729	Nummer freigegeben, aber eine Vorwahl oder Spam-Liste hält sie weiterhin auf
+730	Nummer freigegeben

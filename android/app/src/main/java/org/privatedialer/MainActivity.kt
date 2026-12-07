@@ -159,6 +159,7 @@ class MainActivity : BaseActivity() {
             addView(barIcon(R.drawable.ic_close, tr("Annulla selezione")) { endSelection() }, LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(selCount, lp(0, WRAP, 1f).apply { leftMargin = dp(4) })
             addView(selAll, lp(WRAP, WRAP))
+            addView(barIcon(R.drawable.ic_block, tr("Blocca i numeri selezionati")) { confirmBlock() }, LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(barIcon(R.drawable.ic_delete, tr("Elimina le chiamate selezionate")) { confirmDelete() }, LinearLayout.LayoutParams(dp(48), dp(48)))
             visibility = View.GONE
         }
@@ -263,6 +264,8 @@ class MainActivity : BaseActivity() {
             p.nameLastFirst, p.sortByLastName, p.businessIds, p.callRetentionDays,
             // "Sospetto spam" nei Recenti: si ricalcola se cambiano le regole
             p.spamEnabled, p.blockTelemarketing, p.spamList.hashCode(), p.spamAllow.hashCode(),
+            // "Bloccato" nei Recenti: si ricalcola dopo un blocco o uno sblocco
+            Blocked.rev,
             checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED,
             checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED,
         ).joinToString()
