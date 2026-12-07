@@ -7,7 +7,8 @@ import android.hardware.biometrics.BiometricPrompt
 
 /** Conferma dell'identità (PIN, sequenza, impronta) prima di azioni sensibili. */
 object Security {
-    fun requireUnlock(a: Activity, title: String, onOk: () -> Unit) {
+    /** [onCancel]: l'utente ha annullato o lo sblocco non è disponibile (mai chiamato se va a buon fine). */
+    fun requireUnlock(a: Activity, title: String, onCancel: (() -> Unit)? = null, onOk: () -> Unit) {
         val km = a.getSystemService(KeyguardManager::class.java)
         if (km == null || !km.isDeviceSecure) { onOk(); return }
         val b = BiometricPrompt.Builder(a).setTitle(title)
@@ -20,10 +21,12 @@ object Security {
             @Suppress("DEPRECATION")
             b.setDeviceCredentialAllowed(true)
         }
-        val prompt = b.build()
+        val prompt = runCatching { b.build() }.getOrElse { onCancel?.invoke(); return }
         @Suppress("DEPRECATION")
         prompt.authenticate(CancellationSignal(), a.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) = onOk()
+            // errori definitivi: annullato, troppi tentativi, nessun metodo disponibile (i tentativi falliti non arrivano qui)
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) { onCancel?.invoke() }
         })
     }
 }

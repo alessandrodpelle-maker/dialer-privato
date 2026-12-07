@@ -143,7 +143,6 @@
 142	Android no permite grabar en este momento
 143	No hay grabaciones
 145	{0} · {1} · {2} KB
-146	Escuchar grabación
 147	Archivo no válido
 148	No se puede descifrar: {0}
 149	Error de reproducción: {0}
@@ -319,12 +318,9 @@
 320	Mínima
 321	Estéreo
 322	Solo modo stock y micrófonos estéreo; duplica el espacio
-323	Cifrado
 324	Cifrar las grabaciones
 325	XChaCha20-Poly1305 durante la grabación; clave en el chip seguro del teléfono
 326	Las nuevas grabaciones serán archivos de audio sin cifrar
-327	Pedir desbloqueo para escuchar
-328	PIN, patrón o huella antes de abrir una grabación
 329	Mostrar clave de descifrado (para PC)
 330	Para la herramienta dialer-decrypt
 331	Mostrar clave
@@ -614,3 +610,7 @@
 618	Introduce un número de días entre 1 y 3650
 619	¿Eliminar las llamadas antiguas?
 620	Las llamadas con más de {0} se eliminarán del registro de llamadas del teléfono, ahora y después automáticamente. No se pueden recuperar.\n\nLas grabaciones no se ven afectadas: tienen su propio plazo en Grabación.
+650	Grabaciones bloqueadas
+651	Cifrado y acceso
+652	Bloquear las grabaciones
+653	Huella, rostro o PIN del teléfono para abrir la lista y escuchar

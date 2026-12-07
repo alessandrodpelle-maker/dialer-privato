@@ -143,7 +143,6 @@
 142	Android n'autorise pas l'enregistrement pour le moment
 143	Aucun enregistrement
 145	{0} · {1} · {2} Ko
-146	Écouter l'enregistrement
 147	Fichier non valide
 148	Déchiffrement impossible : {0}
 149	Échec de la lecture : {0}
@@ -319,12 +318,9 @@
 320	Minimale
 321	Stéréo
 322	Mode stock et micros stéréo uniquement ; double l'espace
-323	Chiffrement
 324	Chiffrer les enregistrements
 325	XChaCha20-Poly1305 pendant l'enregistrement ; clé dans la puce sécurisée du téléphone
 326	Les nouveaux enregistrements seront des fichiers audio en clair
-327	Demander le déverrouillage pour écouter
-328	Code, schéma ou empreinte avant d'ouvrir un enregistrement
 329	Afficher la clé de déchiffrement (pour PC)
 330	Pour l'outil dialer-decrypt
 331	Afficher la clé
@@ -614,3 +610,7 @@
 618	Saisissez un nombre de jours entre 1 et 3650
 619	Supprimer les anciens appels ?
 620	Les appels de plus de {0} seront supprimés du journal d'appels du téléphone, maintenant puis automatiquement. Ils ne peuvent pas être récupérés.\n\nLes enregistrements ne sont pas concernés : ils ont leur propre durée dans Enregistrement.
+650	Enregistrements verrouillés
+651	Chiffrement et accès
+652	Verrouiller les enregistrements
+653	Empreinte, visage ou code du téléphone pour ouvrir la liste et écouter
