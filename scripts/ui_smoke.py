@@ -696,26 +696,29 @@ def tap_any(*labels, wait=1.5):
     return False
 
 
+def open_security():
+    """Riparte da zero (attività nuova) e apre Impostazioni > Sicurezza e privacy."""
+    sh(f"am start -W -f 0x10008000 -n {PKG}/.MainActivity")  # NEW_TASK | CLEAR_TASK
+    time.sleep(2)
+    tap("Altre opzioni", desc=True)
+    tap("Impostazioni")
+    return tap("Sicurezza e privacy", wait=2)
+
+
 def blocked_page_has(number):
-    """Apre Numeri bloccati e dice se il numero è nell'elenco (resta sulla pagina)."""
-    if not find_scrolling("Numeri bloccati", exact=True):
+    """Apre Numeri bloccati (da Sicurezza e privacy) e dice se il numero è nell'elenco."""
+    if not open_security() or not find_scrolling("Numeri bloccati", exact=True):
         return False
     time.sleep(1)
     return number in texts()
 
 
 def backup_blocked():
-    """Backup cifrato: un numero bloccato esportato, sbloccato e reimportato torna nell'elenco di sistema."""
+    """Backup cifrato: un numero bloccato esportato, sbloccato e reimportato torna nell'elenco di sistema.
+    Ogni fase riparte dalla schermata principale: il selettore di sistema può cambiare la pagina aperta."""
     sh("rm -f /sdcard/Download/dialer-privato-*.pdbk")
-    sh(f"am start -W -n {PKG}/.MainActivity")
-    time.sleep(2)
-    tap("Altre opzioni", desc=True)
-    tap("Impostazioni")
-    if not tap("Sicurezza e privacy", wait=2):
-        failures.append("backup numeri bloccati: Sicurezza e privacy non trovata")
-        return
     # 1. blocca un numero
-    if not find_scrolling("Numeri bloccati", exact=True):
+    if not open_security() or not find_scrolling("Numeri bloccati", exact=True):
         failures.append("backup numeri bloccati: voce Numeri bloccati assente")
         return
     if tap("Aggiungi un numero", exact=True, wait=1.5):
@@ -723,14 +726,11 @@ def backup_blocked():
         tap_any("Salva", "SALVA")
     if BACKUP_NUM not in texts():
         failures.append("backup numeri bloccati: numero di prova non bloccato")
-        back()
         return
-    back()
     # 2. esporta col selettore di sistema
-    if not find_scrolling("Backup cifrato", exact=True):
+    if not open_security() or not find_scrolling("Backup cifrato", exact=True):
         return
     if not tap("Esporta backup", exact=True, wait=2):
-        back()
         return
     tap("Password (almeno", wait=0.5)
     sh(f"input text {BACKUP_PW}")
@@ -743,20 +743,18 @@ def backup_blocked():
     if saved in ("", "0"):
         # selettore di sistema non pilotabile su questa immagine: si salta senza bocciare la release
         print("  ! file di backup non trovato in Download: prova di importazione saltata")
-        back(); back(); back()
         return
-    back()  # pagina Sicurezza e privacy
     # 3. sblocca il numero
     if blocked_page_has(BACKUP_NUM):
         tap(BACKUP_NUM, exact=True, wait=1)
         tap_any("Sblocca", "SBLOCCA")
     if BACKUP_NUM in texts():
         failures.append("backup numeri bloccati: sblocco non riuscito")
-        back(); back()
         return
-    back()
     # 4. importa
-    find_scrolling("Backup cifrato", exact=True)
+    if not open_security() or not find_scrolling("Backup cifrato", exact=True):
+        failures.append("backup numeri bloccati: pagina del backup non raggiunta per l'importazione")
+        return
     tap("Importa backup", exact=True, wait=3)
     if not tap("dialer-privato-", wait=2, required=False):
         # il selettore può aprirsi su "Recenti": si passa a Download
@@ -769,15 +767,8 @@ def backup_blocked():
     if not any(x.startswith("Numeri bloccati (") for x in texts()):
         failures.append("backup numeri bloccati: la voce non compare nel contenuto del backup")
         print("  testi:", [x for x in texts() if x][:20])
-        back(); back(); back()
         return
     tap_any("Importa", "IMPORTA", wait=8)
-    # con le impostazioni importate l'app riparte dalla schermata principale
-    sh(f"am start -W -n {PKG}/.MainActivity")
-    time.sleep(2)
-    tap("Altre opzioni", desc=True)
-    tap("Impostazioni")
-    tap("Sicurezza e privacy", wait=2)
     if not blocked_page_has(BACKUP_NUM):
         failures.append("backup numeri bloccati: il numero non è tornato dopo l'importazione")
     else:
@@ -785,7 +776,7 @@ def backup_blocked():
         tap(BACKUP_NUM, exact=True, wait=1)
         tap_any("Sblocca", "SBLOCCA")
     sh("rm -f /sdcard/Download/dialer-privato-*.pdbk")
-    back(); back(); back()
+    sh(f"am start -W -f 0x10008000 -n {PKG}/.MainActivity")
 
 
 def favorite_from_recents():
