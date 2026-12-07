@@ -30,6 +30,7 @@ class RecordingsActivity : BaseActivity() {
     private var unlocked = false
     private var authenticating = false
     private var cover: View? = null
+    private var pending: android.os.CancellationSignal? = null
     private var all: List<File> = emptyList()
     private var query = ""
     /** Testo di ricerca per file, calcolato una volta per apertura (la rubrica non si interroga a ogni tasto). */
@@ -123,11 +124,13 @@ class RecordingsActivity : BaseActivity() {
     private fun ask() {
         if (authenticating) return
         authenticating = true
-        Security.requireUnlock(this, tr("Apri le registrazioni"), onCancel = {
+        pending = Security.requireUnlock(this, tr("Apri le registrazioni"), onCancel = {
             authenticating = false
+            pending = null
             if (!isFinishing) finish()
         }) {
             authenticating = false
+            pending = null
             unlocked = true
             cover?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }
             cover = null
@@ -292,6 +295,13 @@ class RecordingsActivity : BaseActivity() {
             .setPositiveButton(tr("Elimina")) { _, _ -> if (playing == f) stopPlayback(); f.delete(); RecNotes.set(this, f.name, ""); load() }
             .setNegativeButton(tr("Annulla"), null)
             .show()
+    }
+
+    override fun onDestroy() {
+        // schermata chiusa mentre la richiesta di sblocco è ancora aperta: la si chiude
+        pending?.let { runCatching { it.cancel() } }
+        pending = null
+        super.onDestroy()
     }
 
     companion object {

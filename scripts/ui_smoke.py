@@ -883,6 +883,23 @@ def recordings_080():
 
 def recordings_lock():
     """Blocco delle registrazioni con lo sblocco del telefono (PIN di prova 1234, tolto alla fine)."""
+    def prompt_shown():
+        return any((n.get("package") or "") == "com.android.systemui" for n in nodes())
+
+    def wait_prompt(shown, secs=15):
+        end = time.time() + secs
+        while time.time() < end:
+            if prompt_shown() == shown:
+                return True
+            time.sleep(1)
+        print(f"  ! richiesta di sblocco {'non comparsa' if shown else 'ancora aperta'}")
+        return False
+
+    def resumed():
+        out = sh("dumpsys activity activities")
+        m = re.search(r"(?:mResumedActivity|topResumedActivity)[^\n]*", out)
+        return m.group(0) if m else ""
+
     def open_recording_settings():
         sh(f"am start -W -n {PKG}/.MainActivity")
         time.sleep(2)
@@ -891,38 +908,49 @@ def recordings_lock():
         tap("Registrazione", exact=True, wait=2)
 
     def enter_pin():
-        time.sleep(3)  # richiesta di sistema (BiometricPrompt con PIN)
+        if not wait_prompt(True):
+            return False
         sh("input text 1234")
         sh("input keyevent KEYCODE_ENTER")
-        time.sleep(3)
+        return wait_prompt(False)
 
     def open_recordings():
         sh(f"am start -W -n {PKG}/.MainActivity")
         time.sleep(2)
         tap("Altre opzioni", desc=True)
-        tap("Registrazioni", exact=True, wait=3)
+        tap("Registrazioni", exact=True, wait=2)
 
     sh("locksettings set-pin 1234")
     try:
-        # telefono senza PIN prima: la voce c'è ma non si attiva (qui il PIN c'è)
         open_recording_settings()
         if not find_scrolling("Blocca le registrazioni", exact=True):
             failures.append("opzione Blocca le registrazioni assente")
             return
-        enter_pin()
+        if not enter_pin():
+            failures.append("blocco delle registrazioni: sblocco per attivarlo non riuscito")
+            return
         back(); back()
         # annullare la richiesta chiude l'elenco senza mostrarlo
         open_recordings()
-        shot("26-registrazioni-bloccate")
-        back(wait=2)  # annulla la richiesta di sistema
+        if wait_prompt(True):
+            shot("26-registrazioni-bloccate")
+            back(wait=2)  # annulla la richiesta di sistema
+            wait_prompt(False)
+        else:
+            failures.append("nessuna richiesta di sblocco aprendo le registrazioni")
+        time.sleep(2)
         if not alive():
             failures.append("l'app si è chiusa annullando lo sblocco delle registrazioni")
             return
-        if any(t.startswith("Cerca per nome, numero") for t in texts()):
-            failures.append("elenco registrazioni visibile dopo aver annullato lo sblocco")
+        top = resumed()
+        print(f"  dopo l'annullamento: {top.strip()[:160]}")
+        if "RecordingsActivity" in top:
+            failures.append("elenco registrazioni ancora aperto dopo aver annullato lo sblocco")
         # con il PIN giusto l'elenco si apre
         open_recordings()
-        enter_pin()
+        if not enter_pin():
+            failures.append("blocco delle registrazioni: sblocco con il PIN non riuscito")
+        time.sleep(2)
         if not any(t.startswith("Cerca per nome, numero") for t in texts()):
             failures.append("elenco registrazioni non aperto dopo lo sblocco")
         shot("27-registrazioni-sbloccate")
