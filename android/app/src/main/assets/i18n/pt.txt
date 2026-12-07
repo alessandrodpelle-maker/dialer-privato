@@ -143,7 +143,6 @@
 142	O Android não permite gravar neste momento
 143	Sem gravações
 145	{0} · {1} · {2} KB
-146	Ouvir gravação
 147	Ficheiro inválido
 148	Não foi possível desencriptar: {0}
 149	Falha na reprodução: {0}
@@ -319,12 +318,9 @@
 320	Mínima
 321	Estéreo
 322	Só modo stock e microfones estéreo; duplica o espaço
-323	Encriptação
 324	Encriptar as gravações
 325	XChaCha20-Poly1305 durante a gravação; chave no chip seguro do telefone
 326	As novas gravações serão ficheiros de áudio sem encriptação
-327	Pedir desbloqueio para ouvir
-328	PIN, padrão ou impressão digital antes de abrir uma gravação
 329	Mostrar chave de desencriptação (para PC)
 330	Para a ferramenta dialer-decrypt
 331	Mostrar chave
@@ -599,3 +595,7 @@
 603	prefixo
 604	Bloqueados os números que começam com {0}
 605	call center (0843/0844)
+650	Gravações bloqueadas
+651	Criptografia e acesso
+652	Bloquear as gravações
+653	Impressão digital, rosto ou PIN do telefone para abrir a lista e ouvir

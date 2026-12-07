@@ -143,7 +143,6 @@
 142	Android n'autorise pas l'enregistrement pour le moment
 143	Aucun enregistrement
 145	{0} · {1} · {2} Ko
-146	Écouter l'enregistrement
 147	Fichier non valide
 148	Déchiffrement impossible : {0}
 149	Échec de la lecture : {0}
@@ -319,12 +318,9 @@
 320	Minimale
 321	Stéréo
 322	Mode stock et micros stéréo uniquement ; double l'espace
-323	Chiffrement
 324	Chiffrer les enregistrements
 325	XChaCha20-Poly1305 pendant l'enregistrement ; clé dans la puce sécurisée du téléphone
 326	Les nouveaux enregistrements seront des fichiers audio en clair
-327	Demander le déverrouillage pour écouter
-328	Code, schéma ou empreinte avant d'ouvrir un enregistrement
 329	Afficher la clé de déchiffrement (pour PC)
 330	Pour l'outil dialer-decrypt
 331	Afficher la clé
@@ -599,3 +595,7 @@
 603	préfixe
 604	Les numéros commençant par {0} sont bloqués
 605	centre d'appels (0843/0844)
+650	Enregistrements verrouillés
+651	Chiffrement et accès
+652	Verrouiller les enregistrements
+653	Empreinte, visage ou code du téléphone pour ouvrir la liste et écouter

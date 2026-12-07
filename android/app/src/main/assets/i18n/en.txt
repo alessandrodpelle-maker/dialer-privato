@@ -143,7 +143,6 @@
 142	Android does not allow recording right now
 143	No recordings
 145	{0} · {1} · {2} KB
-146	Play recording
 147	Invalid file
 148	Cannot decrypt: {0}
 149	Playback failed: {0}
@@ -319,12 +318,9 @@
 320	Minimum
 321	Stereo
 322	Stock mode and stereo microphones only; doubles the space used
-323	Encryption
 324	Encrypt recordings
 325	XChaCha20-Poly1305 while recording; key in the phone's secure chip
 326	New recordings will be unencrypted audio files
-327	Require unlock to listen
-328	PIN, pattern or fingerprint before opening a recording
 329	Show decryption key (for PC)
 330	For the dialer-decrypt tool
 331	Show key
@@ -599,3 +595,7 @@
 603	prefix
 604	Numbers starting with {0} are blocked
 605	call center (0843/0844)
+650	Recordings locked
+651	Encryption and access
+652	Lock recordings
+653	Phone fingerprint, face or PIN to open the list and listen

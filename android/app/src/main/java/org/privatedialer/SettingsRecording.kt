@@ -77,12 +77,19 @@ internal fun SettingsActivity.recording() {
     }
     note(estimate())
 
-    header(tr("Crittografia"))
+    header(tr("Crittografia e accesso"))
     switchRow(tr("Cifra le registrazioni"), tr("XChaCha20-Poly1305 durante la registrazione; chiave nel chip sicuro del telefono"), { prefs.encrypt }, iconRes = R.drawable.ic_encryption) {
         prefs.encrypt = it
         if (!it) Toast.makeText(this, tr("Le nuove registrazioni saranno file audio in chiaro"), Toast.LENGTH_LONG).show()
     }
-    switchRow(tr("Chiedi lo sblocco per ascoltare"), tr("PIN, sequenza o impronta prima di aprire una registrazione"), { prefs.unlockToPlay }, prefs.encrypt, iconRes = R.drawable.ic_fingerprint) { prefs.unlockToPlay = it }
+    switchRow(tr("Blocca le registrazioni"), tr("Impronta, volto o PIN del telefono per aprire l'elenco e ascoltare"), { prefs.unlockToPlay }, iconRes = R.drawable.ic_fingerprint) { on ->
+        // sia per attivare sia per disattivare serve lo sblocco: chi ha il telefono in mano non può toglierlo
+        val km = getSystemService(android.app.KeyguardManager::class.java)
+        if (on && km?.isDeviceSecure != true) {
+            Toast.makeText(this, tr("Imposta prima un blocco schermo nel telefono"), Toast.LENGTH_LONG).show()
+            build()
+        } else Security.requireUnlock(this, tr("Conferma"), onCancel = { build() }) { prefs.unlockToPlay = on; build() }
+    }
     row(tr("Mostra chiave di decifratura (per PC)"), tr("Per lo strumento dialer-decrypt"), iconRes = R.drawable.ic_key) {
         Security.requireUnlock(this, tr("Mostra chiave")) {
             AlertDialog.Builder(this)

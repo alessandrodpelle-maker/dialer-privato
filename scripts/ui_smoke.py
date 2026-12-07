@@ -775,6 +775,62 @@ def recordings_080():
     back()
 
 
+def recordings_lock():
+    """Blocco delle registrazioni con lo sblocco del telefono (PIN di prova 1234, tolto alla fine)."""
+    def open_recording_settings():
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(2)
+        tap("Altre opzioni", desc=True)
+        tap("Impostazioni")
+        tap("Registrazione", exact=True, wait=2)
+
+    def enter_pin():
+        time.sleep(3)  # richiesta di sistema (BiometricPrompt con PIN)
+        sh("input text 1234")
+        sh("input keyevent KEYCODE_ENTER")
+        time.sleep(3)
+
+    def open_recordings():
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(2)
+        tap("Altre opzioni", desc=True)
+        tap("Registrazioni", exact=True, wait=3)
+
+    sh("locksettings set-pin 1234")
+    try:
+        # telefono senza PIN prima: la voce c'è ma non si attiva (qui il PIN c'è)
+        open_recording_settings()
+        if not find_scrolling("Blocca le registrazioni", exact=True):
+            failures.append("opzione Blocca le registrazioni assente")
+            return
+        enter_pin()
+        back(); back()
+        # annullare la richiesta chiude l'elenco senza mostrarlo
+        open_recordings()
+        shot("26-registrazioni-bloccate")
+        back(wait=2)  # annulla la richiesta di sistema
+        if not alive():
+            failures.append("l'app si è chiusa annullando lo sblocco delle registrazioni")
+            return
+        if any(t.startswith("Cerca per nome, numero") for t in texts()):
+            failures.append("elenco registrazioni visibile dopo aver annullato lo sblocco")
+        # con il PIN giusto l'elenco si apre
+        open_recordings()
+        enter_pin()
+        if not any(t.startswith("Cerca per nome, numero") for t in texts()):
+            failures.append("elenco registrazioni non aperto dopo lo sblocco")
+        shot("27-registrazioni-sbloccate")
+        back()
+        # di nuovo spento (anche per spegnere serve lo sblocco)
+        open_recording_settings()
+        if find_scrolling("Blocca le registrazioni", exact=True):
+            enter_pin()
+        back(); back()
+    finally:
+        sh("locksettings clear --old 1234")
+        sh("input keyevent KEYCODE_HOME")
+
+
 def spam_log():
     """Righe del filtro chiamate (tag SpamScreening) scritte dopo l'ultimo segnaposto."""
     log = adb("logcat", "-d", "-s", "SpamScreening:I", timeout=60)
@@ -1184,6 +1240,7 @@ def main(apk, fallback=None):
     step("preferiti dai Recenti", favorite_from_recents)
     step("nuove impostazioni 0.8.0", settings_080)
     step("note e ricerca nelle registrazioni", recordings_080)
+    step("blocco delle registrazioni", recordings_lock)
     step("anti-spam 0.9.0: call center, prefissi, segnalati, sconosciuti", spam_090)
     step("nuove impostazioni 0.7.0", new_settings_070)
     step("avvio a freddo", cold_start)
