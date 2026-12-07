@@ -26,7 +26,11 @@ class RecordingsActivity : BaseActivity() {
     private var player: MediaPlayer? = null
     private var playing: File? = null
     private var tmp: File? = null
+    /** Blocco opzionale (Impostazioni > Registrazione): l'elenco resta coperto finché non si sblocca. */
     private var unlocked = false
+    private var authenticating = false
+    private var cover: View? = null
+    private var pending: android.os.CancellationSignal? = null
     private var all: List<File> = emptyList()
     private var query = ""
     /** Testo di ricerca per file, calcolato una volta per apertura (la rubrica non si interroga a ogni tasto). */
@@ -85,16 +89,69 @@ class RecordingsActivity : BaseActivity() {
         }, status, frame).apply {
             (frame.layoutParams as LinearLayout.LayoutParams).apply { height = 0; weight = 1f; setMargins(dp(12), 0, dp(12), dp(12)) }
         })
+        if (keepUnlocked) { unlocked = true; keepUnlocked = false }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // se c'è da sbloccare prima tutta l'app, la sua richiesta arriva per prima: qui solo la copertura
+        if (Prefs(this).unlockToPlay && !unlocked) lock(prompt = !AppLock.needsUnlock(this))
+    }
+
+    /** Copre nomi, numeri e note e chiede lo sblocco del telefono; se si annulla, si torna indietro. */
+    private fun lock(prompt: Boolean = true) {
+        if (cover == null) {
+            val c = vbox(
+                icon(R.drawable.ic_lock, pal.textSecondary).apply { layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)) },
+                text(tr("Registrazioni bloccate"), 18f, pal.text, gravity = Gravity.CENTER).apply { setPadding(0, dp(16), 0, dp(24)) },
+                text(tr("Sblocca"), 16f, pal.onPrimary, medium = true, gravity = Gravity.CENTER).apply {
+                    background = ripple(pal.ripple, roundRect(pal.primary, dpf(24f)))
+                    setPadding(dp(24), dp(12), dp(24), dp(12))
+                    setOnClickListener { ask() }
+                },
+            ).apply {
+                gravity = Gravity.CENTER
+                setBackgroundColor(pal.bg)
+                isClickable = true // nessun tocco arriva all'elenco sotto
+                isFocusable = true
+            }
+            (window.decorView as android.view.ViewGroup).addView(c, android.view.ViewGroup.LayoutParams(MATCH, MATCH))
+            cover = c
+        }
+        if (prompt) ask()
+    }
+
+    private fun ask() {
+        if (authenticating) return
+        authenticating = true
+        pending = Security.requireUnlock(this, tr("Apri le registrazioni"), onCancel = {
+            authenticating = false
+            pending = null
+            if (!isFinishing) finish()
+        }) {
+            authenticating = false
+            pending = null
+            unlocked = true
+            cover?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }
+            cover = null
+        }
     }
 
     override fun onResume() {
         super.onResume()
+        // con il blocco attivo l'elenco non compare né negli screenshot né nell'anteprima delle app recenti
+        if (Prefs(this).unlockToPlay) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         RecordingService.applyRetention(this)
         load()
     }
 
     override fun onStop() {
         stopPlayback()
+        // si blocca di nuovo appena si esce dalla schermata, tranne durante lo sblocco stesso
+        // (su Android 10 il PIN di sistema è un'altra activity) e quando si ruota lo schermo
+        if (Prefs(this).unlockToPlay && !authenticating) {
+            if (isChangingConfigurations) keepUnlocked = unlocked else unlocked = false
+        }
         super.onStop()
     }
 
@@ -187,10 +244,8 @@ class RecordingsActivity : BaseActivity() {
 
     private fun toggle(f: File) {
         if (playing == f) { stopPlayback(); return }
-        val encrypted = f.extension == "rdrec"
-        if (encrypted && Prefs(this).unlockToPlay && !unlocked) {
-            Security.requireUnlock(this, tr("Ascolta registrazione")) { unlocked = true; play(f) }
-        } else play(f)
+        if (Prefs(this).unlockToPlay && !unlocked) { lock(); return }
+        play(f)
     }
 
     private fun play(f: File) {
@@ -240,6 +295,18 @@ class RecordingsActivity : BaseActivity() {
             .setPositiveButton(tr("Elimina")) { _, _ -> if (playing == f) stopPlayback(); f.delete(); RecNotes.set(this, f.name, ""); load() }
             .setNegativeButton(tr("Annulla"), null)
             .show()
+    }
+
+    override fun onDestroy() {
+        // schermata chiusa mentre la richiesta di sblocco è ancora aperta: la si chiude
+        pending?.let { runCatching { it.cancel() } }
+        pending = null
+        super.onDestroy()
+    }
+
+    companion object {
+        /** Sblocco conservato solo durante una rotazione (la activity viene ricreata). */
+        private var keepUnlocked = false
     }
 }
 

@@ -143,7 +143,6 @@
 142	Android erlaubt die Aufnahme gerade nicht
 143	Keine Aufnahmen
 145	{0} · {1} · {2} KB
-146	Aufnahme anhören
 147	Ungültige Datei
 148	Entschlüsselung nicht möglich: {0}
 149	Wiedergabe fehlgeschlagen: {0}
@@ -319,12 +318,9 @@
 320	Minimal
 321	Stereo
 322	Nur Stock-Modus und Stereomikrofone; verdoppelt den Speicherbedarf
-323	Verschlüsselung
 324	Aufnahmen verschlüsseln
 325	XChaCha20-Poly1305 während der Aufnahme; Schlüssel im Sicherheitschip des Telefons
 326	Neue Aufnahmen werden unverschlüsselte Audiodateien sein
-327	Zum Anhören entsperren
-328	PIN, Muster oder Fingerabdruck vor dem Öffnen einer Aufnahme
 329	Entschlüsselungsschlüssel anzeigen (für PC)
 330	Für das Werkzeug dialer-decrypt
 331	Schlüssel anzeigen
@@ -496,7 +492,6 @@
 500	Übernehmen
 501	Kurzwahl
 502	Verschlüsseltes Backup
-503	Einstellungen, Listen, Karten und Aufnahmen exportieren oder importieren
 504	Die Datei ist mit einem selbst gewählten Passwort geschützt: Ohne es kann niemand sie lesen. Die App sendet sie nirgendwohin, du entscheidest, wo sie gespeichert wird. PIN und App-Sperre bleiben nur auf diesem Telefon.
 505	Backup exportieren
 506	Verschlüsselte Datei erstellen
@@ -599,3 +594,36 @@
 603	Vorwahl
 604	Nummern mit {0} am Anfang werden blockiert
 605	Callcenter (0843/0844)
+606	Anrufverlauf
+607	1 Tag
+608	1 Woche
+609	1 Monat
+610	{0} Tage
+611	Nach 1 Tag
+612	Nach 1 Woche
+613	Nach 1 Monat
+614	Benutzerdefiniert: nach {0} Tagen
+615	Anrufe automatisch löschen
+616	Tage (1-3650)
+617	Nach wie vielen Tagen
+618	Gib eine Anzahl von Tagen zwischen 1 und 3650 ein
+619	Alte Anrufe löschen?
+620	Anrufe, die älter als {0} sind, werden aus der Anrufliste des Telefons gelöscht, jetzt und danach automatisch. Sie können nicht wiederhergestellt werden.\n\nAufnahmen sind nicht betroffen: Sie haben ihre eigene Frist unter Aufnahme.
+650	Aufnahmen gesperrt
+651	Verschlüsselung und Zugriff
+652	Aufnahmen sperren
+653	Fingerabdruck, Gesicht oder PIN des Telefons zum Öffnen der Liste und Anhören
+680	Einstellungen, gesperrte Nummern, Listen, Karten und Aufnahmen exportieren oder importieren
+681	Gesperrte Nummern nicht importiert: Der Dialer muss die Standard-Telefon-App sein.
+682	{0} gesperrte Nummern hinzugefügt
+720	Ausgewählte Nummern blockieren
+721	Blockiert
+722	Keine Nummern zum Blockieren
+723	1 Nummer blockieren?
+724	{0} Nummern blockieren?
+725	Blockieren
+726	1 Nummer blockiert
+727	{0} Nummern blockiert
+728	Nummer blockiert
+729	Nummer freigegeben, aber eine Vorwahl oder Spam-Liste hält sie weiterhin auf
+730	Nummer freigegeben

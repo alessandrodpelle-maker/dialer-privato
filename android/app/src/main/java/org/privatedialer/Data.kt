@@ -82,8 +82,29 @@ object Data {
         return if (digits.length < 7) digits else digits.takeLast(9)
     }
 
+    @Volatile private var prunedAt = 0L
+    @Volatile private var prunedDays = 0
+
+    /**
+     * Pulizia automatica del registro (spenta di default): elimina le chiamate più vecchie dei giorni scelti.
+     * Al massimo una volta ogni 10 minuti, oppure subito se la scelta è cambiata. Da chiamare sul thread dei dati.
+     */
+    fun pruneCalls(app: Context) {
+        val days = Prefs(app).callRetentionDays
+        if (days <= 0) return
+        val now = SystemClock.elapsedRealtime()
+        if (days == prunedDays && prunedAt != 0L && now - prunedAt < 10 * 60_000L) return
+        prunedAt = now
+        prunedDays = days
+        val n = runCatching { Contacts.deleteCallsOlderThan(app, days) }
+            .onFailure { Log.w(TAG, "pulizia del registro non riuscita", it) }.getOrDefault(0)
+        Log.i(TAG, "pulizia registro: $n chiamate più vecchie di $days giorni eliminate")
+    }
+
     private fun read(app: Context, sig: String): Snapshot {
         val t0 = SystemClock.elapsedRealtime()
+        // prima della lettura: le chiamate scadute non compaiono nemmeno per un attimo
+        pruneCalls(app)
         // impronta letta prima dei dati: un cambiamento a metà lettura viene visto al prossimo controllo
         val print = runCatching { Contacts.fingerprint(app) }.getOrDefault("")
         val contacts = runCatching { Contacts.all(app) }.getOrDefault(emptyList())
@@ -106,6 +127,7 @@ object Data {
             if (r.name.isNullOrBlank() && r.number.isNotEmpty()) r.business = BusinessDb.name(app, r.number)
         }
         runCatching { markSuspects(app, recents) }.onFailure { Log.w(TAG, "sospetti spam non calcolati", it) }
+        markBlocked(app, recents)
         Log.i(TAG, "ricarica: ${SystemClock.elapsedRealtime() - t0} ms, ${contacts.size} numeri in rubrica, ${recents.size} righe di registro")
         return Snapshot(contacts, Contacts.people(contacts), Contacts.favorites(contacts), recents, print, sig, byNumber)
     }
@@ -121,6 +143,13 @@ object Data {
             p.spamList + "\n" + SpamLists.combined(app), p.spamAllow,
         )
         rows.forEachIndexed { i, r -> r.spam = flags.getOrNull(i) == '1' }
+    }
+
+    /** "Bloccato" sui numeri della lista di blocco del telefono (una sola lettura della lista). */
+    private fun markBlocked(app: Context, recents: List<RecentCall>) {
+        val keys = Blocked.list(app).mapTo(HashSet()) { key(it.number) }.apply { remove("") }
+        if (keys.isEmpty()) return
+        recents.forEach { r -> if (r.number.isNotEmpty() && key(r.number) in keys) r.blocked = true }
     }
 
     private const val TAG = "Dialer"

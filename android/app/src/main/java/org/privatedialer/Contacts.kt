@@ -37,6 +37,8 @@ data class RecentCall(
     var business: String? = null,
     /** In elenco spam o call center: "Sospetto spam" nei Recenti. */
     var spam: Boolean = false,
+    /** Nella lista dei numeri bloccati del telefono: "Bloccato" nei Recenti. */
+    var blocked: Boolean = false,
 ) {
     /** Id di tutte le chiamate raggruppate in questa riga (per eliminarle insieme). */
     val ids = ArrayList<Long>(1).apply { add(id) }
@@ -160,6 +162,14 @@ object Contacts {
         return n
     }
 
+    /** Elimina dal registro le chiamate più vecchie di [days] giorni. Restituisce quante ne ha eliminate. */
+    fun deleteCallsOlderThan(ctx: Context, days: Int): Int {
+        if (days <= 0 || !can(ctx, Manifest.permission.WRITE_CALL_LOG)) return 0
+        val limit = System.currentTimeMillis() - days * 86_400_000L
+        if (limit <= 0) return 0 // orologio del telefono non valido: meglio non toccare nulla
+        return ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI, "${CallLog.Calls.DATE} < $limit", null)
+    }
+
     fun clearCallLog(ctx: Context) {
         if (!can(ctx, Manifest.permission.WRITE_CALL_LOG)) return
         runCatching { ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI, null, null) }
@@ -213,6 +223,10 @@ object Contacts {
 object Blocked {
     data class Entry(val id: Long, val number: String)
 
+    /** Cresce a ogni blocco o sblocco fatto dal dialer: i Recenti si ricaricano per mostrare "Bloccato". */
+    @Volatile var rev = 0
+        private set
+
     fun available(ctx: Context) = runCatching { BlockedNumberContract.canCurrentUserBlockNumbers(ctx) }.getOrDefault(false)
 
     fun list(ctx: Context): List<Entry> = runCatching {
@@ -228,7 +242,7 @@ object Blocked {
     fun add(ctx: Context, number: String): Boolean = runCatching {
         val v = ContentValues().apply { put(BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER, number) }
         ctx.contentResolver.insert(BlockedNumberContract.BlockedNumbers.CONTENT_URI, v) != null
-    }.getOrDefault(false)
+    }.getOrDefault(false).also { if (it) rev++ }
 
     fun remove(ctx: Context, id: Long) {
         runCatching {
@@ -237,6 +251,7 @@ object Blocked {
                 "${BlockedNumberContract.BlockedNumbers.COLUMN_ID} = ?", arrayOf(id.toString()),
             )
         }
+        rev++
     }
 
     fun isBlocked(ctx: Context, number: String) =

@@ -682,6 +682,103 @@ def new_settings_070():
     back()
 
 
+BACKUP_NUM = "0612345678"
+BACKUP_PW = "provaprova1"
+
+
+def tap_any(*labels, wait=1.5):
+    """Tocca la prima voce trovata (i pulsanti dei dialoghi possono essere in maiuscolo, il selettore in inglese)."""
+    for _ in range(2):
+        for lab in labels:
+            if tap(lab, exact=True, wait=wait, required=False):
+                return True
+    print(f"  ! nessuna di queste voci: {labels}")
+    return False
+
+
+def open_security():
+    """Riparte da zero (attività nuova) e apre Impostazioni > Sicurezza e privacy."""
+    sh(f"am start -W -f 0x10008000 -n {PKG}/.MainActivity")  # NEW_TASK | CLEAR_TASK
+    time.sleep(2)
+    tap("Altre opzioni", desc=True)
+    tap("Impostazioni")
+    return tap("Sicurezza e privacy", wait=2)
+
+
+def blocked_page_has(number):
+    """Apre Numeri bloccati (da Sicurezza e privacy) e dice se il numero è nell'elenco."""
+    if not open_security() or not find_scrolling("Numeri bloccati", exact=True):
+        return False
+    time.sleep(1)
+    return number in texts()
+
+
+def backup_blocked():
+    """Backup cifrato: un numero bloccato esportato, sbloccato e reimportato torna nell'elenco di sistema.
+    Ogni fase riparte dalla schermata principale: il selettore di sistema può cambiare la pagina aperta."""
+    sh("rm -f /sdcard/Download/dialer-privato-*.pdbk")
+    # 1. blocca un numero
+    if not open_security() or not find_scrolling("Numeri bloccati", exact=True):
+        failures.append("backup numeri bloccati: voce Numeri bloccati assente")
+        return
+    if tap("Aggiungi un numero", exact=True, wait=1.5):
+        sh(f"input text {BACKUP_NUM}")
+        tap_any("Salva", "SALVA")
+    if BACKUP_NUM not in texts():
+        failures.append("backup numeri bloccati: numero di prova non bloccato")
+        return
+    # 2. esporta col selettore di sistema
+    if not open_security() or not find_scrolling("Backup cifrato", exact=True):
+        return
+    if not tap("Esporta backup", exact=True, wait=2):
+        return
+    tap("Password (almeno", wait=0.5)
+    sh(f"input text {BACKUP_PW}")
+    tap("Ripeti la password", wait=0.5)
+    sh(f"input text {BACKUP_PW}")
+    tap_any("Continua", "CONTINUA", wait=3)
+    shot("30-backup-selettore")
+    tap_any("Salva", "SALVA", "Save", "SAVE", wait=8)
+    saved = sh("ls /sdcard/Download/ 2>/dev/null | grep -c 'dialer-privato-.*pdbk'").strip()
+    if saved in ("", "0"):
+        # selettore di sistema non pilotabile su questa immagine: si salta senza bocciare la release
+        print("  ! file di backup non trovato in Download: prova di importazione saltata")
+        return
+    # 3. sblocca il numero
+    if blocked_page_has(BACKUP_NUM):
+        tap(BACKUP_NUM, exact=True, wait=1)
+        tap_any("Sblocca", "SBLOCCA")
+    if BACKUP_NUM in texts():
+        failures.append("backup numeri bloccati: sblocco non riuscito")
+        return
+    # 4. importa
+    if not open_security() or not find_scrolling("Backup cifrato", exact=True):
+        failures.append("backup numeri bloccati: pagina del backup non raggiunta per l'importazione")
+        return
+    tap("Importa backup", exact=True, wait=3)
+    if not tap("dialer-privato-", wait=2, required=False):
+        # il selettore può aprirsi su "Recenti": si passa a Download
+        tap_any("Download", "Downloads", wait=2)
+        tap("dialer-privato-", wait=2)
+    tap("Password del backup", wait=0.5)
+    sh(f"input text {BACKUP_PW}")
+    tap_any("Apri", "APRI", wait=8)
+    shot("31-backup-contenuto")
+    if not any(x.startswith("Numeri bloccati (") for x in texts()):
+        failures.append("backup numeri bloccati: la voce non compare nel contenuto del backup")
+        print("  testi:", [x for x in texts() if x][:20])
+        return
+    tap_any("Importa", "IMPORTA", wait=8)
+    if not blocked_page_has(BACKUP_NUM):
+        failures.append("backup numeri bloccati: il numero non è tornato dopo l'importazione")
+    else:
+        print("  numero bloccato ripristinato dal backup")
+        tap(BACKUP_NUM, exact=True, wait=1)
+        tap_any("Sblocca", "SBLOCCA")
+    sh("rm -f /sdcard/Download/dialer-privato-*.pdbk")
+    sh(f"am start -W -f 0x10008000 -n {PKG}/.MainActivity")
+
+
 def favorite_from_recents():
     """0.8.0: dal menu dei Recenti "Aggiungi ai preferiti"; il contatto deve comparire in Preferiti."""
     sh(f"pm grant {PKG} android.permission.WRITE_CONTACTS")
@@ -773,6 +870,93 @@ def recordings_080():
         failures.append("campo di ricerca registrazioni assente")
     back()
     back()
+
+
+def recordings_lock():
+    """Blocco delle registrazioni con lo sblocco del telefono (PIN di prova 1234, tolto alla fine)."""
+    def prompt_shown():
+        return any((n.get("package") or "") == "com.android.systemui" for n in nodes())
+
+    def wait_prompt(shown, secs=15):
+        end = time.time() + secs
+        while time.time() < end:
+            if prompt_shown() == shown:
+                return True
+            time.sleep(1)
+        return False
+
+    def resumed():
+        out = sh("dumpsys activity activities")
+        m = re.search(r"(?:mResumedActivity|topResumedActivity)[^\n]*", out)
+        return m.group(0) if m else ""
+
+    def open_recording_settings():
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(2)
+        tap("Altre opzioni", desc=True)
+        tap("Impostazioni")
+        tap("Registrazione", exact=True, wait=2)
+
+    def enter_pin():
+        if not wait_prompt(True):
+            print("  ! richiesta di sblocco non comparsa")
+            return False
+        sh("input text 1234")
+        sh("input keyevent KEYCODE_ENTER")
+        return wait_prompt(False)
+
+    def open_recordings():
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(2)
+        tap("Altre opzioni", desc=True)
+        tap("Registrazioni", exact=True, wait=2)
+
+    sh("locksettings set-pin 1234")
+    try:
+        open_recording_settings()
+        if not find_scrolling("Blocca le registrazioni", exact=True):
+            failures.append("opzione Blocca le registrazioni assente")
+            return
+        if not enter_pin():
+            failures.append("blocco delle registrazioni: sblocco per attivarlo non riuscito")
+            return
+        back(); back()
+        # annullare la richiesta chiude l'elenco senza mostrarlo
+        open_recordings()
+        if wait_prompt(True):
+            shot("26-registrazioni-bloccate")
+            # annulla la richiesta di sistema: il primo Indietro può solo chiudere la tastiera del PIN
+            for _ in range(3):
+                back(wait=2)
+                if wait_prompt(False, secs=4):
+                    break
+        else:
+            failures.append("nessuna richiesta di sblocco aprendo le registrazioni")
+        time.sleep(2)
+        if not alive():
+            failures.append("l'app si è chiusa annullando lo sblocco delle registrazioni")
+            return
+        top = resumed()
+        print(f"  dopo l'annullamento: {top.strip()[:160]}")
+        if "RecordingsActivity" in top:
+            failures.append("elenco registrazioni ancora aperto dopo aver annullato lo sblocco")
+        # con il PIN giusto l'elenco si apre
+        open_recordings()
+        if not enter_pin():
+            failures.append("blocco delle registrazioni: sblocco con il PIN non riuscito")
+        time.sleep(2)
+        if not any(t.startswith("Cerca per nome, numero") for t in texts()):
+            failures.append("elenco registrazioni non aperto dopo lo sblocco")
+        shot("27-registrazioni-sbloccate")
+        back()
+        # di nuovo spento (anche per spegnere serve lo sblocco)
+        open_recording_settings()
+        if find_scrolling("Blocca le registrazioni", exact=True):
+            enter_pin()
+        back(); back()
+    finally:
+        sh("locksettings clear --old 1234")
+        sh("input keyevent KEYCODE_HOME")
 
 
 def spam_log():
@@ -940,7 +1124,7 @@ def spam_090_calls(expect):
     sh(f"am start -W -n {PKG}/.MainActivity")
     time.sleep(4)
     tap("Recenti")
-    before = sum(1 for t in texts() if t.startswith("Sospetto spam"))
+    before = sum(1 for t in texts() if t.startswith("Sospetto spam") or t.startswith("Bloccato"))
     row = next((n for n in nodes() if num in re.sub(r"\D", "", n.get("text") or "")[-10:]), None)
     if row is None:
         failures.append("spam: numero da segnalare non trovato nei Recenti")
@@ -955,8 +1139,9 @@ def spam_090_calls(expect):
         time.sleep(4)
         tap("Recenti")
         shot("28-segnalato")
-        after = sum(1 for t in texts() if t.startswith("Sospetto spam"))
-        expect(after > before, f"numero segnalato con \"Sospetto spam\" nei Recenti ({before} -> {after} righe)")
+        # segnalato = anche bloccato: dal 0.10 la riga dice "Bloccato" (prima "Sospetto spam")
+        after = sum(1 for t in texts() if t.startswith("Sospetto spam") or t.startswith("Bloccato"))
+        expect(after > before, f"numero segnalato con \"Bloccato\" nei Recenti ({before} -> {after} righe)")
         ringing, _, _ = simulated_call(num)
         expect(not ringing, "numero segnalato non squilla più")
         hang_up(num)
@@ -988,6 +1173,114 @@ def spam_090_calls(expect):
         tap("Recenti")
         expect(any("3209998888" in re.sub(r"\D", "", t) for t in texts()), "chiamata silenziata presente nei Recenti")
         spam_choice("Numeri non in rubrica", "Fanno squillare")
+
+
+def open_security_settings():
+    """Impostazioni > Sicurezza e privacy, ogni volta da capo (pagina in cima)."""
+    sh("input keyevent KEYCODE_WAKEUP")
+    sh(f"am force-stop {PKG}")
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(3)
+    tap("Altre opzioni", desc=True)
+    tap("Impostazioni")
+    return tap("Sicurezza e privacy", wait=2)
+
+
+def call_log_has(num):
+    out = sh(f"content query --uri content://call_log/calls --projection number --where \"number='{num}'\"", timeout=60)
+    return num in out
+
+
+def call_retention():
+    """0.9.1: "Elimina automaticamente le chiamate": spenta di default; con "Dopo 1 settimana" le chiamate
+    più vecchie spariscono dal registro e le recenti restano."""
+    old, new = "3205550001", "3205550002"
+    now = int(time.time() * 1000)
+    for num, when in ((old, now - 10 * 86_400_000), (new, now - 3_600_000)):
+        sh(f"content insert --uri content://call_log/calls --bind number:s:{num} --bind date:l:{when} "
+           f"--bind duration:l:0 --bind type:i:3 --bind new:i:0")
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(4)
+    if not call_log_has(old):
+        failures.append("pulizia registro: chiamata vecchia eliminata con l'opzione spenta (deve essere spenta di default)")
+    mark()
+    ok = (open_security_settings() and find_scrolling("Elimina automaticamente le chiamate", exact=True)
+          and tap("Dopo 1 settimana", exact=True, wait=2))
+    ok = ok and (tap("Elimina", exact=True, wait=3, required=False) or tap("ELIMINA", exact=True, wait=3))
+    shot("31-pulizia-registro")
+    close_settings()
+    time.sleep(3)
+    if not ok:
+        failures.append("pulizia registro: impossibile scegliere \"Dopo 1 settimana\"")
+    else:
+        gone, kept = not call_log_has(old), call_log_has(new)
+        print(f"  chiamata di 10 giorni fa eliminata: {gone}; chiamata di un'ora fa rimasta: {kept}")
+        print("  " + "; ".join(re.findall(r"pulizia registro: [^\n]*", dialer_log())))
+        if not gone:
+            failures.append("pulizia registro: chiamata più vecchia di una settimana non eliminata")
+        if not kept:
+            failures.append("pulizia registro: eliminata anche una chiamata recente")
+    # si rimette "Mai" (predefinito) per le prove successive
+    if not (open_security_settings() and find_scrolling("Elimina automaticamente le chiamate", exact=True)
+            and tap("Mai", exact=True, wait=2)):
+        failures.append("pulizia registro: impossibile tornare a \"Mai\"")
+    close_settings()
+
+
+def recents_row(num):
+    """Riga dei Recenti con il numero (ultime cifre), o None."""
+    return next((n for n in nodes() if num in re.sub(r"\D", "", n.get("text") or "")[-10:]), None)
+
+
+def block_from_recents():
+    """Blocco rapido dai Recenti: pressione lunga, icona Blocca, conferma; "Bloccato" nella riga,
+    il numero non squilla più; poi "Sblocca numero" dal menu della riga e squilla di nuovo."""
+    def expect(cond, what):
+        print(f"  {'ok' if cond else 'NO'}: {what}")
+        if not cond:
+            failures.append(f"blocco dai Recenti: {what}")
+
+    def open_recents():
+        sh(f"am force-stop {PKG}")
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(4)
+        tap("Recenti")
+        tap("Tutte", wait=1, required=False)
+
+    num = "3205556666"
+    ringing, _, _ = simulated_call(num)
+    expect(ringing, "numero sconosciuto squilla prima del blocco")
+    hang_up(num)
+    open_recents()
+    row = recents_row(num)
+    if row is None:
+        expect(False, "numero non trovato nei Recenti")
+        return
+    x, y = center(row)
+    sh(f"input swipe {x} {y} {x} {y} 900")  # pressione lunga: selezione
+    time.sleep(1.5)
+    expect(tap("Blocca i numeri selezionati", desc=True, wait=1.5), "icona Blocca nella barra di selezione")
+    expect(tap("Blocca", exact=True, wait=2) or tap("BLOCCA", exact=True, wait=2), "conferma del blocco")
+    time.sleep(2)
+    shot("31-bloccato-dai-recenti")
+    expect(any(t.startswith("Bloccato") for t in texts()), "\"Bloccato\" nella riga dei Recenti")
+    ringing, _, _ = simulated_call(num)
+    expect(not ringing, "numero bloccato non squilla")
+    hang_up(num)
+
+    open_recents()
+    row = recents_row(num)
+    if row is None:
+        expect(False, "numero non trovato nei Recenti dopo il blocco")
+        return
+    x, y = center(row)
+    sh(f"input tap {x} {y}")
+    time.sleep(1.5)
+    expect(tap("Sblocca numero", exact=True, wait=2), "voce Sblocca numero nel menu")
+    ringing, _, _ = simulated_call(num)
+    expect(ringing, "numero sbloccato squilla di nuovo")
+    swipe_answer("sinistra", required=False)
+    hang_up(num)
 
 
 def main(apk, fallback=None):
@@ -1184,8 +1477,12 @@ def main(apk, fallback=None):
     step("preferiti dai Recenti", favorite_from_recents)
     step("nuove impostazioni 0.8.0", settings_080)
     step("note e ricerca nelle registrazioni", recordings_080)
+    step("blocco delle registrazioni", recordings_lock)
     step("anti-spam 0.9.0: call center, prefissi, segnalati, sconosciuti", spam_090)
+    step("eliminazione automatica delle chiamate vecchie", call_retention)
+    step("blocco rapido dai Recenti", block_from_recents)
     step("nuove impostazioni 0.7.0", new_settings_070)
+    step("backup cifrato dei numeri bloccati", backup_blocked)
     step("avvio a freddo", cold_start)
     step("lingua cambiata dall'app", in_app_language)
     step("rotazione durante la chiamata", rotation_in_call)

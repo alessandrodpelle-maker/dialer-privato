@@ -143,7 +143,6 @@
 142	Android non consente la registrazione in questo momento
 143	Nessuna registrazione
 145	{0} · {1} · {2} KB
-146	Ascolta registrazione
 147	File non valido
 148	Impossibile decifrare: {0}
 149	Riproduzione non riuscita: {0}
@@ -319,12 +318,9 @@
 320	Minima
 321	Stereo
 322	Solo modalità stock e microfoni stereo; raddoppia lo spazio
-323	Crittografia
 324	Cifra le registrazioni
 325	XChaCha20-Poly1305 durante la registrazione; chiave nel chip sicuro del telefono
 326	Le nuove registrazioni saranno file audio in chiaro
-327	Chiedi lo sblocco per ascoltare
-328	PIN, sequenza o impronta prima di aprire una registrazione
 329	Mostra chiave di decifratura (per PC)
 330	Per lo strumento dialer-decrypt
 331	Mostra chiave
@@ -496,7 +492,6 @@
 500	Applica
 501	Chiamata rapida
 502	Backup cifrato
-503	Esporta o importa impostazioni, liste, schede e registrazioni
 504	Il file è protetto da una password scelta da te: senza, nessuno può leggerlo. L'app non lo invia da nessuna parte, decidi tu dove salvarlo. Il PIN e il blocco dell'app restano solo su questo telefono.
 505	Esporta backup
 506	Crea un file cifrato
@@ -599,3 +594,36 @@
 603	prefisso
 604	Bloccati i numeri che iniziano con {0}
 605	call center (0843/0844)
+606	Cronologia chiamate
+607	1 giorno
+608	1 settimana
+609	1 mese
+610	{0} giorni
+611	Dopo 1 giorno
+612	Dopo 1 settimana
+613	Dopo 1 mese
+614	Personalizzato: dopo {0} giorni
+615	Elimina automaticamente le chiamate
+616	Giorni (1-3650)
+617	Dopo quanti giorni
+618	Inserisci un numero di giorni tra 1 e 3650
+619	Eliminare le chiamate vecchie?
+620	Le chiamate più vecchie di {0} verranno eliminate dal registro del telefono, adesso e poi automaticamente. Non si possono recuperare.\n\nLe registrazioni non vengono toccate: hanno la loro scadenza in Registrazione.
+650	Registrazioni bloccate
+651	Crittografia e accesso
+652	Blocca le registrazioni
+653	Impronta, volto o PIN del telefono per aprire l'elenco e ascoltare
+680	Esporta o importa impostazioni, numeri bloccati, liste, schede e registrazioni
+681	Numeri bloccati non importati: il dialer deve essere l'app Telefono predefinita.
+682	{0} numeri bloccati aggiunti
+720	Blocca i numeri selezionati
+721	Bloccato
+722	Nessun numero da bloccare
+723	Vuoi bloccare 1 numero?
+724	Vuoi bloccare {0} numeri?
+725	Blocca
+726	1 numero bloccato
+727	{0} numeri bloccati
+728	Numero bloccato
+729	Numero sbloccato, ma un prefisso o una lista antispam lo ferma ancora
+730	Numero sbloccato

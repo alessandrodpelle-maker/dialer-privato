@@ -136,6 +136,8 @@ class Prefs(private val ctx: Context) {
     var language get() = str("language", ""); set(v) = setStr("language", v)
     var animations get() = int("animations", 1); set(v) { setInt("animations", v); Anim.level = v }
     var showCallDuration get() = bool("show_call_duration", false); set(v) = setBool("show_call_duration", v)
+    /** Giorni dopo cui le chiamate si eliminano dal registro, 0 = mai (spento di default). */
+    var callRetentionDays get() = int("calls_retention", 0); set(v) = setInt("calls_retention", v)
     var flagSpoofed get() = bool("spam_spoofed", true); set(v) = setBool("spam_spoofed", v)
     var flagRiskyPrefixes get() = bool("spam_risky", false); set(v) = setBool("spam_risky", v)
     var riskyPrefixes get() = str("spam_risky_list", DEFAULT_RISKY); set(v) = setStr("spam_risky_list", v)

@@ -92,7 +92,7 @@ internal fun MainActivity.bindRecent(row: ListRow, c: RecentCall) {
     row.subIcon.imageTintList = android.content.res.ColorStateList.valueOf(tint)
     val whenTxt = DateUtils.getRelativeTimeSpanString(c.date, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
     val status = listOf(
-        if (c.spam) tr("Sospetto spam") else "",
+        if (c.blocked) tr("Bloccato") else if (c.spam) tr("Sospetto spam") else "",
         when (c.type) {
             CallLog.Calls.MISSED_TYPE -> tr("Persa")
             CallLog.Calls.REJECTED_TYPE -> tr("Rifiutata")
@@ -154,6 +154,37 @@ internal fun MainActivity.confirmDelete() {
                 runOnUiThread {
                     if (isDestroyed) return@runOnUiThread
                     android.widget.Toast.makeText(this, if (n == 1) tr("1 chiamata eliminata") else tr("{0} chiamate eliminate", n), android.widget.Toast.LENGTH_SHORT).show()
+                    endSelection()
+                    reload()
+                }
+            }
+        }
+        .show()
+}
+
+/** Blocca in un colpo i numeri delle righe selezionate (i numeri privati non si possono bloccare). */
+internal fun MainActivity.confirmBlock() {
+    val numbers = recentsAdapter.items.filter { it.id in selected && it.number.isNotEmpty() && !it.blocked }
+        .map { it.number }.distinctBy { Data.key(it) }
+    if (numbers.isEmpty()) {
+        android.widget.Toast.makeText(this, tr("Nessun numero da bloccare"), android.widget.Toast.LENGTH_SHORT).show()
+        return
+    }
+    if (!Blocked.available(this)) {
+        android.widget.Toast.makeText(this, tr("Funziona quando il dialer è l'app Telefono predefinita."), android.widget.Toast.LENGTH_LONG).show()
+        return
+    }
+    val msg = if (numbers.size == 1) tr("Vuoi bloccare 1 numero?") else tr("Vuoi bloccare {0} numeri?", numbers.size)
+    android.app.AlertDialog.Builder(this)
+        .setMessage(msg)
+        .setNegativeButton(tr("Annulla"), null)
+        .setPositiveButton(tr("Blocca")) { _, _ ->
+            val app = applicationContext
+            Data.io {
+                val n = numbers.count { runCatching { Blocked.isBlocked(app, it) || Blocked.add(app, it) }.getOrDefault(false) }
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    android.widget.Toast.makeText(this, if (n == 1) tr("1 numero bloccato") else tr("{0} numeri bloccati", n), android.widget.Toast.LENGTH_SHORT).show()
                     endSelection()
                     reload()
                 }

@@ -143,7 +143,6 @@
 142	O Android não permite gravar neste momento
 143	Sem gravações
 145	{0} · {1} · {2} KB
-146	Ouvir gravação
 147	Ficheiro inválido
 148	Não foi possível desencriptar: {0}
 149	Falha na reprodução: {0}
@@ -319,12 +318,9 @@
 320	Mínima
 321	Estéreo
 322	Só modo stock e microfones estéreo; duplica o espaço
-323	Encriptação
 324	Encriptar as gravações
 325	XChaCha20-Poly1305 durante a gravação; chave no chip seguro do telefone
 326	As novas gravações serão ficheiros de áudio sem encriptação
-327	Pedir desbloqueio para ouvir
-328	PIN, padrão ou impressão digital antes de abrir uma gravação
 329	Mostrar chave de desencriptação (para PC)
 330	Para a ferramenta dialer-decrypt
 331	Mostrar chave
@@ -496,7 +492,6 @@
 500	Aplicar
 501	Marcação rápida
 502	Cópia de segurança encriptada
-503	Exportar ou importar definições, listas, fichas e gravações
 504	O ficheiro está protegido por uma palavra-passe escolhida por si: sem ela, ninguém o consegue ler. A app não o envia para lado nenhum, é o utilizador que decide onde o guardar. O PIN e o bloqueio da app ficam apenas neste telemóvel.
 505	Exportar cópia
 506	Criar um ficheiro encriptado
@@ -599,3 +594,36 @@
 603	prefixo
 604	Bloqueados os números que começam com {0}
 605	call center (0843/0844)
+606	Histórico de chamadas
+607	1 dia
+608	1 semana
+609	1 mês
+610	{0} dias
+611	Após 1 dia
+612	Após 1 semana
+613	Após 1 mês
+614	Personalizado: após {0} dias
+615	Eliminar chamadas automaticamente
+616	Dias (1-3650)
+617	Após quantos dias
+618	Introduza um número de dias entre 1 e 3650
+619	Eliminar chamadas antigas?
+620	As chamadas com mais de {0} serão eliminadas do registo de chamadas do telefone, agora e depois automaticamente. Não podem ser recuperadas.\n\nAs gravações não são afetadas: têm o seu próprio prazo em Gravação.
+650	Gravações bloqueadas
+651	Criptografia e acesso
+652	Bloquear as gravações
+653	Impressão digital, rosto ou PIN do telefone para abrir a lista e ouvir
+680	Exportar ou importar definições, números bloqueados, listas, fichas e gravações
+681	Números bloqueados não importados: o marcador tem de ser a app Telefone predefinida.
+682	{0} números bloqueados adicionados
+720	Bloquear os números selecionados
+721	Bloqueado
+722	Nenhum número para bloquear
+723	Bloquear 1 número?
+724	Bloquear {0} números?
+725	Bloquear
+726	1 número bloqueado
+727	{0} números bloqueados
+728	Número bloqueado
+729	Número desbloqueado, mas um prefixo ou uma lista antispam ainda o bloqueia
+730	Número desbloqueado
