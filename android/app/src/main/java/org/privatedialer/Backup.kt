@@ -25,10 +25,12 @@ import javax.crypto.spec.SecretKeySpec
  * sono dati autenticati, quindi un file troncato, manomesso o con password sbagliata viene rifiutato.
  * Le registrazioni cifrate viaggiano così come sono, con la loro chiave dentro il file protetto:
  * all'importazione vengono ricifrate con la chiave del nuovo telefono.
+ * I numeri bloccati di sistema (BlockedNumberContract) viaggiano come elenco a parte: un'app più
+ * vecchia che non conosce quella voce la salta senza errori.
  * Nulla esce dal telefono da solo: il file lo salva e lo sposta l'utente.
  */
 object Backup {
-    enum class Part { SETTINGS, SPEED, SPAM, CARDS, RECORDINGS }
+    enum class Part { SETTINGS, SPEED, SPAM, BLOCKED, CARDS, RECORDINGS }
 
     class Manifest(
         val app: String,
@@ -36,6 +38,9 @@ object Backup {
         val counts: Map<Part, Int>,
         val recordingBytes: Long,
     )
+
+    /** Esito dell'importazione. [blockedUnavailable]: c'erano numeri da bloccare ma il dialer non è l'app Telefono predefinita. */
+    class ImportResult(val recordings: Int, val blocked: Int, val blockedUnavailable: Boolean)
 
     class WrongPassword : IOException("password errata o file non valido")
 
@@ -50,6 +55,7 @@ object Backup {
     private const val T_PREFS = 2
     private const val T_FILE = 3
     private const val T_KEY = 4
+    private const val T_BLOCKED = 5
 
     /** File di impostazioni e cartelle, con la parte a cui appartengono. La cassaforte delle chiavi non esce mai. */
     private val PREFS = mapOf("settings" to Part.SETTINGS, "speed_dial" to Part.SPEED, "spamlists" to Part.SPAM, "cards" to Part.CARDS, "rec_notes" to Part.RECORDINGS)
@@ -200,6 +206,36 @@ object Backup {
     private fun files(ctx: Context, dir: String): List<File> =
         File(ctx.filesDir, dir).listFiles()?.filter { it.isFile }?.sortedBy { it.name } ?: emptyList()
 
+    /** Numeri bloccati di sistema, senza doppioni (vuoto se il dialer non è predefinito). */
+    private fun blockedNumbers(ctx: Context): List<String> =
+        if (!Blocked.available(ctx)) emptyList()
+        else Blocked.list(ctx).map { it.number.trim() }.filter { it.isNotEmpty() }.distinct()
+
+    internal fun blockedJson(numbers: List<String>): ByteArray = JSONArray(numbers).toString().toByteArray()
+
+    /** Legge l'elenco del file: solo stringhe non vuote e di lunghezza ragionevole, senza doppioni. */
+    internal fun parseBlocked(bytes: ByteArray): List<String> {
+        val a = JSONArray(String(bytes))
+        return (0 until a.length()).mapNotNull { (a.opt(it) as? String)?.trim() }
+            .filter { it.isNotEmpty() && it.length <= 64 }.distinct()
+    }
+
+    /**
+     * Applica l'elenco dei numeri bloccati: con [replace] toglie prima quelli presenti,
+     * altrimenti aggiunge solo quelli che mancano (stesso numero anche se scritto diversamente).
+     */
+    private fun applyBlocked(ctx: Context, numbers: List<String>, replace: Boolean): Int {
+        val current = Blocked.list(ctx)
+        if (replace) current.forEach { Blocked.remove(ctx, it.id) }
+        val present = if (replace) mutableListOf() else current.map { it.number }.toMutableList()
+        var added = 0
+        numbers.forEach { n ->
+            if (present.any { it == n || NativeCore.sameNumber(it, n) }) return@forEach
+            if (Blocked.add(ctx, n)) { present += n; added++ }
+        }
+        return added
+    }
+
     /** Cosa finirebbe nel file (per la finestra di esportazione). */
     fun recordingsSummary(ctx: Context): Pair<Int, Long> = files(ctx, "recordings").let { l -> l.size to l.sumOf { it.length() } }
 
@@ -226,10 +262,12 @@ object Backup {
 
     fun export(ctx: Context, out: OutputStream, password: CharArray, withRecordings: Boolean, appVersion: String) {
         val dirs = DIRS.keys.filter { it != "recordings" || withRecordings }
+        val blocked = blockedNumbers(ctx)
         val counts = mutableMapOf(
             Part.SETTINGS to prefsJson(ctx, "settings").length(),
             Part.SPEED to SpeedDial.all(ctx).size,
             Part.SPAM to files(ctx, "spamlists").size,
+            Part.BLOCKED to blocked.size,
             Part.CARDS to files(ctx, "cards").size,
             Part.RECORDINGS to if (withRecordings) files(ctx, "recordings").size else 0,
         )
@@ -240,6 +278,7 @@ object Backup {
             fun entry(type: Int, name: String, bytes: ByteArray) = entry(d, type, name, bytes)
             entry(T_MANIFEST, "manifest", manifest.toString().toByteArray())
             PREFS.filter { withRecordings || it.value != Part.RECORDINGS }.keys.forEach { entry(T_PREFS, it, prefsJson(ctx, it).toString().toByteArray()) }
+            if (blocked.isNotEmpty()) entry(T_BLOCKED, "blocked", blockedJson(blocked))
             if (withRecordings && counts[Part.RECORDINGS]!! > 0) {
                 val k = KeyVault.dataKey(ctx)
                 try { entry(T_KEY, "recordings", k) } finally { k.fill(0) }
@@ -285,13 +324,14 @@ object Backup {
     /**
      * Importa le parti scelte. Prima tutto in una cartella temporanea (file verificati per intero),
      * poi l'applicazione: se qualcosa va storto prima di quel punto, sul telefono non cambia nulla.
-     * Restituisce quante registrazioni sono state aggiunte.
+     * I numeri bloccati si applicano solo se il dialer è l'app Telefono predefinita.
      */
-    fun import(ctx: Context, input: InputStream, password: CharArray, parts: Set<Part>, replace: Boolean): Int {
+    fun import(ctx: Context, input: InputStream, password: CharArray, parts: Set<Part>, replace: Boolean): ImportResult {
         val staging = File(ctx.filesDir, "import_tmp").apply { deleteRecursively(); mkdirs() }
         try {
             val prefs = mutableMapOf<String, JSONObject>()
             var oldKey: ByteArray? = null
+            var blocked: List<String>? = null
             val dec = openDecrypt(input, password)
             val d = DataInputStream(dec)
             while (true) {
@@ -303,6 +343,11 @@ object Backup {
                     T_PREFS -> {
                         val bytes = ByteArray(len.toInt()).also { d.readFully(it) }
                         if (PREFS[name] in parts) prefs[name] = JSONObject(String(bytes))
+                    }
+                    T_BLOCKED -> {
+                        if (len > 1_000_000) throw IOException("file danneggiato")
+                        val bytes = ByteArray(len.toInt()).also { d.readFully(it) }
+                        if (Part.BLOCKED in parts) blocked = parseBlocked(bytes)
                     }
                     T_KEY -> oldKey = ByteArray(len.toInt()).also { d.readFully(it) }
                     T_FILE -> {
@@ -328,6 +373,11 @@ object Backup {
 
             // ---- da qui si modifica il telefono ----
             prefs.forEach { (name, data) -> applyPrefs(ctx, name, data, replace) }
+            var blockedAdded = 0
+            var blockedUnavailable = false
+            blocked?.takeIf { it.isNotEmpty() }?.let { list ->
+                if (Blocked.available(ctx)) blockedAdded = applyBlocked(ctx, list, replace) else blockedUnavailable = true
+            }
             for (dir in listOf("spamlists", "cards")) {
                 if (DIRS[dir] !in parts) continue
                 val src = File(staging, dir)
@@ -354,7 +404,7 @@ object Backup {
                 }
             }
             oldKey?.fill(0)
-            return added
+            return ImportResult(added, blockedAdded, blockedUnavailable)
         } finally {
             staging.deleteRecursively()
         }

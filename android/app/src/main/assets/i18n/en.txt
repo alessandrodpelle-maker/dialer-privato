@@ -496,7 +496,6 @@
 500	Apply
 501	Speed dial
 502	Encrypted backup
-503	Export or import settings, lists, cards and recordings
 504	The file is protected by a password you choose: without it, nobody can read it. The app never sends it anywhere; you decide where to save it. The PIN and the app lock stay on this phone only.
 505	Export backup
 506	Create an encrypted file
@@ -599,3 +598,6 @@
 603	prefix
 604	Numbers starting with {0} are blocked
 605	call center (0843/0844)
+606	Export or import settings, blocked numbers, lists, cards and recordings
+607	Blocked numbers not imported: the dialer must be the default Phone app.
+608	{0} blocked numbers added

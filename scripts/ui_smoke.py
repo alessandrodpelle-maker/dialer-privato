@@ -682,6 +682,112 @@ def new_settings_070():
     back()
 
 
+BACKUP_NUM = "0612345678"
+BACKUP_PW = "provaprova1"
+
+
+def tap_any(*labels, wait=1.5):
+    """Tocca la prima voce trovata (i pulsanti dei dialoghi possono essere in maiuscolo, il selettore in inglese)."""
+    for _ in range(2):
+        for lab in labels:
+            if tap(lab, exact=True, wait=wait, required=False):
+                return True
+    print(f"  ! nessuna di queste voci: {labels}")
+    return False
+
+
+def blocked_page_has(number):
+    """Apre Numeri bloccati e dice se il numero è nell'elenco (resta sulla pagina)."""
+    if not find_scrolling("Numeri bloccati", exact=True):
+        return False
+    time.sleep(1)
+    return number in texts()
+
+
+def backup_blocked():
+    """Backup cifrato: un numero bloccato esportato, sbloccato e reimportato torna nell'elenco di sistema."""
+    sh("rm -f /sdcard/Download/dialer-privato-*.pdbk")
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(2)
+    tap("Altre opzioni", desc=True)
+    tap("Impostazioni")
+    if not tap("Sicurezza e privacy", wait=2):
+        failures.append("backup numeri bloccati: Sicurezza e privacy non trovata")
+        return
+    # 1. blocca un numero
+    if not find_scrolling("Numeri bloccati", exact=True):
+        failures.append("backup numeri bloccati: voce Numeri bloccati assente")
+        return
+    if tap("Aggiungi un numero", exact=True, wait=1.5):
+        sh(f"input text {BACKUP_NUM}")
+        tap_any("Salva", "SALVA")
+    if BACKUP_NUM not in texts():
+        failures.append("backup numeri bloccati: numero di prova non bloccato")
+        back()
+        return
+    back()
+    # 2. esporta col selettore di sistema
+    if not find_scrolling("Backup cifrato", exact=True):
+        return
+    if not tap("Esporta backup", exact=True, wait=2):
+        back()
+        return
+    tap("Password (almeno", wait=0.5)
+    sh(f"input text {BACKUP_PW}")
+    tap("Ripeti la password", wait=0.5)
+    sh(f"input text {BACKUP_PW}")
+    tap_any("Continua", "CONTINUA", wait=3)
+    shot("30-backup-selettore")
+    tap_any("Salva", "SALVA", "Save", "SAVE", wait=8)
+    saved = sh("ls /sdcard/Download/ 2>/dev/null | grep -c 'dialer-privato-.*pdbk'").strip()
+    if saved in ("", "0"):
+        # selettore di sistema non pilotabile su questa immagine: si salta senza bocciare la release
+        print("  ! file di backup non trovato in Download: prova di importazione saltata")
+        back(); back(); back()
+        return
+    back()  # pagina Sicurezza e privacy
+    # 3. sblocca il numero
+    if blocked_page_has(BACKUP_NUM):
+        tap(BACKUP_NUM, exact=True, wait=1)
+        tap_any("Sblocca", "SBLOCCA")
+    if BACKUP_NUM in texts():
+        failures.append("backup numeri bloccati: sblocco non riuscito")
+        back(); back()
+        return
+    back()
+    # 4. importa
+    find_scrolling("Backup cifrato", exact=True)
+    tap("Importa backup", exact=True, wait=3)
+    if not tap("dialer-privato-", wait=2, required=False):
+        # il selettore può aprirsi su "Recenti": si passa a Download
+        tap_any("Download", "Downloads", wait=2)
+        tap("dialer-privato-", wait=2)
+    tap("Password del backup", wait=0.5)
+    sh(f"input text {BACKUP_PW}")
+    tap_any("Apri", "APRI", wait=8)
+    shot("31-backup-contenuto")
+    if not any(x.startswith("Numeri bloccati (") for x in texts()):
+        failures.append("backup numeri bloccati: la voce non compare nel contenuto del backup")
+        print("  testi:", [x for x in texts() if x][:20])
+        back(); back(); back()
+        return
+    tap_any("Importa", "IMPORTA", wait=8)
+    # con le impostazioni importate l'app riparte dalla schermata principale
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(2)
+    tap("Altre opzioni", desc=True)
+    tap("Impostazioni")
+    tap("Sicurezza e privacy", wait=2)
+    if not blocked_page_has(BACKUP_NUM):
+        failures.append("backup numeri bloccati: il numero non è tornato dopo l'importazione")
+    else:
+        print("  numero bloccato ripristinato dal backup")
+        tap(BACKUP_NUM, exact=True, wait=1)
+        tap_any("Sblocca", "SBLOCCA")
+    sh("rm -f /sdcard/Download/dialer-privato-*.pdbk")
+    back(); back(); back()
+
+
 def favorite_from_recents():
     """0.8.0: dal menu dei Recenti "Aggiungi ai preferiti"; il contatto deve comparire in Preferiti."""
     sh(f"pm grant {PKG} android.permission.WRITE_CONTACTS")
@@ -1186,6 +1292,7 @@ def main(apk, fallback=None):
     step("note e ricerca nelle registrazioni", recordings_080)
     step("anti-spam 0.9.0: call center, prefissi, segnalati, sconosciuti", spam_090)
     step("nuove impostazioni 0.7.0", new_settings_070)
+    step("backup cifrato dei numeri bloccati", backup_blocked)
     step("avvio a freddo", cold_start)
     step("lingua cambiata dall'app", in_app_language)
     step("rotazione durante la chiamata", rotation_in_call)

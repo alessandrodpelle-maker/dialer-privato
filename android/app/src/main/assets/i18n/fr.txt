@@ -496,7 +496,6 @@
 500	Appliquer
 501	Numérotation rapide
 502	Sauvegarde chiffrée
-503	Exporter ou importer réglages, listes, fiches et enregistrements
 504	Le fichier est protégé par un mot de passe que vous choisissez : sans lui, personne ne peut le lire. L'app ne l'envoie nulle part, c'est vous qui décidez où l'enregistrer. Le code PIN et le verrouillage de l'app restent uniquement sur ce téléphone.
 505	Exporter la sauvegarde
 506	Créer un fichier chiffré
@@ -599,3 +598,6 @@
 603	préfixe
 604	Les numéros commençant par {0} sont bloqués
 605	centre d'appels (0843/0844)
+606	Exporter ou importer réglages, numéros bloqués, listes, fiches et enregistrements
+607	Numéros bloqués non importés : le composeur doit être l'application Téléphone par défaut.
+608	{0} numéros bloqués ajoutés

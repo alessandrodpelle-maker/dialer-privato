@@ -496,7 +496,6 @@
 500	Übernehmen
 501	Kurzwahl
 502	Verschlüsseltes Backup
-503	Einstellungen, Listen, Karten und Aufnahmen exportieren oder importieren
 504	Die Datei ist mit einem selbst gewählten Passwort geschützt: Ohne es kann niemand sie lesen. Die App sendet sie nirgendwohin, du entscheidest, wo sie gespeichert wird. PIN und App-Sperre bleiben nur auf diesem Telefon.
 505	Backup exportieren
 506	Verschlüsselte Datei erstellen
@@ -599,3 +598,6 @@
 603	Vorwahl
 604	Nummern mit {0} am Anfang werden blockiert
 605	Callcenter (0843/0844)
+606	Einstellungen, gesperrte Nummern, Listen, Karten und Aufnahmen exportieren oder importieren
+607	Gesperrte Nummern nicht importiert: Der Dialer muss die Standard-Telefon-App sein.
+608	{0} gesperrte Nummern hinzugefügt

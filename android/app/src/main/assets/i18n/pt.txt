@@ -496,7 +496,6 @@
 500	Aplicar
 501	Marcação rápida
 502	Cópia de segurança encriptada
-503	Exportar ou importar definições, listas, fichas e gravações
 504	O ficheiro está protegido por uma palavra-passe escolhida por si: sem ela, ninguém o consegue ler. A app não o envia para lado nenhum, é o utilizador que decide onde o guardar. O PIN e o bloqueio da app ficam apenas neste telemóvel.
 505	Exportar cópia
 506	Criar um ficheiro encriptado
@@ -599,3 +598,6 @@
 603	prefixo
 604	Bloqueados os números que começam com {0}
 605	call center (0843/0844)
+606	Exportar ou importar definições, números bloqueados, listas, fichas e gravações
+607	Números bloqueados não importados: o marcador tem de ser a app Telefone predefinida.
+608	{0} números bloqueados adicionados

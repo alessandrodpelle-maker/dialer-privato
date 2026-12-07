@@ -496,7 +496,6 @@
 500	Applica
 501	Chiamata rapida
 502	Backup cifrato
-503	Esporta o importa impostazioni, liste, schede e registrazioni
 504	Il file è protetto da una password scelta da te: senza, nessuno può leggerlo. L'app non lo invia da nessuna parte, decidi tu dove salvarlo. Il PIN e il blocco dell'app restano solo su questo telefono.
 505	Esporta backup
 506	Crea un file cifrato
@@ -599,3 +598,6 @@
 603	prefisso
 604	Bloccati i numeri che iniziano con {0}
 605	call center (0843/0844)
+606	Esporta o importa impostazioni, numeri bloccati, liste, schede e registrazioni
+607	Numeri bloccati non importati: il dialer deve essere l'app Telefono predefinita.
+608	{0} numeri bloccati aggiunti
