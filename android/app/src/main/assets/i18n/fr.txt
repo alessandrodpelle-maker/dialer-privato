@@ -598,6 +598,6 @@
 603	préfixe
 604	Les numéros commençant par {0} sont bloqués
 605	centre d'appels (0843/0844)
-606	Exporter ou importer réglages, numéros bloqués, listes, fiches et enregistrements
-607	Numéros bloqués non importés : le composeur doit être l'application Téléphone par défaut.
-608	{0} numéros bloqués ajoutés
+680	Exporter ou importer réglages, numéros bloqués, listes, fiches et enregistrements
+681	Numéros bloqués non importés : le composeur doit être l'application Téléphone par défaut.
+682	{0} numéros bloqués ajoutés

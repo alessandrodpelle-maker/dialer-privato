@@ -598,6 +598,6 @@
 603	prefix
 604	Numbers starting with {0} are blocked
 605	call center (0843/0844)
-606	Export or import settings, blocked numbers, lists, cards and recordings
-607	Blocked numbers not imported: the dialer must be the default Phone app.
-608	{0} blocked numbers added
+680	Export or import settings, blocked numbers, lists, cards and recordings
+681	Blocked numbers not imported: the dialer must be the default Phone app.
+682	{0} blocked numbers added

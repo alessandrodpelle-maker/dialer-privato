@@ -598,6 +598,6 @@
 603	prefisso
 604	Bloccati i numeri che iniziano con {0}
 605	call center (0843/0844)
-606	Esporta o importa impostazioni, numeri bloccati, liste, schede e registrazioni
-607	Numeri bloccati non importati: il dialer deve essere l'app Telefono predefinita.
-608	{0} numeri bloccati aggiunti
+680	Esporta o importa impostazioni, numeri bloccati, liste, schede e registrazioni
+681	Numeri bloccati non importati: il dialer deve essere l'app Telefono predefinita.
+682	{0} numeri bloccati aggiunti
