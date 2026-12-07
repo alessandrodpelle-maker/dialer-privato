@@ -599,3 +599,14 @@
 603	prefix
 604	Numbers starting with {0} are blocked
 605	call center (0843/0844)
+720	Block selected numbers
+721	Blocked
+722	No numbers to block
+723	Block 1 number?
+724	Block {0} numbers?
+725	Block
+726	1 number blocked
+727	{0} numbers blocked
+728	Number blocked
+729	Number unblocked, but a prefix or a spam list still stops it
+730	Number unblocked

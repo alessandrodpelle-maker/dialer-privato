@@ -599,3 +599,14 @@
 603	préfixe
 604	Les numéros commençant par {0} sont bloqués
 605	centre d'appels (0843/0844)
+720	Bloquer les numéros sélectionnés
+721	Bloqué
+722	Aucun numéro à bloquer
+723	Bloquer 1 numéro ?
+724	Bloquer {0} numéros ?
+725	Bloquer
+726	1 numéro bloqué
+727	{0} numéros bloqués
+728	Numéro bloqué
+729	Numéro débloqué, mais un préfixe ou une liste anti-spam le bloque encore
+730	Numéro débloqué

@@ -10,7 +10,7 @@ import android.widget.Toast
 /** Azioni su un numero, come il menu della cronologia AOSP. */
 object NumberActions {
     fun show(a: BaseActivity, number: String, name: String?, onChanged: () -> Unit, details: (() -> Unit)? = null) {
-        val blocked = Blocked.isBlocked(a, number)
+        val blocked = number.isNotEmpty() && (Blocked.isBlocked(a, number) || listed(Prefs(a).spamList, number))
         val known = name != null
         val items = mutableListOf<MenuEntry>()
         items += MenuEntry(R.drawable.ic_call, tr("Chiama")) { Telephony.placeCall(a, number) }
@@ -54,22 +54,57 @@ object NumberActions {
                     .putExtra(ContactsContract.Intents.Insert.PHONE, number)
             )
         }
-        if (blocked) {
-            items += MenuEntry(R.drawable.ic_lock_open, tr("Sblocca numero")) {
-                Blocked.list(a).filter { NativeCore.sameNumber(it.number, number) }.forEach { Blocked.remove(a, it.id) }
-                onChanged()
-            }
-        } else {
-            items += MenuEntry(R.drawable.ic_block, tr("Blocca numero")) { Blocked.add(a, number); onChanged() }
-            items += MenuEntry(R.drawable.ic_report, tr("Segnala come spam e blocca")) {
-                val p = Prefs(a)
-                p.spamList = p.spamList.trimEnd() + "\n" + NativeCore.normalize(number) + "\n"
-                Blocked.add(a, number)
-                Toast.makeText(a, tr("Aggiunto all'elenco spam"), Toast.LENGTH_SHORT).show()
-                onChanged()
+        // numero privato: non c'è niente da bloccare
+        if (number.isNotEmpty()) {
+            if (blocked) {
+                items += MenuEntry(R.drawable.ic_lock_open, tr("Sblocca numero")) { unblock(a, number); onChanged() }
+            } else {
+                items += MenuEntry(R.drawable.ic_block, tr("Blocca numero")) { block(a, number, report = false); onChanged() }
+                items += MenuEntry(R.drawable.ic_report, tr("Segnala come spam e blocca")) { block(a, number, report = true); onChanged() }
             }
         }
         items += MenuEntry(R.drawable.ic_delete, tr("Elimina dalla cronologia")) { Contacts.deleteCallsFrom(a, number); onChanged() }
         a.iconMenu(name ?: number, items)
+    }
+
+    /** Riga dell'elenco spam personale che indica proprio questo numero (i prefissi con * o ? no). */
+    private fun isEntryFor(line: String, number: String): Boolean {
+        val pat = line.substringBefore('#').trim()
+        return pat.count { it.isDigit() } >= 3 && '*' !in pat && '?' !in pat &&
+            runCatching { NativeCore.sameNumber(pat, number) }.getOrDefault(false)
+    }
+
+    private fun listed(list: String, number: String) = list.lineSequence().any { isEntryFor(it, number) }
+
+    /**
+     * Blocca il numero nella lista di blocco del telefono; con [report] lo aggiunge anche
+     * all'elenco spam personale, così il filtro lo ferma anche senza la lista di sistema.
+     */
+    private fun block(a: BaseActivity, number: String, report: Boolean) {
+        val ok = Blocked.isBlocked(a, number) || Blocked.add(a, number)
+        if (report) {
+            val p = Prefs(a)
+            if (!listed(p.spamList, number)) p.spamList = p.spamList.trimEnd() + "\n" + NativeCore.normalize(number) + "\n"
+        }
+        val msg = when {
+            report -> tr("Aggiunto all'elenco spam")
+            ok -> tr("Numero bloccato")
+            else -> tr("Funziona quando il dialer è l'app Telefono predefinita.")
+        }
+        Toast.makeText(a, msg, if (ok || report) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
+    }
+
+    /** Toglie il numero dalla lista di blocco e dall'elenco spam personale; avvisa se un prefisso o una lista lo ferma ancora. */
+    private fun unblock(a: BaseActivity, number: String) {
+        Blocked.list(a).filter { NativeCore.sameNumber(it.number, number) }.forEach { Blocked.remove(a, it.id) }
+        val p = Prefs(a)
+        if (listed(p.spamList, number)) p.spamList = p.spamList.lineSequence().filterNot { isEntryFor(it, number) }.joinToString("\n")
+        val still = p.spamEnabled && runCatching {
+            NativeCore.spamSuspects(number.replace('\n', ' '), false, p.countryCode, p.spamList + "\n" + SpamLists.combined(a), p.spamAllow) == "1"
+        }.getOrDefault(false)
+        Toast.makeText(
+            a, if (still) tr("Numero sbloccato, ma un prefisso o una lista antispam lo ferma ancora") else tr("Numero sbloccato"),
+            if (still) Toast.LENGTH_LONG else Toast.LENGTH_SHORT,
+        ).show()
     }
 }

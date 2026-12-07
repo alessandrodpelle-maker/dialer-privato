@@ -599,3 +599,14 @@
 603	Vorwahl
 604	Nummern mit {0} am Anfang werden blockiert
 605	Callcenter (0843/0844)
+720	Ausgewählte Nummern blockieren
+721	Blockiert
+722	Keine Nummern zum Blockieren
+723	1 Nummer blockieren?
+724	{0} Nummern blockieren?
+725	Blockieren
+726	1 Nummer blockiert
+727	{0} Nummern blockiert
+728	Nummer blockiert
+729	Nummer freigegeben, aber eine Vorwahl oder Spam-Liste hält sie weiterhin auf
+730	Nummer freigegeben

@@ -599,3 +599,14 @@
 603	prefisso
 604	Bloccati i numeri che iniziano con {0}
 605	call center (0843/0844)
+720	Blocca i numeri selezionati
+721	Bloccato
+722	Nessun numero da bloccare
+723	Vuoi bloccare 1 numero?
+724	Vuoi bloccare {0} numeri?
+725	Blocca
+726	1 numero bloccato
+727	{0} numeri bloccati
+728	Numero bloccato
+729	Numero sbloccato, ma un prefisso o una lista antispam lo ferma ancora
+730	Numero sbloccato

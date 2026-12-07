@@ -940,7 +940,7 @@ def spam_090_calls(expect):
     sh(f"am start -W -n {PKG}/.MainActivity")
     time.sleep(4)
     tap("Recenti")
-    before = sum(1 for t in texts() if t.startswith("Sospetto spam"))
+    before = sum(1 for t in texts() if t.startswith("Sospetto spam") or t.startswith("Bloccato"))
     row = next((n for n in nodes() if num in re.sub(r"\D", "", n.get("text") or "")[-10:]), None)
     if row is None:
         failures.append("spam: numero da segnalare non trovato nei Recenti")
@@ -955,8 +955,9 @@ def spam_090_calls(expect):
         time.sleep(4)
         tap("Recenti")
         shot("28-segnalato")
-        after = sum(1 for t in texts() if t.startswith("Sospetto spam"))
-        expect(after > before, f"numero segnalato con \"Sospetto spam\" nei Recenti ({before} -> {after} righe)")
+        # segnalato = anche bloccato: dal 0.10 la riga dice "Bloccato" (prima "Sospetto spam")
+        after = sum(1 for t in texts() if t.startswith("Sospetto spam") or t.startswith("Bloccato"))
+        expect(after > before, f"numero segnalato con \"Bloccato\" nei Recenti ({before} -> {after} righe)")
         ringing, _, _ = simulated_call(num)
         expect(not ringing, "numero segnalato non squilla più")
         hang_up(num)
@@ -988,6 +989,62 @@ def spam_090_calls(expect):
         tap("Recenti")
         expect(any("3209998888" in re.sub(r"\D", "", t) for t in texts()), "chiamata silenziata presente nei Recenti")
         spam_choice("Numeri non in rubrica", "Fanno squillare")
+
+
+def recents_row(num):
+    """Riga dei Recenti con il numero (ultime cifre), o None."""
+    return next((n for n in nodes() if num in re.sub(r"\D", "", n.get("text") or "")[-10:]), None)
+
+
+def block_from_recents():
+    """Blocco rapido dai Recenti: pressione lunga, icona Blocca, conferma; "Bloccato" nella riga,
+    il numero non squilla più; poi "Sblocca numero" dal menu della riga e squilla di nuovo."""
+    def expect(cond, what):
+        print(f"  {'ok' if cond else 'NO'}: {what}")
+        if not cond:
+            failures.append(f"blocco dai Recenti: {what}")
+
+    def open_recents():
+        sh(f"am force-stop {PKG}")
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(4)
+        tap("Recenti")
+        tap("Tutte", wait=1, required=False)
+
+    num = "3205556666"
+    ringing, _, _ = simulated_call(num)
+    expect(ringing, "numero sconosciuto squilla prima del blocco")
+    hang_up(num)
+    open_recents()
+    row = recents_row(num)
+    if row is None:
+        expect(False, "numero non trovato nei Recenti")
+        return
+    x, y = center(row)
+    sh(f"input swipe {x} {y} {x} {y} 900")  # pressione lunga: selezione
+    time.sleep(1.5)
+    expect(tap("Blocca i numeri selezionati", desc=True, wait=1.5), "icona Blocca nella barra di selezione")
+    expect(tap("Blocca", exact=True, wait=2) or tap("BLOCCA", exact=True, wait=2), "conferma del blocco")
+    time.sleep(2)
+    shot("31-bloccato-dai-recenti")
+    expect(any(t.startswith("Bloccato") for t in texts()), "\"Bloccato\" nella riga dei Recenti")
+    ringing, _, _ = simulated_call(num)
+    expect(not ringing, "numero bloccato non squilla")
+    hang_up(num)
+
+    open_recents()
+    row = recents_row(num)
+    if row is None:
+        expect(False, "numero non trovato nei Recenti dopo il blocco")
+        return
+    x, y = center(row)
+    sh(f"input tap {x} {y}")
+    time.sleep(1.5)
+    expect(tap("Sblocca numero", exact=True, wait=2), "voce Sblocca numero nel menu")
+    ringing, _, _ = simulated_call(num)
+    expect(ringing, "numero sbloccato squilla di nuovo")
+    swipe_answer("sinistra", required=False)
+    hang_up(num)
 
 
 def main(apk, fallback=None):
@@ -1185,6 +1242,7 @@ def main(apk, fallback=None):
     step("nuove impostazioni 0.8.0", settings_080)
     step("note e ricerca nelle registrazioni", recordings_080)
     step("anti-spam 0.9.0: call center, prefissi, segnalati, sconosciuti", spam_090)
+    step("blocco rapido dai Recenti", block_from_recents)
     step("nuove impostazioni 0.7.0", new_settings_070)
     step("avvio a freddo", cold_start)
     step("lingua cambiata dall'app", in_app_language)
