@@ -786,7 +786,6 @@ def recordings_lock():
             if prompt_shown() == shown:
                 return True
             time.sleep(1)
-        print(f"  ! richiesta di sblocco {'non comparsa' if shown else 'ancora aperta'}")
         return False
 
     def resumed():
@@ -803,6 +802,7 @@ def recordings_lock():
 
     def enter_pin():
         if not wait_prompt(True):
+            print("  ! richiesta di sblocco non comparsa")
             return False
         sh("input text 1234")
         sh("input keyevent KEYCODE_ENTER")
@@ -828,8 +828,11 @@ def recordings_lock():
         open_recordings()
         if wait_prompt(True):
             shot("26-registrazioni-bloccate")
-            back(wait=2)  # annulla la richiesta di sistema
-            wait_prompt(False)
+            # annulla la richiesta di sistema: il primo Indietro può solo chiudere la tastiera del PIN
+            for _ in range(3):
+                back(wait=2)
+                if wait_prompt(False, secs=4):
+                    break
         else:
             failures.append("nessuna richiesta di sblocco aprendo le registrazioni")
         time.sleep(2)
