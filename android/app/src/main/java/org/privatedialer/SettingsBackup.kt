@@ -27,7 +27,7 @@ private object Pending {
 }
 
 internal fun SettingsActivity.backupRow() {
-    row(tr("Backup cifrato"), tr("Esporta o importa impostazioni, liste, schede e registrazioni"), R.drawable.ic_backup) { open("backup") }
+    row(tr("Backup cifrato"), tr("Esporta o importa impostazioni, numeri bloccati, liste, schede e registrazioni"), R.drawable.ic_backup) { open("backup") }
 }
 
 internal fun SettingsActivity.backupPage() {
@@ -153,6 +153,7 @@ private fun SettingsActivity.importPreview(uri: Uri, password: CharArray, m: Bac
         Backup.Part.SETTINGS to tr("Impostazioni"),
         Backup.Part.SPEED to tr("Chiamata rapida"),
         Backup.Part.SPAM to tr("Liste antispam"),
+        Backup.Part.BLOCKED to tr("Numeri bloccati"),
         Backup.Part.CARDS to tr("Schede chiamata"),
         Backup.Part.RECORDINGS to tr("Registrazioni"),
     )
@@ -198,8 +199,12 @@ private fun SettingsActivity.runImport(uri: Uri, password: CharArray, parts: Set
         password.fill('\u0000')
         runOnUiThread {
             runCatching { wait.dismiss() }
-            r.onSuccess { added ->
-                val msg = if (Backup.Part.RECORDINGS in parts) tr("Importazione completata · {0} registrazioni aggiunte", added) else tr("Importazione completata")
+            r.onSuccess { res ->
+                var msg = if (Backup.Part.RECORDINGS in parts) tr("Importazione completata · {0} registrazioni aggiunte", res.recordings) else tr("Importazione completata")
+                if (Backup.Part.BLOCKED in parts) {
+                    msg += if (res.blockedUnavailable) "\n" + tr("Numeri bloccati non importati: il dialer deve essere l'app Telefono predefinita.")
+                    else "\n" + tr("{0} numeri bloccati aggiunti", res.blocked)
+                }
                 toast(msg)
                 // lingua, tema e colore possono essere cambiati: si riparte dalla schermata principale
                 if (Backup.Part.SETTINGS in parts) {

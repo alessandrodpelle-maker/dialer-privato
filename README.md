@@ -76,6 +76,11 @@ dipendenze** oltre alla libreria standard Kotlin (niente AndroidX).
 - **Paese di utilizzo**: rilevato dalla SIM o scelto a mano (Rete e SIM); decide il
   prefisso di casa, come si toglie lo 0 iniziale dei numeri nazionali e quali numeri
   sono "esteri" per il filtro spam. Il riconoscimento delle attività è solo per l'Italia.
+- **Backup cifrato** (Sicurezza e privacy › Backup cifrato): impostazioni, numeri
+  bloccati, liste antispam, chiamata rapida, schede e, a scelta, registrazioni in un
+  file `.pdbk` protetto da password (PBKDF2 + AES-256-GCM). Il file si salva e si
+  riapre col selettore di sistema, senza permessi di archiviazione e senza cloud;
+  prima di importare l'app mostra il contenuto e si sceglie se unire o sostituire.
 - **Registrazione**: WAV, MP3 (LAME), AAC (ADTS), Opus (Ogg), AMR-NB/WB; frequenza,
   bitrate, qualità MP3, stereo; cifratura attivabile, sblocco per l'ascolto,
   eliminazione automatica.

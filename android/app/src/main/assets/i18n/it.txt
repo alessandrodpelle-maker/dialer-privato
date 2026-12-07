@@ -492,7 +492,6 @@
 500	Applica
 501	Chiamata rapida
 502	Backup cifrato
-503	Esporta o importa impostazioni, liste, schede e registrazioni
 504	Il file è protetto da una password scelta da te: senza, nessuno può leggerlo. L'app non lo invia da nessuna parte, decidi tu dove salvarlo. Il PIN e il blocco dell'app restano solo su questo telefono.
 505	Esporta backup
 506	Crea un file cifrato
@@ -614,3 +613,6 @@
 651	Crittografia e accesso
 652	Blocca le registrazioni
 653	Impronta, volto o PIN del telefono per aprire l'elenco e ascoltare
+680	Esporta o importa impostazioni, numeri bloccati, liste, schede e registrazioni
+681	Numeri bloccati non importati: il dialer deve essere l'app Telefono predefinita.
+682	{0} numeri bloccati aggiunti
