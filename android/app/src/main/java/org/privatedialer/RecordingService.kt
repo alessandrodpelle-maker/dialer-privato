@@ -1,6 +1,8 @@
 package org.privatedialer
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
+import android.app.AppOpsManager
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
@@ -8,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Build
@@ -143,6 +146,7 @@ class RecordingService : Service() {
         diag.append(if (probe) "stock" else "root")
             .append(" · connettore ").append(if (!a11y) "spento" else if (RecorderConnector.connected) "attivo" else "attivato ma non collegato")
             .append(" · schermata chiamata ").append(if (InCallActivity.visible) "aperta" else "chiusa")
+            .append(" · ").append(systemState())
         capturing = true
         rootThread = Thread({
             var rec: AudioRecord? = null
@@ -162,6 +166,7 @@ class RecordingService : Service() {
                     var switchSource = false
                     var run = 0
                     var lastSilenced = false
+                    var sysSeen = false
                     while (capturing) {
                         val n = rec.read(buf, 0, buf.size)
                         if (n < 0) break
@@ -173,11 +178,15 @@ class RecordingService : Service() {
                         for (i in 0 until n) if (buf[i].toInt() != 0) { allZero = false; break }
                         // la verifica di sistema (chiamata binder) solo ogni 500 ms
                         if (blocks % 5 == 0) lastSilenced = silenced(rec) == true
+                        if (lastSilenced) sysSeen = true
                         val sil = lastSilenced || allZero
                         if (sil) { silentBlocks++; run++ } else run = 0
                         // 1,5 s di fila silenziati (anche a metà chiamata): proviamo la sorgente successiva
                         if (probe && run >= 15 && sources.size > 1 && switches < 10) {
-                            diag.append(" · ").append(sourceName(sources[idx])).append(": silenziata")
+                            // "dal sistema": lo dice Android (regole sulla privacy del microfono);
+                            // "zeri": Android non la blocca ma il driver audio non dà suono
+                            diag.append(" · ").append(sourceName(sources[idx]))
+                                .append(if (sysSeen) ": silenziata dal sistema" else ": zeri dal driver")
                             switchSource = true
                             break
                         }
@@ -204,6 +213,36 @@ class RecordingService : Service() {
             }
         }, "rec-capture").apply { start() }
         return null
+    }
+
+    /**
+     * Stato che decide il silenziamento in Android: permesso microfono (app-op),
+     * priorità del processo e modalità audio. Nessun dato personale.
+     */
+    private fun systemState(): String {
+        val op = runCatching {
+            val ops = getSystemService(AppOpsManager::class.java)
+            val mode = if (Build.VERSION.SDK_INT >= 29) {
+                ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_RECORD_AUDIO, android.os.Process.myUid(), packageName)
+            } else {
+                @Suppress("DEPRECATION")
+                ops.checkOpNoThrow(AppOpsManager.OPSTR_RECORD_AUDIO, android.os.Process.myUid(), packageName)
+            }
+            when (mode) {
+                AppOpsManager.MODE_ALLOWED -> "sì"
+                AppOpsManager.MODE_FOREGROUND -> "solo in uso"
+                AppOpsManager.MODE_IGNORED -> "ignorato"
+                AppOpsManager.MODE_ERRORED -> "negato"
+                else -> "modo $mode"
+            }
+        }.getOrDefault("?")
+        val imp = runCatching {
+            val info = ActivityManager.RunningAppProcessInfo()
+            ActivityManager.getMyMemoryState(info)
+            info.importance
+        }.getOrDefault(-1)
+        val audioMode = runCatching { getSystemService(AudioManager::class.java).mode }.getOrDefault(-99)
+        return "permesso mic $op · priorità $imp · modo audio $audioMode · ${Build.MANUFACTURER} SDK ${Build.VERSION.SDK_INT}"
     }
 
     private fun sourceName(s: Int) = when (s) {
