@@ -379,6 +379,7 @@ class MainActivity : BaseActivity() {
 
     internal fun overflow(@Suppress("UNUSED_PARAMETER") anchor: View) {
         iconMenu(null, listOf(
+            MenuEntry(R.drawable.ic_settings, tr("Impostazioni")) { startActivity(Intent(this, SettingsActivity::class.java)) },
             MenuEntry(R.drawable.ic_folder, tr("Registrazioni")) { startActivity(Intent(this, RecordingsActivity::class.java)) },
             MenuEntry(R.drawable.ic_delete, tr("Cancella cronologia chiamate")) {
                 android.app.AlertDialog.Builder(this)
@@ -386,7 +387,6 @@ class MainActivity : BaseActivity() {
                     .setPositiveButton(tr("Elimina")) { _, _ -> Contacts.clearCallLog(this); reload() }
                     .setNegativeButton(tr("Annulla"), null).show()
             },
-            MenuEntry(R.drawable.ic_settings, tr("Impostazioni")) { startActivity(Intent(this, SettingsActivity::class.java)) },
         ))
     }
 
