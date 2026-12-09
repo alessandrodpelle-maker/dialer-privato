@@ -629,3 +629,5 @@
 730	Número desbloqueado
 731	Diagnóstico detalhado
 732	Adiciona ao diagnóstico os detalhes técnicos do telefone, úteis para entender os erros. Nenhum dado pessoal
+733	Enviar o diagnóstico para o GitHub
+734	Abre no navegador um relatório já preenchido com o diagnóstico, a versão e o telefone. Nada é enviado sem a tua confirmação

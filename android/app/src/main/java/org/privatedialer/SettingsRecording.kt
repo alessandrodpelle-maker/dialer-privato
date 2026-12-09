@@ -39,6 +39,19 @@ internal fun SettingsActivity.recording() {
             cm?.setPrimaryClip(android.content.ClipData.newPlainText("diagnosi", prefs.lastDiag))
             Toast.makeText(this, tr("Diagnosi copiata"), Toast.LENGTH_SHORT).show()
         }
+        row(tr("Invia la diagnosi su GitHub"), tr("Apre nel browser una segnalazione già compilata con la diagnosi, versione e telefono. Nulla viene inviato senza la tua conferma"), R.drawable.ic_bug) {
+            val v = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
+            // solo dati tecnici: niente numeri, nomi o file
+            val body = "```\n${prefs.lastDiag}\n```\n\nApp: ${v?.versionName} (build ${v?.longVersionCode})\n" +
+                "Android: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})\n" +
+                "Telefono: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\n"
+            val uri = android.net.Uri.parse("https://${SettingsActivity.PROJECT_URL}/issues/new").buildUpon()
+                .appendQueryParameter("title", "Diagnosi registrazione: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+                .appendQueryParameter("body", body)
+                .build()
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                .onFailure { Toast.makeText(this, tr("Nessun browser installato"), Toast.LENGTH_LONG).show() }
+        }
     }
     switchRow(
         tr("Diagnostica dettagliata"),

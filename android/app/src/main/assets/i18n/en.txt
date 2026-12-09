@@ -629,3 +629,5 @@
 730	Number unblocked
 731	Detailed diagnostics
 732	Adds the phone's technical details to the diagnosis, useful for understanding errors. No personal data
+733	Send the diagnosis on GitHub
+734	Opens in the browser a report already filled in with the diagnosis, version and phone. Nothing is sent without your confirmation

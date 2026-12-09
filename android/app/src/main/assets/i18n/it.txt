@@ -629,3 +629,5 @@
 730	Numero sbloccato
 731	Diagnostica dettagliata
 732	Aggiunge alla diagnosi i dettagli tecnici del telefono, utili a capire gli errori. Nessun dato personale
+733	Invia la diagnosi su GitHub
+734	Apre nel browser una segnalazione già compilata con la diagnosi, versione e telefono. Nulla viene inviato senza la tua conferma
