@@ -627,3 +627,5 @@
 728	Número bloqueado
 729	Número desbloqueado, mas um prefixo ou uma lista antispam ainda o bloqueia
 730	Número desbloqueado
+731	Diagnóstico detalhado
+732	Adiciona ao diagnóstico os detalhes técnicos do telefone, úteis para entender os erros. Nenhum dado pessoal

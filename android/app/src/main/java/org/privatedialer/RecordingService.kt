@@ -142,11 +142,13 @@ class RecordingService : Service() {
             else "VOICE_CALL a $rate Hz non disponibile su questo dispositivo: prova 16000 o 8000 Hz"
         }
         val a11y = RecorderConnector.isEnabled(this)
+        // dettagli tecnici solo se l'utente attiva "Diagnostica dettagliata" (spenta di serie)
+        val detail = Prefs(this).diagDetail
         val diag = StringBuilder()
         diag.append(if (probe) "stock" else "root")
             .append(" · connettore ").append(if (!a11y) "spento" else if (RecorderConnector.connected) "attivo" else "attivato ma non collegato")
             .append(" · schermata chiamata ").append(if (InCallActivity.visible) "aperta" else "chiusa")
-            .append(" · ").append(systemState())
+        if (detail) diag.append(" · ").append(systemState())
         capturing = true
         rootThread = Thread({
             var rec: AudioRecord? = null
@@ -163,6 +165,12 @@ class RecordingService : Service() {
                         continue
                     }
                     rec.startRecording()
+                    // solo il primo giro di sorgenti, per non allungare troppo la diagnosi
+                    if (detail && switches < sources.size) {
+                        val dev = runCatching { rec.routedDevice?.type }.getOrNull()
+                        diag.append(" · ").append(sourceName(sources[idx])).append(" avviata (stato ")
+                            .append(rec.recordingState).append(", dispositivo ").append(dev ?: "-").append(")")
+                    }
                     var switchSource = false
                     var run = 0
                     var lastSilenced = false
@@ -186,7 +194,10 @@ class RecordingService : Service() {
                             // "dal sistema": lo dice Android (regole sulla privacy del microfono);
                             // "zeri": Android non la blocca ma il driver audio non dà suono
                             diag.append(" · ").append(sourceName(sources[idx]))
-                                .append(if (sysSeen) ": silenziata dal sistema" else ": zeri dal driver")
+                                .append(
+                                    if (!detail) ": silenziata"
+                                    else if (sysSeen) ": silenziata dal sistema" else ": zeri dal driver",
+                                )
                             switchSource = true
                             break
                         }

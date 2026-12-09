@@ -40,6 +40,11 @@ internal fun SettingsActivity.recording() {
             Toast.makeText(this, tr("Diagnosi copiata"), Toast.LENGTH_SHORT).show()
         }
     }
+    switchRow(
+        tr("Diagnostica dettagliata"),
+        tr("Aggiunge alla diagnosi i dettagli tecnici del telefono, utili a capire gli errori. Nessun dato personale"),
+        { prefs.diagDetail }, iconRes = R.drawable.ic_troubleshoot,
+    ) { prefs.diagDetail = it }
     switchRow(tr("Registra automaticamente"), tr("Tutte le chiamate, senza alcun segnale acustico"), { prefs.autoRecord }, iconRes = R.drawable.ic_record) { prefs.autoRecord = it }
     choice(
         tr("Modalità"), listOf(

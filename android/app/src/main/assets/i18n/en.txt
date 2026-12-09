@@ -627,3 +627,5 @@
 728	Number blocked
 729	Number unblocked, but a prefix or a spam list still stops it
 730	Number unblocked
+731	Detailed diagnostics
+732	Adds the phone's technical details to the diagnosis, useful for understanding errors. No personal data

@@ -627,3 +627,5 @@
 728	Nummer blockiert
 729	Nummer freigegeben, aber eine Vorwahl oder Spam-Liste hält sie weiterhin auf
 730	Nummer freigegeben
+731	Ausführliche Diagnose
+732	Fügt der Diagnose technische Details des Telefons hinzu, hilfreich zur Fehlersuche. Keine persönlichen Daten
