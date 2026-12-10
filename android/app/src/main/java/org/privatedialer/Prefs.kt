@@ -171,6 +171,8 @@ class Prefs(private val ctx: Context) {
     /** Passo della procedura guidata del connettore (0 prova, 1 sblocca, 2 attiva). */
     var connectorStep get() = int("connector_step", 0); set(v) = setInt("connector_step", v)
     var lastDiag get() = str("rec_diag", ""); set(v) = setStr("rec_diag", v)
+    /** Diagnostica dettagliata della registrazione (spenta di serie): solo dati tecnici, nessun dato personale. */
+    var diagDetail get() = bool("diag_detail", false); set(v) = setBool("diag_detail", v)
     var batteryAsked get() = bool("battery_asked", false); set(v) = setBool("battery_asked", v)
     var connectorHintShown get() = bool("connector_hint", false); set(v) = setBool("connector_hint", v)
     /** giorni dopo cui eliminare le registrazioni, 0 = mai */

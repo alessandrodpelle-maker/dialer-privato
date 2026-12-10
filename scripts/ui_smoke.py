@@ -578,6 +578,27 @@ def name_after_saving():
         print("  nome aggiornato nei Recenti: sì")
 
 
+def visible_scrolling(text, tries=5):
+    """Dice se un testo è sulla pagina, scorrendo se serve (senza toccarlo)."""
+    for i in range(tries):
+        if text in texts():
+            return True
+        if i < tries - 1:
+            scroll_down()
+    return False
+
+
+def focus_edit_text():
+    """Tocca il primo campo di testo visibile, così il testo digitato va lì."""
+    for n in nodes():
+        if (n.get("class") or "").endswith("EditText"):
+            x, y = center(n)
+            sh(f"input tap {x} {y}")
+            time.sleep(0.5)
+            return True
+    return False
+
+
 def find_scrolling(label, exact=False, tries=5):
     """Tocca una voce, scorrendo la pagina se non è visibile."""
     for _ in range(tries):
@@ -710,7 +731,7 @@ def blocked_page_has(number):
     if not open_security() or not find_scrolling("Numeri bloccati", exact=True):
         return False
     time.sleep(1)
-    return number in texts()
+    return visible_scrolling(number)
 
 
 def backup_blocked():
@@ -722,9 +743,12 @@ def backup_blocked():
         failures.append("backup numeri bloccati: voce Numeri bloccati assente")
         return
     if tap("Aggiungi un numero", exact=True, wait=1.5):
+        focus_edit_text()
         sh(f"input text {BACKUP_NUM}")
         tap_any("Salva", "SALVA")
-    if BACKUP_NUM not in texts():
+    # l'emulatore è piccolo: con altri numeri bloccati dalle prove precedenti il nuovo può essere più in basso
+    if not visible_scrolling(BACKUP_NUM):
+        shot("27-bloccati-dopo-aggiunta")
         failures.append("backup numeri bloccati: numero di prova non bloccato")
         return
     # 2. esporta col selettore di sistema
