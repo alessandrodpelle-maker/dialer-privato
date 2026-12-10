@@ -49,7 +49,7 @@ class MainActivity : BaseActivity() {
         rootFrame.addView(dialpad, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM))
         dialpad.visibility = View.GONE
     }
-    internal lateinit var digits: TextView
+    internal lateinit var digits: EditText
     internal lateinit var results: ListView
     internal lateinit var recentsAdapter: RowAdapter<RecentCall>
     internal lateinit var contactsAdapter: RowAdapter<Contact>
@@ -292,8 +292,7 @@ class MainActivity : BaseActivity() {
         val data = i?.data
         if (data?.scheme == "tel") {
             showDialpad(true)
-            digits.text = NativeCore.normalize(data.schemeSpecificPart)
-            onQuery(digits.text.toString())
+            setDigits(NativeCore.normalize(data.schemeSpecificPart))
         } else if (i?.action == Intent.ACTION_DIAL) {
             showDialpad(true)
         }

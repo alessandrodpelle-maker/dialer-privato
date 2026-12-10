@@ -49,6 +49,9 @@ object NativeCore {
 
     @JvmStatic external fun normalize(raw: String): String
 
+    /** Testo incollato nel tastierino ridotto ai soli caratteri componibili; vuoto se non c'è un numero. */
+    @JvmStatic external fun fromPasted(raw: String): String
+
     @JvmStatic external fun sameNumber(a: String, b: String): Boolean
 
     /** 3 = inizio nome, 2 = inizio parola, 1 = iniziali, 0 = numero, -1 = nessuna corrispondenza. */

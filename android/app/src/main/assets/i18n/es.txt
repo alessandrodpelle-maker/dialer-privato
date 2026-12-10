@@ -631,3 +631,6 @@
 732	Añade al diagnóstico los detalles técnicos del teléfono, útiles para entender los errores. Sin datos personales
 733	Enviar el diagnóstico a GitHub
 734	Abre en el navegador un informe ya rellenado con el diagnóstico, la versión y el teléfono. No se envía nada sin tu confirmación
+735	Pegar
+736	No hay ningún número en el portapapeles
+737	Número

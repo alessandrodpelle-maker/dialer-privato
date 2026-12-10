@@ -19,6 +19,37 @@ pub fn normalize(raw: &str) -> String {
     out
 }
 
+/// Numero incollato nel tastierino: tiene cifre (anche quelle a larghezza piena o
+/// arabe), `*`, `#` e un `+` solo se viene prima di ogni cifra; tutto il resto (spazi,
+/// trattini, parentesi, punti, "tel:", lettere) è ignorato. Lo `00` iniziale resta
+/// com'è, come lo ha copiato chi lo incolla. Vuoto se non c'è nessuna cifra o se il
+/// testo è troppo lungo per essere un numero.
+pub fn from_pasted(raw: &str) -> String {
+    const MAX: usize = 40;
+    let mut out = String::new();
+    for c in raw.chars() {
+        let d = match c {
+            '0'..='9' | '*' | '#' => Some(c),
+            '+' if out.is_empty() => Some('+'),
+            '\u{FF10}'..='\u{FF19}' => char::from_digit(c as u32 - 0xFF10, 10),
+            '\u{0660}'..='\u{0669}' => char::from_digit(c as u32 - 0x0660, 10),
+            '\u{06F0}'..='\u{06F9}' => char::from_digit(c as u32 - 0x06F0, 10),
+            '\u{FF0B}' if out.is_empty() => Some('+'),
+            _ => None,
+        };
+        if let Some(d) = d {
+            out.push(d);
+            if out.len() > MAX {
+                return String::new();
+            }
+        }
+    }
+    if !out.bytes().any(|b| b.is_ascii_digit()) {
+        return String::new();
+    }
+    out
+}
+
 /// Aggiunge il prefisso internazionale ai numeri nazionali (es. `+39`).
 pub fn to_e164(raw: &str, default_cc: &str) -> String {
     let n = normalize(raw);
@@ -84,6 +115,26 @@ mod tests {
         assert_eq!(normalize("0039 333 1234567"), "+393331234567");
         assert_eq!(normalize("*#06#"), "*#06#");
         assert_eq!(normalize("12+3"), "123");
+    }
+
+    #[test]
+    fn incollato() {
+        assert_eq!(from_pasted("+39 333 123 4567"), "+393331234567");
+        assert_eq!(from_pasted("(0445) 31-47.41"), "0445314741");
+        assert_eq!(from_pasted("Tel: +39 0445 314741"), "+390445314741");
+        assert_eq!(from_pasted("tel:+390445314741"), "+390445314741");
+        assert_eq!(from_pasted("0039 333 1234567"), "00393331234567");
+        assert_eq!(from_pasted("*#06#"), "*#06#");
+        assert_eq!(from_pasted("333+123"), "333123");
+        assert_eq!(from_pasted("\u{FF10}\u{FF14}\u{FF14}\u{FF15}"), "0445");
+        assert_eq!(from_pasted("\u{0663}\u{0663}\u{0663}"), "333");
+        assert_eq!(from_pasted("  \n0445 314741\n"), "0445314741");
+        assert_eq!(from_pasted("ciao"), "");
+        assert_eq!(from_pasted("+"), "");
+        assert_eq!(from_pasted("*#"), "");
+        assert_eq!(from_pasted(""), "");
+        assert_eq!(from_pasted(&"1".repeat(41)), "");
+        assert_eq!(from_pasted(&"1".repeat(40)).len(), 40);
     }
 
     #[test]
