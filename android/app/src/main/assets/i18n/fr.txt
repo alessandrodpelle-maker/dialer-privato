@@ -633,3 +633,4 @@
 734	Ouvre dans le navigateur un signalement déjà rempli avec le diagnostic, la version et le téléphone. Rien n'est envoyé sans ta confirmation
 735	Coller
 736	Aucun numéro dans le presse-papiers
+737	Numéro

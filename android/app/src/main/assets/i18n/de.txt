@@ -633,3 +633,4 @@
 734	Öffnet im Browser einen bereits ausgefüllten Bericht mit Diagnose, Version und Telefon. Ohne deine Bestätigung wird nichts gesendet
 735	Einfügen
 736	In der Zwischenablage ist keine Nummer
+737	Nummer

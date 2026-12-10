@@ -263,15 +263,32 @@ def scroll_down():
     time.sleep(1)
 
 
-def long_press(label, wait=1.5):
-    for n in nodes():
-        if (n.get("text") or "") == label:
-            x, y = center(n)
-            sh(f"input swipe {x} {y} {x} {y} 900")
-            time.sleep(wait)
-            return True
-    print(f"  ! elemento non trovato per la pressione lunga: {label}")
-    return False
+def tap_key(d, wait=0.3):
+    """Tasto del tastierino: il nodo più in basso con quel testo (sopra c'è il numero composto)."""
+    keys = [n for n in nodes() if (n.get("text") or "") == d]
+    if not keys:
+        print(f"  ! tasto non trovato: {d}")
+        return False
+    x, y = center(max(keys, key=lambda n: center(n)[1]))
+    sh(f"input tap {x} {y}")
+    time.sleep(wait)
+    return True
+
+
+def number_field():
+    """Il numero composto nel tastierino (campo con descrizione "Numero")."""
+    return next((n for n in nodes() if (n.get("content-desc") or "") == "Numero"), None)
+
+
+def long_press_number(wait=1.5):
+    n = number_field()
+    if n is None:
+        print("  ! campo del numero non trovato")
+        return False
+    x, y = center(n)
+    sh(f"input swipe {x} {y} {x} {y} 900")
+    time.sleep(wait)
+    return True
 
 
 def back(wait=1.0):
@@ -1367,15 +1384,21 @@ def main(apk, fallback=None):
         tap("Tastierino", desc=True)
         shot("03-tastierino")
         for d in "3331":
-            tap(d, wait=0.3)
+            tap_key(d)
+        # 0.10.2: il numero composto è un campo con il cursore, senza tastiera di sistema
+        n = number_field()
+        if n is None or n.get("text") != "3331":
+            failures.append(f"tastierino: numero composto atteso 3331, trovato {n.get('text') if n is not None else None}")
         # 0.10.2: pressione lunga sul numero, Copia numero e poi Incolla (sostituisce il numero composto)
-        if not (long_press("3331") and tap("Copia numero", exact=True, wait=1.5)):
+        if not (long_press_number() and tap("Copia numero", exact=True, wait=1.5)):
             failures.append("tastierino: Copia numero assente nella pressione lunga")
-        tap("5", wait=0.3)
-        if not (long_press("33315") and tap("Incolla", exact=True, wait=1.5)):
+        tap_key("5")
+        if not (long_press_number() and tap("Incolla", exact=True, wait=1.5)):
             failures.append("tastierino: Incolla assente nella pressione lunga")
-        elif "3331" not in texts():
-            failures.append("tastierino: il numero incollato non compare")
+        else:
+            n = number_field()
+            if n is None or n.get("text") != "3331":
+                failures.append(f"tastierino: dopo Incolla atteso 3331, trovato {n.get('text') if n is not None else None}")
         shot("03-tastierino-incolla")
         tap("Cancella", desc=True)
         back()

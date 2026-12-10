@@ -633,3 +633,4 @@
 734	Opens in the browser a report already filled in with the diagnosis, version and phone. Nothing is sent without your confirmation
 735	Paste
 736	There's no number in the clipboard
+737	Number

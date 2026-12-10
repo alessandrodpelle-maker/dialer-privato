@@ -11,11 +11,17 @@ import android.media.ToneGenerator
 import android.os.Build
 import android.os.Bundle
 import android.provider.CallLog
+import android.graphics.Typeface
 import android.text.Editable
+import android.text.InputFilter
 import android.text.TextWatcher
 import android.text.format.DateUtils
 import android.view.Gravity
+import android.util.TypedValue
+import android.view.ActionMode
 import android.view.HapticFeedbackConstants
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.AbsListView
@@ -32,20 +38,47 @@ import android.widget.Toast
 // Schermata principale: tastierino.
 
 internal fun MainActivity.buildDialpad(): LinearLayout {
-    digits = text("", 32f, pal.text, gravity = Gravity.CENTER).apply {
-        maxLines = 1
+    // campo modificabile senza tastiera: cursore lampeggiante come in "Cerca contatti",
+    // le cifre si inseriscono e si cancellano dove si trova il cursore
+    digits = EditText(this).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f)
+        setTextColor(pal.text)
+        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        gravity = Gravity.CENTER
+        background = null
+        setPadding(0, 0, 0, 0)
+        isSingleLine = true
+        showSoftInputOnFocus = false
+        isCursorVisible = true
+        contentDescription = tr("Numero")
+        // solo caratteri componibili, anche da una tastiera fisica
+        filters = arrayOf(InputFilter { src, start, end, _, _, _ ->
+            val kept = src.subSequence(start, end).filter { it in '0'..'9' || it in "+*#" }
+            if (kept.length == end - start) null else kept
+        })
+        // niente menu di sistema (incollerebbe testo non pulito): il nostro menu è sulla pressione lunga
+        val noMenu = object : ActionMode.Callback {
+            override fun onCreateActionMode(mode: ActionMode?, menu: Menu?) = false
+            override fun onPrepareActionMode(mode: ActionMode?, menu: Menu?) = false
+            override fun onActionItemClicked(mode: ActionMode?, item: MenuItem?) = false
+            override fun onDestroyActionMode(mode: ActionMode?) {}
+        }
+        customSelectionActionModeCallback = noMenu
+        customInsertionActionModeCallback = noMenu
         // come AOSP: pressione lunga sul numero per incollare (o copiare quello composto)
         setOnLongClickListener { numberMenu() }
+        addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) = onQuery(s?.toString() ?: "")
+        })
     }
     val back = icon(R.drawable.ic_backspace, pal.textSecondary).apply {
         contentDescription = tr("Cancella")
         setPadding(dp(12), dp(12), dp(12), dp(12))
         layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
         background = ripple(pal.ripple, null, oval(0xFFFFFFFF.toInt()))
-        setOnClickListener {
-            val t = digits.text
-            if (t.isNotEmpty()) setDigits(t.subSequence(0, t.length - 1).toString())
-        }
+        setOnClickListener { deleteAtCursor() }
         setOnLongClickListener { setDigits(""); true }
     }
     val header = hbox(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)) }, digits, back).apply {
@@ -116,7 +149,28 @@ internal fun MainActivity.pressKey(v: View, c: Char) {
         }
         if (id >= 0) t.startTone(id, 120)
     }
-    setDigits(digits.text.toString() + c)
+    insertAtCursor(c.toString())
+}
+
+/** Posizione del cursore (inizio, fine); senza cursore si scrive in fondo. */
+private fun MainActivity.cursor(): Pair<Int, Int> {
+    val len = digits.text.length
+    val a = digits.selectionStart.let { if (it < 0) len else it.coerceAtMost(len) }
+    val b = digits.selectionEnd.let { if (it < 0) len else it.coerceAtMost(len) }
+    return minOf(a, b) to maxOf(a, b)
+}
+
+private fun MainActivity.insertAtCursor(s: String) {
+    val (lo, hi) = cursor()
+    digits.text.replace(lo, hi, s)
+}
+
+private fun MainActivity.deleteAtCursor() {
+    val (lo, hi) = cursor()
+    when {
+        lo < hi -> digits.text.delete(lo, hi)
+        lo > 0 -> digits.text.delete(lo - 1, lo)
+    }
 }
 
 /** Menu della pressione lunga sul numero: Incolla e, se c'è un numero, Copia numero. */
@@ -147,9 +201,10 @@ private fun MainActivity.pasteNumber(cm: ClipboardManager) {
     setDigits(n)
 }
 
+/** Sostituisce tutto il numero e mette il cursore in fondo (la ricerca parte dal TextWatcher). */
 internal fun MainActivity.setDigits(s: String) {
-    digits.text = s
-    onQuery(s)
+    digits.setText(s)
+    digits.setSelection(digits.text.length)
 }
 
 internal fun MainActivity.showDialpad(show: Boolean) {
@@ -160,6 +215,7 @@ internal fun MainActivity.showDialpad(show: Boolean) {
     if (show) {
         hideKeyboard()
         search.setText("")
+        digits.requestFocus()
         val d = Anim.duration(200)
         if (d > 0) {
             dialpad.translationY = dpf(400f)
@@ -167,6 +223,7 @@ internal fun MainActivity.showDialpad(show: Boolean) {
         } else dialpad.translationY = 0f
     } else if (dialpadReady) {
         setDigits("")
+        digits.clearFocus()
     }
 }
 

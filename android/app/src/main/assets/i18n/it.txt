@@ -633,3 +633,4 @@
 734	Apre nel browser una segnalazione già compilata con la diagnosi, versione e telefono. Nulla viene inviato senza la tua conferma
 735	Incolla
 736	Negli appunti non c'è un numero
+737	Numero
