@@ -2,6 +2,8 @@ package org.privatedialer
 
 import android.Manifest
 import android.app.role.RoleManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
@@ -25,11 +27,16 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
+import android.widget.Toast
 
 // Schermata principale: tastierino.
 
 internal fun MainActivity.buildDialpad(): LinearLayout {
-    digits = text("", 32f, pal.text, gravity = Gravity.CENTER).apply { maxLines = 1 }
+    digits = text("", 32f, pal.text, gravity = Gravity.CENTER).apply {
+        maxLines = 1
+        // come AOSP: pressione lunga sul numero per incollare (o copiare quello composto)
+        setOnLongClickListener { numberMenu() }
+    }
     val back = icon(R.drawable.ic_backspace, pal.textSecondary).apply {
         contentDescription = tr("Cancella")
         setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -110,6 +117,34 @@ internal fun MainActivity.pressKey(v: View, c: Char) {
         if (id >= 0) t.startTone(id, 120)
     }
     setDigits(digits.text.toString() + c)
+}
+
+/** Menu della pressione lunga sul numero: Incolla e, se c'è un numero, Copia numero. */
+private fun MainActivity.numberMenu(): Boolean {
+    val cm = getSystemService(ClipboardManager::class.java) ?: return false
+    val items = mutableListOf<MenuEntry>()
+    // solo l'etichetta: gli appunti si leggono quando si tocca Incolla, non prima
+    if (cm.hasPrimaryClip()) items += MenuEntry(R.drawable.ic_paste, tr("Incolla")) { pasteNumber(cm) }
+    val current = digits.text.toString()
+    if (current.isNotEmpty()) items += MenuEntry(R.drawable.ic_copy, tr("Copia numero")) {
+        cm.setPrimaryClip(ClipData.newPlainText("numero", current))
+        Toast.makeText(this, tr("Numero copiato"), Toast.LENGTH_SHORT).show()
+    }
+    if (items.isEmpty()) return false
+    iconMenu(null, items)
+    return true
+}
+
+private fun MainActivity.pasteNumber(cm: ClipboardManager) {
+    val raw = runCatching { cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString() }
+        .getOrNull().orEmpty()
+    val n = runCatching { NativeCore.fromPasted(raw) }.getOrDefault("")
+    if (n.isEmpty()) {
+        Toast.makeText(this, tr("Negli appunti non c'è un numero"), Toast.LENGTH_SHORT).show()
+        return
+    }
+    // il numero incollato sostituisce quello composto, come quando si richiama l'ultimo numero
+    setDigits(n)
 }
 
 internal fun MainActivity.setDigits(s: String) {

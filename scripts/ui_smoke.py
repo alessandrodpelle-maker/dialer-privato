@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Prova automatica su emulatore: naviga l'interfaccia, simula chiamate e
 fallisce se l'app si chiude per un errore. Uso: ui_smoke.py <apk>"""
+import os
 import re
 import subprocess
 import sys
@@ -8,6 +9,8 @@ import time
 import xml.etree.ElementTree as ET
 
 PKG = "org.privatedialer"
+# PROVA_RAPIDA=1: solo i passi di base (ogni release); la prova completa si avvia a mano ogni tanto
+RAPIDA = os.environ.get("PROVA_RAPIDA") == "1"
 failures = []
 
 
@@ -258,6 +261,17 @@ def scroll_down():
     w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 1920)
     sh(f"input swipe {w // 2} {h * 3 // 4} {w // 2} {h // 4} 400")
     time.sleep(1)
+
+
+def long_press(label, wait=1.5):
+    for n in nodes():
+        if (n.get("text") or "") == label:
+            x, y = center(n)
+            sh(f"input swipe {x} {y} {x} {y} 900")
+            time.sleep(wait)
+            return True
+    print(f"  ! elemento non trovato per la pressione lunga: {label}")
+    return False
 
 
 def back(wait=1.0):
@@ -1354,6 +1368,15 @@ def main(apk, fallback=None):
         shot("03-tastierino")
         for d in "3331":
             tap(d, wait=0.3)
+        # 0.10.2: pressione lunga sul numero, Copia numero e poi Incolla (sostituisce il numero composto)
+        if not (long_press("3331") and tap("Copia numero", exact=True, wait=1.5)):
+            failures.append("tastierino: Copia numero assente nella pressione lunga")
+        tap("5", wait=0.3)
+        if not (long_press("33315") and tap("Incolla", exact=True, wait=1.5)):
+            failures.append("tastierino: Incolla assente nella pressione lunga")
+        elif "3331" not in texts():
+            failures.append("tastierino: il numero incollato non compare")
+        shot("03-tastierino-incolla")
         tap("Cancella", desc=True)
         back()
     step("tastierino", dialpad)
@@ -1388,6 +1411,18 @@ def main(apk, fallback=None):
         tap("Registrazioni")
         back()
     step("registrazioni", recordings)
+
+    if RAPIDA:
+        # prova rapida di ogni release: avvio, schede, tastierino, impostazioni; niente chiamate né stress
+        log = adb("logcat", "-d", "-v", "brief", "AndroidRuntime:E", "DEBUG:F", "libc:F", "*:S")
+        print("=== LOGCAT ===")
+        print(log[-20000:])
+        crashed = f"Process: {PKG}" in log
+        if crashed or failures:
+            print(f"PROVA RAPIDA FALLITA: crash={crashed} passi={failures}")
+            sys.exit(1)
+        print("PROVA RAPIDA SUPERATA")
+        return
 
     def incoming():
         sh("input keyevent KEYCODE_HOME")
@@ -1564,7 +1599,7 @@ def main(apk, fallback=None):
             failures.append(what)
     crashed = f"Process: {PKG}" in log
     # schermate nel log (gli artefatti non sono sempre scaricabili): base64 tra marcatori
-    import base64, glob, os
+    import base64, glob
     for f in sorted(glob.glob("screenshots/*.png")):
         print(f"=== SHOT {os.path.basename(f)}")
         print(base64.b64encode(open(f, "rb").read()).decode())

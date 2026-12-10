@@ -278,6 +278,17 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_normalize<'l>(
 }
 
 #[no_mangle]
+pub extern "system" fn Java_org_privatedialer_NativeCore_fromPasted<'l>(
+    mut env: JNIEnv<'l>,
+    _c: JClass<'l>,
+    raw: JString<'l>,
+) -> jstring {
+    let s = jstr(&mut env, &raw);
+    let n = guard(String::new(), || phone::from_pasted(&s));
+    out_str(&mut env, &n)
+}
+
+#[no_mangle]
 pub extern "system" fn Java_org_privatedialer_NativeCore_sameNumber<'l>(
     mut env: JNIEnv<'l>,
     _c: JClass<'l>,

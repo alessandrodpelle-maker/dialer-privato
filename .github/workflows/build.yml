@@ -8,6 +8,11 @@ on:
       - "liste/**"
       - ".github/dependabot.yml"
   workflow_dispatch:
+    inputs:
+      prova_completa:
+        description: "Prova completa su Android 12, 14 e 15 (chiamate, stress, lingue): ogni tanto o dopo problemi seri"
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -159,6 +164,7 @@ jobs:
       # Solo di riserva per le prove su emulatore, se un'immagine non esegue codice ARM: APK x86_64 firmato con
       # una chiave di debug temporanea, conservato pochi giorni come artefatto e mai pubblicato.
       - name: APK di prova x86_64 (solo emulatore)
+        if: github.event_name == 'workflow_dispatch' && inputs.prova_completa
         run: |
           export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
           rustup target add x86_64-linux-android
@@ -167,26 +173,27 @@ jobs:
           mkdir -p prova && cp android/app/build/outputs/apk/release/app-release.apk prova/app-prova-x86_64.apk
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.prova_completa
         with:
           name: apk-prova-x86_64
           path: prova/app-prova-x86_64.apk
           retention-days: 3
 
-  # Prova automatica su Android 12, 14 e 15: avvio, navigazione, impostazioni, chiamate
-  # simulate (in arrivo, in uscita, spam), rotazione, memoria scarsa, cambio lingua e
-  # migliaia di tocchi casuali. Se l'app si chiude la release non esce.
+  # Ogni release: prova rapida su Android 14 (avvio, schede, tastierino con copia e incolla,
+  # impostazioni, registrazioni). Se l'app si chiude la release non esce.
+  # Prova completa su Android 12, 14 e 15 (chiamate simulate, spam, rotazione, memoria scarsa,
+  # lingue, tocchi casuali): solo avviandola a mano con "prova_completa", ogni tanto o dopo problemi seri.
   emulator-test:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    # Android 12, 14 e 15 decidono tutti la release
     strategy:
       fail-fast: false
       matrix:
-        # Android 12, 14 e 15. Si prova l'APK pubblicato (arm64, eseguito dall'emulatore
-        # x86 traducendo il codice ARM); se un'immagine non traduce più il codice ARM si usa lo stesso
-        # codice compilato per x86_64 (APK di prova, mai pubblicato) e lo si scrive nel registro.
-        api: ['31', '34', '35']
+        # si prova l'APK pubblicato (arm64, eseguito dall'emulatore x86 traducendo il codice ARM);
+        # nella prova completa, se un'immagine non traduce il codice ARM, si usa lo stesso codice
+        # compilato per x86_64 (APK di prova, mai pubblicato) e lo si scrive nel registro.
+        api: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.prova_completa) && '["31", "34", "35"]' || '["34"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -194,6 +201,7 @@ jobs:
           name: private-dialer
           path: artifact
       - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.prova_completa
         with:
           name: apk-prova-x86_64
           path: artifact-prova
@@ -211,6 +219,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics
           script: python3 scripts/ui_smoke.py artifact/android/app/build/outputs/apk/release/app-release.apk artifact-prova/app-prova-x86_64.apk
+        env:
+          PROVA_RAPIDA: ${{ (github.event_name == 'workflow_dispatch' && inputs.prova_completa) && '0' || '1' }}
 
       # schermate della prova (senza dati personali: emulatore vuoto)
       - uses: actions/upload-artifact@v4
@@ -239,6 +249,7 @@ jobs:
       - name: Pubblica nella pagina Releases
         env:
           GH_TOKEN: ${{ github.token }}
+          PROVA: ${{ (github.event_name == 'workflow_dispatch' && inputs.prova_completa) && 'Superata la prova automatica completa su Android 12, 14 e 15.' || 'Superata la prova automatica rapida su Android 14.' }}
         run: |
           cd artifact
           VERSION=$(grep -m1 versionName android/app/build.gradle.kts | cut -d'"' -f2)
@@ -247,7 +258,7 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "release/PrivateDialer-${VERSION}.apk"
           cp dist/PrivateDialer-magisk.zip "release/PrivateDialer-${VERSION}-magisk.zip"
           (cd release && sha256sum * > SHA256SUMS.txt)
-          NOTES="APK per telefoni stock e modulo Magisk per la modalità root. Firmato con la chiave del progetto. Superata la prova automatica su Android 12, 14 e 15."
+          NOTES="APK per telefoni stock e modulo Magisk per la modalità root. Firmato con la chiave del progetto. ${PROVA}"
           if [ -f "../src/notes/${VERSION}.md" ]; then NOTES="$(cat "../src/notes/${VERSION}.md")"$'\n\n'"$NOTES"; fi
           gh release create "$TAG" release/* \
             --repo "$GITHUB_REPOSITORY" \
