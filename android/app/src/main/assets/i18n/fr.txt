@@ -634,3 +634,5 @@
 735	Coller
 736	Aucun numéro dans le presse-papiers
 737	Numéro
+738	Sur certains téléphones, par exemple plusieurs modèles Samsung, le fabricant bloque le micro pendant les appels : les enregistrements restent muets même avec le connecteur activé. Sur ces téléphones, l'enregistrement n'est possible qu'en mode root.
+739	⚠ Le dernier enregistrement était muet. Si cela arrive à chaque appel, ce téléphone bloque l'enregistrement sans root.
