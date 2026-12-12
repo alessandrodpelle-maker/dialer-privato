@@ -634,3 +634,6 @@
 735	Coller
 736	Aucun numéro dans le presse-papiers
 737	Numéro
+760	Pays étrangers autorisés
+761	Aucun : touchez pour choisir les pays qui peuvent vous appeler
+762	et {0} autres

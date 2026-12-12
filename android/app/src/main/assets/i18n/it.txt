@@ -634,3 +634,6 @@
 735	Incolla
 736	Negli appunti non c'è un numero
 737	Numero
+760	Paesi esteri consentiti
+761	Nessuno: tocca per scegliere i paesi che possono chiamarti
+762	e altri {0}

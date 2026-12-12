@@ -634,3 +634,6 @@
 735	Pegar
 736	No hay ningún número en el portapapeles
 737	Número
+760	Países extranjeros permitidos
+761	Ninguno: toca para elegir los países que pueden llamarte
+762	y {0} más

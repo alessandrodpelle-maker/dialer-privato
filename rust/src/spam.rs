@@ -24,6 +24,8 @@ pub struct Rules {
     pub block_hidden: bool,
     pub block_unknown: bool,
     pub block_foreign: bool,
+    /// Prefissi internazionali (senza `+`) dei paesi esteri che passano anche con `block_foreign`.
+    pub foreign_allowed: Vec<String>,
     /// Blocca i call center (0843 e 0844).
     pub block_telemarketing: bool,
     /// Prefisso internazionale di casa, senza `+` (es. "39").
@@ -125,7 +127,14 @@ pub fn verdict(number: &str, in_contacts: bool, hidden: bool, rules: &Rules) -> 
     }
     if rules.block_foreign && !rules.home_cc.is_empty() {
         let n = normalize(number);
-        if n.starts_with('+') && !n[1..].starts_with(rules.home_cc.trim_start_matches('+')) {
+        let allowed = |cc: &str| {
+            let cc = cc.trim().trim_start_matches('+');
+            !cc.is_empty() && n[1..].starts_with(cc)
+        };
+        if n.starts_with('+')
+            && !allowed(&rules.home_cc)
+            && !rules.foreign_allowed.iter().any(|cc| allowed(cc))
+        {
             return Verdict::Foreign;
         }
     }
@@ -242,7 +251,17 @@ mod tests {
         r.block_foreign = true;
         assert_eq!(verdict("+44 20 7946 0000", false, false, &r), Verdict::Foreign);
         assert_eq!(verdict("+44 20 7946 0000", true, false, &r), Verdict::Allow);
+        // paesi esteri consentiti: passano il blocco degli esteri, gli altri no
+        r.foreign_allowed = vec!["44".into(), "+33".into(), "".into()];
+        assert_eq!(verdict("+44 20 7946 0000", false, false, &r), Verdict::Allow);
+        assert_eq!(verdict("0033 1 23456789", false, false, &r), Verdict::Allow);
+        assert_eq!(verdict("+49 30 1234567", false, false, &r), Verdict::Foreign);
+        r.block_list.push("+4420*".into());
+        assert_eq!(verdict("+44 20 7946 0000", false, false, &r), Verdict::Listed); // le liste valgono ancora
+        r.block_list.pop();
         r.block_unknown = true;
+        assert_eq!(verdict("+44 20 7946 0000", false, false, &r), Verdict::Unknown); // non scavalca "non in rubrica"
+        r.foreign_allowed.clear();
         assert_eq!(verdict("+39 333 7654321", false, false, &r), Verdict::Unknown);
         assert_eq!(verdict("+39 333 7654321", true, false, &r), Verdict::Allow);
     }
