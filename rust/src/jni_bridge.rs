@@ -339,6 +339,7 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_spamVerdict<'l>(
     block_hidden: jboolean,
     block_unknown: jboolean,
     block_foreign: jboolean,
+    foreign_allowed: JString<'l>,
     block_telemarketing: jboolean,
     home_cc: JString<'l>,
     block_list: JString<'l>,
@@ -349,6 +350,11 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_spamVerdict<'l>(
         block_hidden: block_hidden == JNI_TRUE,
         block_unknown: block_unknown == JNI_TRUE,
         block_foreign: block_foreign == JNI_TRUE,
+        foreign_allowed: jstr(&mut env, &foreign_allowed)
+            .split([',', ' ', '\n'])
+            .filter(|c| !c.trim().is_empty())
+            .map(str::to_string)
+            .collect(),
         block_telemarketing: block_telemarketing == JNI_TRUE,
         home_cc: jstr(&mut env, &home_cc),
         block_list: crate::spam::Rules::parse_list(&jstr(&mut env, &block_list)),

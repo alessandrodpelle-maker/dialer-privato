@@ -634,3 +634,6 @@
 735	Colar
 736	Não há nenhum número na área de transferência
 737	Número
+760	Países estrangeiros permitidos
+761	Nenhum: toque para escolher os países que podem ligar para você
+762	e mais {0}

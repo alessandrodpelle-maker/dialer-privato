@@ -120,6 +120,12 @@ class Prefs(private val ctx: Context) {
     /** Call center italiani: prefissi 0843 (sondaggi) e 0844 (telemarketing), bloccati di default. */
     var blockTelemarketing get() = bool("spam_callcenter", true); set(v) = setBool("spam_callcenter", v)
     var blockForeign get() = bool("spam_foreign", false); set(v) = setBool("spam_foreign", v)
+    /** Paesi esteri che passano anche con "Blocca numeri esteri": codici ISO separati da virgola. */
+    var foreignAllowed: Set<String>
+        get() = str("spam_foreign_allow", "").split(',').filter { it.length == 2 }.toSet()
+        set(v) = setStr("spam_foreign_allow", v.sorted().joinToString(","))
+    /** Prefissi (senza +) dei paesi esteri consentiti, per il filtro in Rust. */
+    val foreignAllowedCodes get() = foreignAllowed.mapNotNull { Country.codeOf(it) }.distinct().joinToString(",")
     /** I numeri in rubrica passano sempre, prima di qualunque regola o lista (attivo di default). */
     var neverBlockContacts get() = bool("spam_contacts_pass", true); set(v) = setBool("spam_contacts_pass", v)
     /** 0 rifiuta, 1 silenzia, 2 solo segnala ("Sospetto spam") */

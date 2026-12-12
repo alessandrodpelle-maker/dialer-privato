@@ -62,7 +62,7 @@ class SpamScreeningService : CallScreeningService() {
         var verdict = runCatching {
             NativeCore.spamVerdict(
                 number, inContacts, hidden,
-                prefs.blockHidden, prefs.unknownMode == 2, prefs.blockForeign, prefs.blockTelemarketing,
+                prefs.blockHidden, prefs.unknownMode == 2, prefs.blockForeign, prefs.foreignAllowedCodes, prefs.blockTelemarketing,
                 prefs.countryCode, prefs.spamList + "\n" + SpamLists.combined(this), prefs.spamAllow,
             )
         }.getOrDefault(0)

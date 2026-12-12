@@ -634,3 +634,6 @@
 735	Einfügen
 736	In der Zwischenablage ist keine Nummer
 737	Nummer
+760	Erlaubte Länder im Ausland
+761	Keine: tippen, um die Länder zu wählen, die dich anrufen dürfen
+762	und {0} weitere

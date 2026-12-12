@@ -634,3 +634,6 @@
 735	Paste
 736	There's no number in the clipboard
 737	Number
+760	Allowed foreign countries
+761	None: tap to choose the countries that can call you
+762	and {0} more
