@@ -264,12 +264,19 @@ def scroll_down():
 
 
 def tap_key(d, wait=0.3):
-    """Tasto del tastierino: il nodo più in basso con quel testo (sopra c'è il numero composto)."""
-    keys = [n for n in nodes() if (n.get("text") or "") == d]
+    """Tasto del tastierino: il nodo più largo con quel testo. Non basta "il più in basso": dietro al
+    tastierino la ricerca T9 ha testi piccoli con la stessa cifra, che su Android 15 finiscono più in
+    basso del tasto (si toccava "1" al posto di "3")."""
+    # il numero composto (EditText) può avere lo stesso testo ed è più largo: escluso
+    keys = [n for n in nodes() if (n.get("text") or "") == d and "EditText" not in (n.get("class") or "")]
     if not keys:
         print(f"  ! tasto non trovato: {d}")
         return False
-    x, y = center(max(keys, key=lambda n: center(n)[1]))
+
+    def width(n):
+        a, _, c, _ = map(int, re.findall(r"\d+", n.get("bounds")))
+        return c - a
+    x, y = center(max(keys, key=lambda n: (width(n), center(n)[1])))
     sh(f"input tap {x} {y}")
     time.sleep(wait)
     return True
