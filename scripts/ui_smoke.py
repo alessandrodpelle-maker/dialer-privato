@@ -896,7 +896,7 @@ def settings_080():
 
 
 def recordings_080():
-    """0.8.0: ricerca e nota nelle registrazioni."""
+    """0.8.0: ricerca e nota nelle registrazioni (0.11.0: anche il nome, che diventa il titolo)."""
     sh(f"am start -W -n {PKG}/.MainActivity")
     time.sleep(2)
     tap("Altre opzioni", desc=True)
@@ -906,11 +906,11 @@ def recordings_080():
         x, y = rows[0]
         sh(f"input swipe {x} {y} {x} {y} 900")
         time.sleep(1.5)
-        if tap("Aggiungi una nota", exact=True, wait=1.5):
+        if tap("Aggiungi nome o nota", exact=True, wait=1.5):
             sh("input text preventivo")
             tap("Salva", wait=1.5, required=False) or tap("SALVA", wait=1.5, required=False)
         else:
-            failures.append("voce Aggiungi una nota assente")
+            failures.append("voce Aggiungi nome o nota assente")
     if tap("Cerca per nome, numero, data o nota", exact=True, wait=1):
         sh("input text preventivo")
         time.sleep(1.5)
@@ -1288,8 +1288,9 @@ def recents_row(num):
 
 
 def block_from_recents():
-    """Blocco rapido dai Recenti: pressione lunga, icona Blocca, conferma; "Bloccato" nella riga,
-    il numero non squilla più; poi "Sblocca numero" dal menu della riga e squilla di nuovo."""
+    """Blocco rapido dai Recenti: pressione lunga, icona Blocca, durata "Per 24 ore"; "Bloccato" nella riga,
+    il numero non squilla più e in Numeri bloccati si legge quando si sblocca da solo;
+    poi "Sblocca numero" dal menu della riga e squilla di nuovo."""
     def expect(cond, what):
         print(f"  {'ok' if cond else 'NO'}: {what}")
         if not cond:
@@ -1315,13 +1316,25 @@ def block_from_recents():
     sh(f"input swipe {x} {y} {x} {y} 900")  # pressione lunga: selezione
     time.sleep(1.5)
     expect(tap("Blocca i numeri selezionati", desc=True, wait=1.5), "icona Blocca nella barra di selezione")
-    expect(tap("Blocca", exact=True, wait=2) or tap("BLOCCA", exact=True, wait=2), "conferma del blocco")
+    expect(tap("Per 24 ore", exact=True, wait=2), "scelta della durata del blocco (Per 24 ore)")
     time.sleep(2)
     shot("31-bloccato-dai-recenti")
     expect(any(t.startswith("Bloccato") for t in texts()), "\"Bloccato\" nella riga dei Recenti")
     ringing, _, _ = simulated_call(num)
     expect(not ringing, "numero bloccato non squilla")
     hang_up(num)
+
+    # blocco a tempo: l'elenco dei bloccati dice quando si sblocca da solo
+    timed = False
+    if open_security() and find_scrolling("Numeri bloccati", exact=True):
+        time.sleep(1)
+        for i in range(5):
+            if any(t.startswith("Si sblocca da solo") for t in texts()):
+                timed = True
+                break
+            scroll_down()
+    shot("32-blocco-a-tempo")
+    expect(timed, "\"Si sblocca da solo\" in Numeri bloccati")
 
     open_recents()
     row = recents_row(num)
@@ -1403,6 +1416,26 @@ def main(apk, fallback=None):
         tap("Cancella", desc=True)
         back()
     step("tastierino", dialpad)
+
+    def premium_warning():
+        # 0.11.0: prima di un numero a sovrapprezzo l'app chiede conferma (attiva di default).
+        # Con +39 vale anche se la SIM dell'emulatore è americana. "Annulla": nessuna chiamata parte.
+        sh(f"am start -W -a android.intent.action.DIAL -d tel:+39892123 -n {PKG}/.MainActivity")
+        time.sleep(3)
+        if not tap("Chiama", desc=True, wait=2):
+            failures.append("tastierino: tasto Chiama senza descrizione")
+            return
+        shot("03-avviso-sovrapprezzo")
+        if "Numero a pagamento" not in texts():
+            failures.append("avviso sovrapprezzo non mostrato per +39892123")
+            end_all_calls()
+            return
+        if not (tap("Annulla", exact=True, wait=2, required=False) or tap("ANNULLA", exact=True, wait=2)):
+            failures.append("avviso sovrapprezzo senza pulsante Annulla")
+        if telecom_calls():
+            failures.append("chiamata partita dopo Annulla nell'avviso sovrapprezzo")
+            end_all_calls()
+    step("avviso numeri a sovrapprezzo", premium_warning)
 
     def settings():
         tap("Altre opzioni", desc=True)

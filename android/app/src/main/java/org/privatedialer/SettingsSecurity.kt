@@ -119,10 +119,13 @@ internal fun SettingsActivity.blocked() {
     row(tr("Aggiungi un numero"), null, R.drawable.ic_block) {
         editText(tr("Blocca numero"), "", false, tr("Numero di telefono")) { if (it.isNotBlank()) Blocked.add(this, it.trim()) }
     }
+    Blocked.expire(this)
     Blocked.list(this).forEach { e ->
-        row(e.number, tr("Tocca per sbloccare"), R.drawable.ic_phone_locked) {
+        val until = Blocked.until(this, e.number)
+        val sub = if (until != null) tr("Si sblocca da solo {0}. Tocca per sbloccare ora", Blocked.untilLabel(this, until)) else tr("Tocca per sbloccare")
+        row(e.number, sub, R.drawable.ic_phone_locked) {
             AlertDialog.Builder(this).setMessage(tr("Sbloccare {0}?", e.number))
-                .setPositiveButton(tr("Sblocca")) { _, _ -> Blocked.remove(this, e.id); build() }
+                .setPositiveButton(tr("Sblocca")) { _, _ -> Blocked.remove(this, e.id); Blocked.setTimer(this, e.number, 0); build() }
                 .setNegativeButton(tr("Annulla"), null).show()
         }
     }
@@ -140,6 +143,9 @@ internal fun SettingsActivity.spam() {
         else tr("Nome di negozi e uffici da OpenStreetMap, cercato sul telefono"),
         { prefs.businessIds }, iconRes = R.drawable.ic_store
     ) { prefs.businessIds = it }
+
+    header(tr("Chiamate in uscita"))
+    switchRow(tr("Avvisa prima dei numeri a pagamento"), tr("Chiede conferma prima di chiamare un numero italiano a sovrapprezzo (892, 893, 894, 895, 899, da 1240 a 1299)"), { prefs.premiumWarn }, iconRes = R.drawable.ic_warning) { prefs.premiumWarn = it }
 
     header(tr("Regole"))
     switchRow(tr("Non bloccare mai i contatti"), tr("I numeri in rubrica passano sempre, anche se sono esteri o in una lista antispam"), { prefs.neverBlockContacts }, on, iconRes = R.drawable.ic_verified_user) { prefs.neverBlockContacts = it }

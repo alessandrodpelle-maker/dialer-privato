@@ -548,9 +548,6 @@
 557	Cerca per nome, numero, data o nota
 558	Nessun risultato
 559	{0} di {1} registrazioni
-560	{0} registrazioni · {1} MB · tieni premuto per nota o eliminazione
-561	Aggiungi una nota
-562	Modifica la nota
 563	Es. preventivo, appuntamento, numero di pratica
 564	Nota
 565	Non disturbare programmato
@@ -621,7 +618,6 @@
 722	Nessun numero da bloccare
 723	Vuoi bloccare 1 numero?
 724	Vuoi bloccare {0} numeri?
-725	Blocca
 726	1 numero bloccato
 727	{0} numeri bloccati
 728	Numero bloccato
@@ -634,8 +630,25 @@
 735	Incolla
 736	Negli appunti non c'è un numero
 737	Numero
+738	Su alcuni telefoni, per esempio diversi Samsung, il produttore blocca il microfono durante le chiamate: le registrazioni restano mute anche con il connettore attivo. Su questi telefoni si può registrare solo in modalità root.
+739	⚠ L'ultima registrazione è risultata muta. Se succede a ogni chiamata, questo telefono blocca la registrazione senza root.
 760	Paesi esteri consentiti
 761	Nessuno: tocca per scegliere i paesi che possono chiamarti
 762	e altri {0}
-738	Su alcuni telefoni, per esempio diversi Samsung, il produttore blocca il microfono durante le chiamate: le registrazioni restano mute anche con il connettore attivo. Su questi telefoni si può registrare solo in modalità root.
-739	⚠ L'ultima registrazione è risultata muta. Se succede a ogni chiamata, questo telefono blocca la registrazione senza root.
+763	Per sempre
+764	Per 24 ore
+765	Per 7 giorni
+766	il {0} alle {1}
+767	Numero bloccato: si sblocca da solo {0}
+768	Si sblocca da solo {0}. Tocca per sbloccare ora
+780	{0} registrazioni · {1} MB · tieni premuto per nome, nota o eliminazione
+781	Aggiungi nome o nota
+782	Modifica nome e nota
+783	Es. Preventivo caldaia
+784	Nome e nota
+900	Chiamate in uscita
+901	Avvisa prima dei numeri a pagamento
+902	Chiede conferma prima di chiamare un numero italiano a sovrapprezzo (892, 893, 894, 895, 899, da 1240 a 1299)
+903	Numero a pagamento
+904	{0} è un numero a sovrapprezzo: la chiamata può costare fino a 1,50 € al minuto più lo scatto alla risposta.\n\nSe l'hai trovato in un SMS, in una segreteria o in una chiamata persa che non aspettavi, potrebbe essere una truffa.
+905	Chiama lo stesso

@@ -548,9 +548,6 @@
 557	Search by name, number, date or note
 558	No results
 559	{0} of {1} recordings
-560	{0} recordings · {1} MB · long-press for note or delete
-561	Add a note
-562	Edit the note
 563	E.g. quote, appointment, case number
 564	Note
 565	Scheduled do not disturb
@@ -621,7 +618,6 @@
 722	No numbers to block
 723	Block 1 number?
 724	Block {0} numbers?
-725	Block
 726	1 number blocked
 727	{0} numbers blocked
 728	Number blocked
@@ -634,8 +630,25 @@
 735	Paste
 736	There's no number in the clipboard
 737	Number
+738	On some phones, for example several Samsung models, the manufacturer blocks the microphone during calls: recordings stay silent even with the connector on. On these phones you can only record in root mode.
+739	⚠ The last recording was silent. If this happens on every call, this phone blocks recording without root.
 760	Allowed foreign countries
 761	None: tap to choose the countries that can call you
 762	and {0} more
-738	On some phones, for example several Samsung models, the manufacturer blocks the microphone during calls: recordings stay silent even with the connector on. On these phones you can only record in root mode.
-739	⚠ The last recording was silent. If this happens on every call, this phone blocks recording without root.
+763	Forever
+764	For 24 hours
+765	For 7 days
+766	on {0} at {1}
+767	Number blocked: it unblocks itself {0}
+768	Unblocks itself {0}. Tap to unblock now
+780	{0} recordings · {1} MB · long-press for name, note or delete
+781	Add name or note
+782	Edit name and note
+783	E.g. Boiler quote
+784	Name and note
+900	Outgoing calls
+901	Warn before premium-rate numbers
+902	Asks for confirmation before calling an Italian premium-rate number (892, 893, 894, 895, 899, 1240 to 1299)
+903	Premium-rate number
+904	{0} is a premium-rate number: the call can cost up to €1.50 per minute plus a connection fee.\n\nIf you found it in a text message, a voicemail or a missed call you weren't expecting, it could be a scam.
+905	Call anyway

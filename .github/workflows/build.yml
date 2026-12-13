@@ -5,7 +5,6 @@ on:
     # documentazione e configurazioni che non cambiano l'app: nessuna nuova build/release
     paths-ignore:
       - "README.md"
-      - "liste/**"
       - ".github/dependabot.yml"
   workflow_dispatch:
     inputs:

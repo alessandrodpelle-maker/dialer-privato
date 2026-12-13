@@ -147,6 +147,7 @@ object Data {
 
     /** "Bloccato" sui numeri della lista di blocco del telefono (una sola lettura della lista). */
     private fun markBlocked(app: Context, recents: List<RecentCall>) {
+        runCatching { Blocked.expire(app) }
         val keys = Blocked.list(app).mapTo(HashSet()) { key(it.number) }.apply { remove("") }
         if (keys.isEmpty()) return
         recents.forEach { r -> if (r.number.isNotEmpty() && key(r.number) in keys) r.blocked = true }

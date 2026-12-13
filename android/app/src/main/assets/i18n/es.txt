@@ -548,9 +548,6 @@
 557	Buscar por nombre, número, fecha o nota
 558	Sin resultados
 559	{0} de {1} grabaciones
-560	{0} grabaciones · {1} MB · mantén pulsado para nota o eliminar
-561	Añadir una nota
-562	Editar la nota
 563	Ej. presupuesto, cita, número de expediente
 564	Nota
 565	No molestar programado
@@ -621,7 +618,6 @@
 722	No hay números que bloquear
 723	¿Bloquear 1 número?
 724	¿Bloquear {0} números?
-725	Bloquear
 726	1 número bloqueado
 727	{0} números bloqueados
 728	Número bloqueado
@@ -634,8 +630,25 @@
 735	Pegar
 736	No hay ningún número en el portapapeles
 737	Número
+738	En algunos teléfonos, por ejemplo varios modelos Samsung, el fabricante bloquea el micrófono durante las llamadas: las grabaciones quedan mudas aunque el conector esté activado. En estos teléfonos solo se puede grabar en modo root.
+739	⚠ La última grabación quedó muda. Si ocurre en todas las llamadas, este teléfono bloquea la grabación sin root.
 760	Países extranjeros permitidos
 761	Ninguno: toca para elegir los países que pueden llamarte
 762	y {0} más
-738	En algunos teléfonos, por ejemplo varios modelos Samsung, el fabricante bloquea el micrófono durante las llamadas: las grabaciones quedan mudas aunque el conector esté activado. En estos teléfonos solo se puede grabar en modo root.
-739	⚠ La última grabación quedó muda. Si ocurre en todas las llamadas, este teléfono bloquea la grabación sin root.
+763	Para siempre
+764	Durante 24 horas
+765	Durante 7 días
+766	el {0} a las {1}
+767	Número bloqueado: se desbloquea solo {0}
+768	Se desbloquea solo {0}. Toca para desbloquear ahora
+780	{0} grabaciones · {1} MB · mantén pulsado para nombre, nota o eliminar
+781	Añadir nombre o nota
+782	Editar nombre y nota
+783	Ej. Presupuesto caldera
+784	Nombre y nota
+900	Llamadas salientes
+901	Avisar antes de números de tarificación especial
+902	Pide confirmación antes de llamar a un número italiano de tarificación especial (892, 893, 894, 895, 899, de 1240 a 1299)
+903	Número de pago
+904	{0} es un número de tarificación especial: la llamada puede costar hasta 1,50 € por minuto más el establecimiento de llamada.\n\nSi lo has encontrado en un SMS, en el buzón de voz o en una llamada perdida que no esperabas, podría ser una estafa.
+905	Llamar de todos modos

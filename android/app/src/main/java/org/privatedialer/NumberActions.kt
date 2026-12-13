@@ -59,7 +59,9 @@ object NumberActions {
             if (blocked) {
                 items += MenuEntry(R.drawable.ic_lock_open, tr("Sblocca numero")) { unblock(a, number); onChanged() }
             } else {
-                items += MenuEntry(R.drawable.ic_block, tr("Blocca numero")) { block(a, number, report = false); onChanged() }
+                items += MenuEntry(R.drawable.ic_block, tr("Blocca numero")) {
+                    a.chooseBlockDuration(tr("Blocca numero")) { hours -> block(a, number, report = false, hours = hours); onChanged() }
+                }
                 items += MenuEntry(R.drawable.ic_report, tr("Segnala come spam e blocca")) { block(a, number, report = true); onChanged() }
             }
         }
@@ -80,14 +82,15 @@ object NumberActions {
      * Blocca il numero nella lista di blocco del telefono; con [report] lo aggiunge anche
      * all'elenco spam personale, così il filtro lo ferma anche senza la lista di sistema.
      */
-    private fun block(a: BaseActivity, number: String, report: Boolean) {
-        val ok = Blocked.isBlocked(a, number) || Blocked.add(a, number)
+    private fun block(a: BaseActivity, number: String, report: Boolean, hours: Int = 0) {
+        val ok = Blocked.isBlocked(a, number) || Blocked.add(a, number, Blocked.untilFor(hours))
         if (report) {
             val p = Prefs(a)
             if (!listed(p.spamList, number)) p.spamList = p.spamList.trimEnd() + "\n" + NativeCore.normalize(number) + "\n"
         }
         val msg = when {
             report -> tr("Aggiunto all'elenco spam")
+            ok && hours > 0 -> tr("Numero bloccato: si sblocca da solo {0}", Blocked.untilLabel(a, Blocked.untilFor(hours)))
             ok -> tr("Numero bloccato")
             else -> tr("Funziona quando il dialer è l'app Telefono predefinita.")
         }
@@ -97,6 +100,7 @@ object NumberActions {
     /** Toglie il numero dalla lista di blocco e dall'elenco spam personale; avvisa se un prefisso o una lista lo ferma ancora. */
     private fun unblock(a: BaseActivity, number: String) {
         Blocked.list(a).filter { NativeCore.sameNumber(it.number, number) }.forEach { Blocked.remove(a, it.id) }
+        Blocked.setTimer(a, number, 0)
         val p = Prefs(a)
         if (listed(p.spamList, number)) p.spamList = p.spamList.lineSequence().filterNot { isEntryFor(it, number) }.joinToString("\n")
         val still = p.spamEnabled && runCatching {

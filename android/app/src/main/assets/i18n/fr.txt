@@ -548,9 +548,6 @@
 557	Rechercher par nom, numéro, date ou note
 558	Aucun résultat
 559	{0} enregistrements sur {1}
-560	{0} enregistrements · {1} Mo · appui long pour note ou suppression
-561	Ajouter une note
-562	Modifier la note
 563	Ex. devis, rendez-vous, numéro de dossier
 564	Note
 565	Ne pas déranger programmé
@@ -621,7 +618,6 @@
 722	Aucun numéro à bloquer
 723	Bloquer 1 numéro ?
 724	Bloquer {0} numéros ?
-725	Bloquer
 726	1 numéro bloqué
 727	{0} numéros bloqués
 728	Numéro bloqué
@@ -634,8 +630,25 @@
 735	Coller
 736	Aucun numéro dans le presse-papiers
 737	Numéro
+738	Sur certains téléphones, par exemple plusieurs modèles Samsung, le fabricant bloque le micro pendant les appels : les enregistrements restent muets même avec le connecteur activé. Sur ces téléphones, l'enregistrement n'est possible qu'en mode root.
+739	⚠ Le dernier enregistrement était muet. Si cela arrive à chaque appel, ce téléphone bloque l'enregistrement sans root.
 760	Pays étrangers autorisés
 761	Aucun : touchez pour choisir les pays qui peuvent vous appeler
 762	et {0} autres
-738	Sur certains téléphones, par exemple plusieurs modèles Samsung, le fabricant bloque le micro pendant les appels : les enregistrements restent muets même avec le connecteur activé. Sur ces téléphones, l'enregistrement n'est possible qu'en mode root.
-739	⚠ Le dernier enregistrement était muet. Si cela arrive à chaque appel, ce téléphone bloque l'enregistrement sans root.
+763	Pour toujours
+764	Pendant 24 heures
+765	Pendant 7 jours
+766	le {0} à {1}
+767	Numéro bloqué : il sera débloqué automatiquement {0}
+768	Débloqué automatiquement {0}. Appuyez pour débloquer maintenant
+780	{0} enregistrements · {1} Mo · appui long pour nom, note ou suppression
+781	Ajouter un nom ou une note
+782	Modifier le nom et la note
+783	Ex. Devis chaudière
+784	Nom et note
+900	Appels sortants
+901	Avertir avant les numéros surtaxés
+902	Demande une confirmation avant d'appeler un numéro surtaxé italien (892, 893, 894, 895, 899, de 1240 à 1299)
+903	Numéro surtaxé
+904	{0} est un numéro surtaxé : l'appel peut coûter jusqu'à 1,50 € par minute plus des frais de connexion.\n\nSi vous l'avez trouvé dans un SMS, une messagerie vocale ou un appel manqué inattendu, il pourrait s'agir d'une arnaque.
+905	Appeler quand même

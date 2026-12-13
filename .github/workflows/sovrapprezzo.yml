@@ -1,0 +1,47 @@
+name: Controllo numeri a sovrapprezzo
+
+# Una volta al mese cerca le nuove delibere AGCOM CIR (Piano di numerazione). Se una parla di
+# sovrapprezzo o di numerazioni 89x / 12xy apre una segnalazione: la lista
+# liste/italia-sovrapprezzo.txt si aggiorna a mano, con una PR, e entra nell'app alla build successiva.
+on:
+  schedule:
+    - cron: "17 6 1 * *" # il 1° di ogni mese
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/sovrapprezzo.yml"
+      - "scripts/check_agcom.py"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  controllo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strumenti PDF
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - name: Cerca nuove delibere AGCOM
+        id: agcom
+        run: python3 scripts/check_agcom.py
+      - name: Apri una segnalazione
+        # sulle PR solo la prova del controllo, niente segnalazioni
+        if: github.event_name != 'pull_request' && steps.agcom.outputs.latest != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.agcom.outputs.latest }}
+          BODY: ${{ steps.agcom.outputs.body }}
+        run: |
+          TITLE="Numeri a sovrapprezzo: nuove delibere AGCOM da controllare (fino a ${LATEST})"
+          if gh issue list --repo "$GITHUB_REPOSITORY" --state all --search "\"${TITLE}\" in:title" --json title --jq '.[].title' | grep -qxF "$TITLE"; then
+            echo "segnalazione già aperta: $TITLE"; exit 0
+          fi
+          printf '%s\n\n%s\n\n%s\n' \
+            "Il controllo mensile ha trovato delibere AGCOM che potrebbero cambiare i numeri a sovrapprezzo:" \
+            "$BODY" \
+            "Da fare: leggere le delibere, aggiornare liste/italia-sovrapprezzo.txt (anche la riga \"controllate fino a\") con una PR. La lista aggiornata entra nell'app alla release successiva." \
+            > body.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file body.md

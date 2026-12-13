@@ -100,6 +100,9 @@
             android:exported="false"
             android:foregroundServiceType="microphone|phoneCall" />
 
+        <!-- Sveglia dei blocchi a tempo (24 ore, 7 giorni): solo interna all'app. -->
+        <receiver android:name=".BlockExpiryReceiver" android:exported="false" />
+
         <!-- Connettore per registrare in modalità stock (vedi RecorderConnector.kt). -->
         <service
             android:name=".RecorderConnector"
