@@ -67,6 +67,8 @@ object NativeCore {
         blockHidden: Boolean,
         blockUnknown: Boolean,
         blockForeign: Boolean,
+        /** Prefissi dei paesi esteri sempre consentiti, separati da virgola (es. "44,33"). */
+        foreignAllowed: String,
         blockTelemarketing: Boolean,
         homeCc: String,
         blockList: String,

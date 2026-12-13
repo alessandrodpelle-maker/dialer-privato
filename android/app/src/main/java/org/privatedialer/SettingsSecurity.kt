@@ -148,6 +148,7 @@ internal fun SettingsActivity.spam() {
     if (on) choice(tr("Numeri non in rubrica"), listOf(0 to tr("Fanno squillare il telefono"), 1 to tr("Silenziati: niente squillo, restano nei Recenti"), 2 to tr("Bloccati: passano solo i tuoi contatti")), prefs.unknownMode, iconRes = R.drawable.ic_person_off) { prefs.unknownMode = it }
     else row(tr("Numeri non in rubrica"), null, R.drawable.ic_person_off, null)
     switchRow(tr("Blocca numeri esteri"), tr("Numeri con prefisso diverso da +{0}", prefs.countryCode), { prefs.blockForeign }, on, iconRes = R.drawable.ic_public) { prefs.blockForeign = it }
+    if (prefs.blockForeign) row(tr("Paesi esteri consentiti"), foreignAllowedLabel(), R.drawable.ic_check_circle, if (on) ({ pickForeignAllowed() }) else null)
     switchRow(tr("Numeri falsificati"), tr("Quando la verifica dell'operatore (STIR/SHAKEN) fallisce. Nessun dato esce dal telefono"), { prefs.flagSpoofed }, on, iconRes = R.drawable.ic_gpp_bad) { prefs.flagSpoofed = it }
     switchRow(tr("Prefissi esteri a rischio"), tr("Chiamate \"squillo e riattacca\" da paesi spesso usati per truffe"), { prefs.flagRiskyPrefixes }, on, iconRes = R.drawable.ic_warning) { prefs.flagRiskyPrefixes = it }
     if (prefs.flagRiskyPrefixes) row(tr("Modifica prefissi a rischio"), null, iconRes = R.drawable.ic_edit) {
@@ -196,6 +197,29 @@ internal fun SettingsActivity.spam() {
     choice(tr("Cosa fare con lo spam"), listOf(0 to tr("Rifiuta la chiamata"), 1 to tr("Lascia squillare in silenzio, con \"Sospetto spam\""), 2 to tr("Fai squillare, mostrando \"Sospetto spam\"")), prefs.spamAction, iconRes = R.drawable.ic_pan_tool) { prefs.spamAction = it }
     switchRow(tr("Non registrare nella cronologia"), tr("Le chiamate rifiutate non compaiono nei Recenti"), { prefs.spamSkipLog }, on && prefs.spamAction == 0, iconRes = R.drawable.ic_history_off) { prefs.spamSkipLog = it }
     switchRow(tr("Avvisa delle chiamate bloccate"), tr("Notifica silenziosa"), { prefs.spamNotify }, on && prefs.spamAction == 0, iconRes = R.drawable.ic_notifications) { prefs.spamNotify = it }
+}
+
+internal fun SettingsActivity.foreignAllowedLabel(): String {
+    val names = prefs.foreignAllowed.map { Country.name(it) }.sorted()
+    return when {
+        names.isEmpty() -> tr("Nessuno: tocca per scegliere i paesi che possono chiamarti")
+        names.size <= 3 -> names.joinToString(", ")
+        else -> names.take(2).joinToString(", ") + " " + tr("e altri {0}", names.size - 2)
+    }
+}
+
+/** Paesi esteri che passano il blocco degli esteri (scelta multipla; le altre regole valgono ancora). */
+internal fun SettingsActivity.pickForeignAllowed() {
+    val home = prefs.countryCode
+    val list = Country.all().filter { it.third != home }
+    val checked = list.map { it.first in prefs.foreignAllowed }.toBooleanArray()
+    AlertDialog.Builder(this).setTitle(tr("Paesi esteri consentiti"))
+        .setMultiChoiceItems(list.map { "${it.second} (+${it.third})" }.toTypedArray(), checked) { _, i, c -> checked[i] = c }
+        .setPositiveButton(tr("Salva")) { _, _ ->
+            prefs.foreignAllowed = list.filterIndexed { i, _ -> checked[i] }.map { it.first }.toSet()
+            build()
+        }
+        .setNegativeButton(tr("Annulla"), null).show()
 }
 
 /** Aggiunge "<prefisso>*" all'elenco personale (almeno 3 cifre: un prefisso corto bloccherebbe troppo). */
