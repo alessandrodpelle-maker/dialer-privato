@@ -646,3 +646,9 @@
 782	Name und Notiz bearbeiten
 783	Z. B. Angebot Heizung
 784	Name und Notiz
+900	Ausgehende Anrufe
+901	Vor kostenpflichtigen Nummern warnen
+902	Fragt vor dem Anruf einer italienischen Mehrwertnummer nach (892, 893, 894, 895, 899, 1240 bis 1299)
+903	Kostenpflichtige Nummer
+904	{0} ist eine Mehrwertnummer: Der Anruf kann bis zu 1,50 € pro Minute plus Verbindungsentgelt kosten.\n\nWenn du sie in einer SMS, auf der Mailbox oder in einem unerwarteten verpassten Anruf gefunden hast, könnte es Betrug sein.
+905	Trotzdem anrufen

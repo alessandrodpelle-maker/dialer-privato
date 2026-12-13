@@ -646,3 +646,9 @@
 782	Modifier le nom et la note
 783	Ex. Devis chaudière
 784	Nom et note
+900	Appels sortants
+901	Avertir avant les numéros surtaxés
+902	Demande une confirmation avant d'appeler un numéro surtaxé italien (892, 893, 894, 895, 899, de 1240 à 1299)
+903	Numéro surtaxé
+904	{0} est un numéro surtaxé : l'appel peut coûter jusqu'à 1,50 € par minute plus des frais de connexion.\n\nSi vous l'avez trouvé dans un SMS, une messagerie vocale ou un appel manqué inattendu, il pourrait s'agir d'une arnaque.
+905	Appeler quand même

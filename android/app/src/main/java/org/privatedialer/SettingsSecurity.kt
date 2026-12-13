@@ -144,6 +144,9 @@ internal fun SettingsActivity.spam() {
         { prefs.businessIds }, iconRes = R.drawable.ic_store
     ) { prefs.businessIds = it }
 
+    header(tr("Chiamate in uscita"))
+    switchRow(tr("Avvisa prima dei numeri a pagamento"), tr("Chiede conferma prima di chiamare un numero italiano a sovrapprezzo (892, 893, 894, 895, 899, da 1240 a 1299)"), { prefs.premiumWarn }, iconRes = R.drawable.ic_warning) { prefs.premiumWarn = it }
+
     header(tr("Regole"))
     switchRow(tr("Non bloccare mai i contatti"), tr("I numeri in rubrica passano sempre, anche se sono esteri o in una lista antispam"), { prefs.neverBlockContacts }, on, iconRes = R.drawable.ic_verified_user) { prefs.neverBlockContacts = it }
     switchRow(tr("Blocca numeri nascosti"), tr("Chiamate con ID chiamante privato"), { prefs.blockHidden }, on, iconRes = R.drawable.ic_visibility_off) { prefs.blockHidden = it }

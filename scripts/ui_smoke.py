@@ -1417,6 +1417,26 @@ def main(apk, fallback=None):
         back()
     step("tastierino", dialpad)
 
+    def premium_warning():
+        # 0.11.0: prima di un numero a sovrapprezzo l'app chiede conferma (attiva di default).
+        # Con +39 vale anche se la SIM dell'emulatore è americana. "Annulla": nessuna chiamata parte.
+        sh(f"am start -W -a android.intent.action.DIAL -d tel:+39892123 -n {PKG}/.MainActivity")
+        time.sleep(3)
+        if not tap("Chiama", desc=True, wait=2):
+            failures.append("tastierino: tasto Chiama senza descrizione")
+            return
+        shot("03-avviso-sovrapprezzo")
+        if "Numero a pagamento" not in texts():
+            failures.append("avviso sovrapprezzo non mostrato per +39892123")
+            end_all_calls()
+            return
+        if not (tap("Annulla", exact=True, wait=2, required=False) or tap("ANNULLA", exact=True, wait=2)):
+            failures.append("avviso sovrapprezzo senza pulsante Annulla")
+        if telecom_calls():
+            failures.append("chiamata partita dopo Annulla nell'avviso sovrapprezzo")
+            end_all_calls()
+    step("avviso numeri a sovrapprezzo", premium_warning)
+
     def settings():
         tap("Altre opzioni", desc=True)
         tap("Impostazioni")

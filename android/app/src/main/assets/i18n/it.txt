@@ -646,3 +646,11 @@
 782	Modifica nome e nota
 783	Es. Preventivo caldaia
 784	Nome e nota
+738	Su alcuni telefoni, per esempio diversi Samsung, il produttore blocca il microfono durante le chiamate: le registrazioni restano mute anche con il connettore attivo. Su questi telefoni si può registrare solo in modalità root.
+739	⚠ L'ultima registrazione è risultata muta. Se succede a ogni chiamata, questo telefono blocca la registrazione senza root.
+900	Chiamate in uscita
+901	Avvisa prima dei numeri a pagamento
+902	Chiede conferma prima di chiamare un numero italiano a sovrapprezzo (892, 893, 894, 895, 899, da 1240 a 1299)
+903	Numero a pagamento
+904	{0} è un numero a sovrapprezzo: la chiamata può costare fino a 1,50 € al minuto più lo scatto alla risposta.\n\nSe l'hai trovato in un SMS, in una segreteria o in una chiamata persa che non aspettavi, potrebbe essere una truffa.
+905	Chiama lo stesso

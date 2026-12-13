@@ -136,6 +136,8 @@ class Prefs(private val ctx: Context) {
     var spamAllow get() = str("spam_allow", ""); set(v) = setStr("spam_allow", v)
     /** Blocchi a tempo: una riga "scadenza in ms<TAB>numero" per ogni numero da sbloccare da solo. */
     var blockedUntil get() = str("blocked_until", ""); set(v) = setStr("blocked_until", v)
+    /** Chiede conferma prima di chiamare un numero italiano a sovrapprezzo. */
+    var premiumWarn get() = bool("premium_warn", true); set(v) = setBool("premium_warn", v)
     /** Mostra il nome delle attività (database OpenStreetMap incluso). */
     var businessIds get() = bool("business_ids", true); set(v) = setBool("business_ids", v)
     /** Durata delle chiamate nell'elenco dei Recenti (spenta di default). */

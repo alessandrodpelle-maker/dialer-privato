@@ -646,3 +646,9 @@
 782	Edit name and note
 783	E.g. Boiler quote
 784	Name and note
+900	Outgoing calls
+901	Warn before premium-rate numbers
+902	Asks for confirmation before calling an Italian premium-rate number (892, 893, 894, 895, 899, 1240 to 1299)
+903	Premium-rate number
+904	{0} is a premium-rate number: the call can cost up to €1.50 per minute plus a connection fee.\n\nIf you found it in a text message, a voicemail or a missed call you weren't expecting, it could be a scam.
+905	Call anyway

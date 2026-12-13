@@ -646,3 +646,9 @@
 782	Editar nombre y nota
 783	Ej. Presupuesto caldera
 784	Nombre y nota
+900	Llamadas salientes
+901	Avisar antes de números de tarificación especial
+902	Pide confirmación antes de llamar a un número italiano de tarificación especial (892, 893, 894, 895, 899, de 1240 a 1299)
+903	Número de pago
+904	{0} es un número de tarificación especial: la llamada puede costar hasta 1,50 € por minuto más el establecimiento de llamada.\n\nSi lo has encontrado en un SMS, en el buzón de voz o en una llamada perdida que no esperabas, podría ser una estafa.
+905	Llamar de todos modos
