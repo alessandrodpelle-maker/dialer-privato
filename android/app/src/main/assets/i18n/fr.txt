@@ -548,9 +548,6 @@
 557	Rechercher par nom, numéro, date ou note
 558	Aucun résultat
 559	{0} enregistrements sur {1}
-560	{0} enregistrements · {1} Mo · appui long pour note ou suppression
-561	Ajouter une note
-562	Modifier la note
 563	Ex. devis, rendez-vous, numéro de dossier
 564	Note
 565	Ne pas déranger programmé
@@ -644,3 +641,8 @@
 766	le {0} à {1}
 767	Numéro bloqué : il sera débloqué automatiquement {0}
 768	Débloqué automatiquement {0}. Appuyez pour débloquer maintenant
+780	{0} enregistrements · {1} Mo · appui long pour nom, note ou suppression
+781	Ajouter un nom ou une note
+782	Modifier le nom et la note
+783	Ex. Devis chaudière
+784	Nom et note

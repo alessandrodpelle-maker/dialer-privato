@@ -548,9 +548,6 @@
 557	Nach Name, Nummer, Datum oder Notiz suchen
 558	Keine Ergebnisse
 559	{0} von {1} Aufnahmen
-560	{0} Aufnahmen · {1} MB · lange drücken für Notiz oder Löschen
-561	Notiz hinzufügen
-562	Notiz bearbeiten
 563	Z. B. Angebot, Termin, Aktenzeichen
 564	Notiz
 565	Geplantes Nicht stören
@@ -644,3 +641,8 @@
 766	am {0} um {1}
 767	Nummer blockiert: Sie wird {0} automatisch freigegeben
 768	Wird {0} automatisch freigegeben. Tippen, um jetzt freizugeben
+780	{0} Aufnahmen · {1} MB · lange drücken für Name, Notiz oder Löschen
+781	Name oder Notiz hinzufügen
+782	Name und Notiz bearbeiten
+783	Z. B. Angebot Heizung
+784	Name und Notiz

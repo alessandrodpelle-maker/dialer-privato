@@ -548,9 +548,6 @@
 557	Buscar por nombre, número, fecha o nota
 558	Sin resultados
 559	{0} de {1} grabaciones
-560	{0} grabaciones · {1} MB · mantén pulsado para nota o eliminar
-561	Añadir una nota
-562	Editar la nota
 563	Ej. presupuesto, cita, número de expediente
 564	Nota
 565	No molestar programado
@@ -644,3 +641,8 @@
 766	el {0} a las {1}
 767	Número bloqueado: se desbloquea solo {0}
 768	Se desbloquea solo {0}. Toca para desbloquear ahora
+780	{0} grabaciones · {1} MB · mantén pulsado para nombre, nota o eliminar
+781	Añadir nombre o nota
+782	Editar nombre y nota
+783	Ej. Presupuesto caldera
+784	Nombre y nota

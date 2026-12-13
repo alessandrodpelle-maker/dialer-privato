@@ -548,9 +548,6 @@
 557	Search by name, number, date or note
 558	No results
 559	{0} of {1} recordings
-560	{0} recordings · {1} MB · long-press for note or delete
-561	Add a note
-562	Edit the note
 563	E.g. quote, appointment, case number
 564	Note
 565	Scheduled do not disturb
@@ -644,3 +641,8 @@
 766	on {0} at {1}
 767	Number blocked: it unblocks itself {0}
 768	Unblocks itself {0}. Tap to unblock now
+780	{0} recordings · {1} MB · long-press for name, note or delete
+781	Add name or note
+782	Edit name and note
+783	E.g. Boiler quote
+784	Name and note

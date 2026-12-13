@@ -548,9 +548,6 @@
 557	Cerca per nome, numero, data o nota
 558	Nessun risultato
 559	{0} di {1} registrazioni
-560	{0} registrazioni · {1} MB · tieni premuto per nota o eliminazione
-561	Aggiungi una nota
-562	Modifica la nota
 563	Es. preventivo, appuntamento, numero di pratica
 564	Nota
 565	Non disturbare programmato
@@ -644,3 +641,8 @@
 766	il {0} alle {1}
 767	Numero bloccato: si sblocca da solo {0}
 768	Si sblocca da solo {0}. Tocca per sbloccare ora
+780	{0} registrazioni · {1} MB · tieni premuto per nome, nota o eliminazione
+781	Aggiungi nome o nota
+782	Modifica nome e nota
+783	Es. Preventivo caldaia
+784	Nome e nota

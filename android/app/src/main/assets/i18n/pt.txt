@@ -548,9 +548,6 @@
 557	Pesquisar por nome, número, data ou nota
 558	Sem resultados
 559	{0} de {1} gravações
-560	{0} gravações · {1} MB · toque longo para nota ou eliminar
-561	Adicionar uma nota
-562	Editar a nota
 563	Ex. orçamento, marcação, número de processo
 564	Nota
 565	Não incomodar programado
@@ -644,3 +641,8 @@
 766	em {0} às {1}
 767	Número bloqueado: será desbloqueado automaticamente {0}
 768	Desbloqueado automaticamente {0}. Toque para desbloquear agora
+780	{0} gravações · {1} MB · toque longo para nome, nota ou eliminar
+781	Adicionar nome ou nota
+782	Editar nome e nota
+783	Ex. Orçamento caldeira
+784	Nome e nota
