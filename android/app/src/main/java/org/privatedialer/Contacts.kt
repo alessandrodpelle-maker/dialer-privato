@@ -239,10 +239,19 @@ object Blocked {
         out
     }.getOrDefault(emptyList())
 
-    fun add(ctx: Context, number: String): Boolean = runCatching {
+    /**
+     * Blocca il numero; con [untilMs] > 0 si sblocca da solo a quell'ora (vedi [expire]).
+     * Un blocco senza scadenza toglie l'eventuale scadenza di prima per lo stesso numero.
+     */
+    fun add(ctx: Context, number: String, untilMs: Long = 0): Boolean = runCatching {
         val v = ContentValues().apply { put(BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER, number) }
         ctx.contentResolver.insert(BlockedNumberContract.BlockedNumbers.CONTENT_URI, v) != null
-    }.getOrDefault(false).also { if (it) rev++ }
+    }.getOrDefault(false).also {
+        if (it) {
+            rev++
+            setTimer(ctx, number, untilMs)
+        }
+    }
 
     fun remove(ctx: Context, id: Long) {
         runCatching {
@@ -256,6 +265,100 @@ object Blocked {
 
     fun isBlocked(ctx: Context, number: String) =
         runCatching { BlockedNumberContract.isBlocked(ctx, number) }.getOrDefault(false)
+
+    // ---------- blocchi a tempo ----------
+
+    /** Durate proposte quando si blocca un numero, in ore (0 = per sempre). */
+    val DURATIONS = listOf(24, 24 * 7, 0)
+
+    fun durationLabel(hours: Int) = when (hours) {
+        0 -> tr("Per sempre")
+        24 -> tr("Per 24 ore")
+        else -> tr("Per 7 giorni")
+    }
+
+    /** Scadenza in ms per un blocco di [hours] ore da adesso (0 = per sempre). */
+    fun untilFor(hours: Int) = if (hours <= 0) 0L else System.currentTimeMillis() + hours * 3_600_000L
+
+    private class Timer(val until: Long, val number: String)
+
+    private fun timers(p: Prefs): List<Timer> = p.blockedUntil.lineSequence().mapNotNull { l ->
+        val t = l.substringBefore('\t').toLongOrNull() ?: return@mapNotNull null
+        val n = l.substringAfter('\t', "").trim()
+        if (n.isEmpty()) null else Timer(t, n)
+    }.toList()
+
+    private fun save(p: Prefs, list: List<Timer>) {
+        p.blockedUntil = list.joinToString("\n") { "${it.until}\t${it.number.replace('\n', ' ')}" }
+    }
+
+    private fun same(a: String, b: String) = a == b || runCatching { NativeCore.sameNumber(a, b) }.getOrDefault(false)
+
+    /** Imposta (o toglie, con 0) la scadenza del blocco di [number] e riprogramma lo sblocco. */
+    @Synchronized
+    fun setTimer(ctx: Context, number: String, untilMs: Long) {
+        val p = Prefs(ctx)
+        val old = timers(p)
+        if (untilMs <= 0 && old.none { same(it.number, number) }) return
+        val list = old.filterNot { same(it.number, number) } + listOfNotNull(if (untilMs > 0) Timer(untilMs, number) else null)
+        save(p, list)
+        schedule(ctx, list.minOfOrNull { it.until })
+    }
+
+    /** "il 14/12/26 alle 09:30" per i messaggi e l'elenco dei bloccati. */
+    fun untilLabel(ctx: Context, ms: Long): String {
+        val d = java.util.Date(ms)
+        return tr("il {0} alle {1}", android.text.format.DateFormat.getDateFormat(ctx).format(d), android.text.format.DateFormat.getTimeFormat(ctx).format(d))
+    }
+
+    /** Ora in cui il numero si sbloccherà da solo, o null se il blocco è per sempre. */
+    fun until(ctx: Context, number: String): Long? = timers(Prefs(ctx)).firstOrNull { same(it.number, number) }?.until
+
+    /**
+     * Sblocca i numeri il cui blocco a tempo è scaduto e programma il prossimo controllo.
+     * Si chiama all'avvio dell'app, alla sveglia di [BlockExpiryReceiver] e prima di leggere i Recenti.
+     * Senza accesso alla lista di blocco (dialer non predefinito) non tocca niente e riprova la volta dopo.
+     */
+    @Synchronized
+    fun expire(ctx: Context) {
+        val p = Prefs(ctx)
+        val all = timers(p)
+        if (all.isEmpty()) return
+        if (!available(ctx)) return
+        val now = System.currentTimeMillis()
+        val current = list(ctx)
+        // le scadenze dei numeri già sbloccati a mano non servono più
+        val live = all.filter { t -> current.any { same(it.number, t.number) } }
+        val (due, keep) = live.partition { it.until <= now }
+        due.forEach { t -> current.filter { same(it.number, t.number) }.forEach { remove(ctx, it.id) } }
+        if (due.isNotEmpty()) android.util.Log.i("Dialer", "blocchi a tempo scaduti: ${due.size}")
+        if (keep.size != all.size) save(p, keep)
+        schedule(ctx, keep.minOfOrNull { it.until })
+    }
+
+    /** Sveglia non esatta (nessun permesso in più): basta che lo sblocco arrivi entro qualche minuto. */
+    private fun schedule(ctx: Context, at: Long?) {
+        val am = ctx.getSystemService(android.app.AlarmManager::class.java) ?: return
+        val pi = android.app.PendingIntent.getBroadcast(
+            ctx, 0, android.content.Intent(ctx, BlockExpiryReceiver::class.java),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        runCatching {
+            if (at == null) am.cancel(pi)
+            else am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi)
+        }
+    }
+}
+
+/** Sveglia dei blocchi a tempo: sblocca i numeri scaduti fuori dal thread principale. */
+class BlockExpiryReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: android.content.Intent?) {
+        val app = context.applicationContext
+        val pending = goAsync()
+        Thread({
+            try { runCatching { Blocked.expire(app) } } finally { pending.finish() }
+        }, "block-expiry").start()
+    }
 }
 
 /** Preferiti (stella della rubrica di sistema): lettura e modifica per numero. */

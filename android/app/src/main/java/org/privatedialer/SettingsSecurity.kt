@@ -119,10 +119,13 @@ internal fun SettingsActivity.blocked() {
     row(tr("Aggiungi un numero"), null, R.drawable.ic_block) {
         editText(tr("Blocca numero"), "", false, tr("Numero di telefono")) { if (it.isNotBlank()) Blocked.add(this, it.trim()) }
     }
+    Blocked.expire(this)
     Blocked.list(this).forEach { e ->
-        row(e.number, tr("Tocca per sbloccare"), R.drawable.ic_phone_locked) {
+        val until = Blocked.until(this, e.number)
+        val sub = if (until != null) tr("Si sblocca da solo {0}. Tocca per sbloccare ora", Blocked.untilLabel(this, until)) else tr("Tocca per sbloccare")
+        row(e.number, sub, R.drawable.ic_phone_locked) {
             AlertDialog.Builder(this).setMessage(tr("Sbloccare {0}?", e.number))
-                .setPositiveButton(tr("Sblocca")) { _, _ -> Blocked.remove(this, e.id); build() }
+                .setPositiveButton(tr("Sblocca")) { _, _ -> Blocked.remove(this, e.id); Blocked.setTimer(this, e.number, 0); build() }
                 .setNegativeButton(tr("Annulla"), null).show()
         }
     }

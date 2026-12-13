@@ -621,7 +621,6 @@
 722	Keine Nummern zum Blockieren
 723	1 Nummer blockieren?
 724	{0} Nummern blockieren?
-725	Blockieren
 726	1 Nummer blockiert
 727	{0} Nummern blockiert
 728	Nummer blockiert
@@ -639,3 +638,9 @@
 762	und {0} weitere
 738	Auf manchen Telefonen, zum Beispiel bei mehreren Samsung-Modellen, sperrt der Hersteller das Mikrofon während Anrufen: Die Aufnahmen bleiben auch mit aktivem Connector stumm. Auf diesen Telefonen ist eine Aufnahme nur im Root-Modus möglich.
 739	⚠ Die letzte Aufnahme war stumm. Wenn das bei jedem Anruf passiert, sperrt dieses Telefon die Aufnahme ohne Root.
+763	Für immer
+764	Für 24 Stunden
+765	Für 7 Tage
+766	am {0} um {1}
+767	Nummer blockiert: Sie wird {0} automatisch freigegeben
+768	Wird {0} automatisch freigegeben. Tippen, um jetzt freizugeben

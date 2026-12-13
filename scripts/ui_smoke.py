@@ -1288,8 +1288,9 @@ def recents_row(num):
 
 
 def block_from_recents():
-    """Blocco rapido dai Recenti: pressione lunga, icona Blocca, conferma; "Bloccato" nella riga,
-    il numero non squilla più; poi "Sblocca numero" dal menu della riga e squilla di nuovo."""
+    """Blocco rapido dai Recenti: pressione lunga, icona Blocca, durata "Per 24 ore"; "Bloccato" nella riga,
+    il numero non squilla più e in Numeri bloccati si legge quando si sblocca da solo;
+    poi "Sblocca numero" dal menu della riga e squilla di nuovo."""
     def expect(cond, what):
         print(f"  {'ok' if cond else 'NO'}: {what}")
         if not cond:
@@ -1315,13 +1316,25 @@ def block_from_recents():
     sh(f"input swipe {x} {y} {x} {y} 900")  # pressione lunga: selezione
     time.sleep(1.5)
     expect(tap("Blocca i numeri selezionati", desc=True, wait=1.5), "icona Blocca nella barra di selezione")
-    expect(tap("Blocca", exact=True, wait=2) or tap("BLOCCA", exact=True, wait=2), "conferma del blocco")
+    expect(tap("Per 24 ore", exact=True, wait=2), "scelta della durata del blocco (Per 24 ore)")
     time.sleep(2)
     shot("31-bloccato-dai-recenti")
     expect(any(t.startswith("Bloccato") for t in texts()), "\"Bloccato\" nella riga dei Recenti")
     ringing, _, _ = simulated_call(num)
     expect(not ringing, "numero bloccato non squilla")
     hang_up(num)
+
+    # blocco a tempo: l'elenco dei bloccati dice quando si sblocca da solo
+    timed = False
+    if open_security() and find_scrolling("Numeri bloccati", exact=True):
+        time.sleep(1)
+        for i in range(5):
+            if any(t.startswith("Si sblocca da solo") for t in texts()):
+                timed = True
+                break
+            scroll_down()
+    shot("32-blocco-a-tempo")
+    expect(timed, "\"Si sblocca da solo\" in Numeri bloccati")
 
     open_recents()
     row = recents_row(num)

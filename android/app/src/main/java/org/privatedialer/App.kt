@@ -27,7 +27,11 @@ class App : Application() {
             createChannels(this)
             prefs.edit().putString("channels_lang", I18n.lang).apply()
         }
-        Thread({ runCatching { NativeCore.toString() } }, "core-preload").start()
+        Thread({
+            runCatching { NativeCore.toString() }
+            // blocchi a tempo scaduti mentre l'app era chiusa (per esempio dopo un riavvio)
+            runCatching { Blocked.expire(this) }
+        }, "core-preload").start()
         appInitMs = android.os.SystemClock.uptimeMillis() - t0
     }
 

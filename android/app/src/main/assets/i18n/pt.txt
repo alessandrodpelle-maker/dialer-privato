@@ -621,7 +621,6 @@
 722	Nenhum número para bloquear
 723	Bloquear 1 número?
 724	Bloquear {0} números?
-725	Bloquear
 726	1 número bloqueado
 727	{0} números bloqueados
 728	Número bloqueado
@@ -639,3 +638,9 @@
 762	e mais {0}
 738	Em alguns telefones, por exemplo vários modelos Samsung, o fabricante bloqueia o microfone durante as chamadas: as gravações ficam mudas mesmo com o conector ativado. Nesses telefones só é possível gravar no modo root.
 739	⚠ A última gravação ficou muda. Se isso acontecer em todas as chamadas, este telefone bloqueia a gravação sem root.
+763	Para sempre
+764	Por 24 horas
+765	Por 7 dias
+766	em {0} às {1}
+767	Número bloqueado: será desbloqueado automaticamente {0}
+768	Desbloqueado automaticamente {0}. Toque para desbloquear agora

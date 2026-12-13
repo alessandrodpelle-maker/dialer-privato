@@ -200,3 +200,11 @@ fun BaseActivity.iconMenu(title: String?, entries: List<MenuEntry>) {
     if (title != null) b.setTitle(title)
     b.show()
 }
+
+/** Per quanto tempo bloccare: 24 ore, 7 giorni o per sempre (tocco sulla voce = conferma). */
+fun BaseActivity.chooseBlockDuration(title: String, picked: (Int) -> Unit) {
+    android.app.AlertDialog.Builder(this).setTitle(title)
+        .setItems(Blocked.DURATIONS.map { Blocked.durationLabel(it) }.toTypedArray()) { _, i -> picked(Blocked.DURATIONS[i]) }
+        .setNegativeButton(tr("Annulla"), null)
+        .show()
+}

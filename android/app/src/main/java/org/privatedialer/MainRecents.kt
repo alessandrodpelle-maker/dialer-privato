@@ -175,22 +175,19 @@ internal fun MainActivity.confirmBlock() {
         return
     }
     val msg = if (numbers.size == 1) tr("Vuoi bloccare 1 numero?") else tr("Vuoi bloccare {0} numeri?", numbers.size)
-    android.app.AlertDialog.Builder(this)
-        .setMessage(msg)
-        .setNegativeButton(tr("Annulla"), null)
-        .setPositiveButton(tr("Blocca")) { _, _ ->
-            val app = applicationContext
-            Data.io {
-                val n = numbers.count { runCatching { Blocked.isBlocked(app, it) || Blocked.add(app, it) }.getOrDefault(false) }
-                runOnUiThread {
-                    if (isDestroyed) return@runOnUiThread
-                    android.widget.Toast.makeText(this, if (n == 1) tr("1 numero bloccato") else tr("{0} numeri bloccati", n), android.widget.Toast.LENGTH_SHORT).show()
-                    endSelection()
-                    reload()
-                }
+    chooseBlockDuration(msg) { hours ->
+        val app = applicationContext
+        val until = Blocked.untilFor(hours)
+        Data.io {
+            val n = numbers.count { runCatching { Blocked.isBlocked(app, it) || Blocked.add(app, it, until) }.getOrDefault(false) }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                android.widget.Toast.makeText(this, if (n == 1) tr("1 numero bloccato") else tr("{0} numeri bloccati", n), android.widget.Toast.LENGTH_SHORT).show()
+                endSelection()
+                reload()
             }
         }
-        .show()
+    }
 }
 
 /** "Dettagli chiamata": data, ora, tipo e durata di ogni chiamata raggruppata nella riga. */

@@ -621,7 +621,6 @@
 722	No numbers to block
 723	Block 1 number?
 724	Block {0} numbers?
-725	Block
 726	1 number blocked
 727	{0} numbers blocked
 728	Number blocked
@@ -639,3 +638,9 @@
 762	and {0} more
 738	On some phones, for example several Samsung models, the manufacturer blocks the microphone during calls: recordings stay silent even with the connector on. On these phones you can only record in root mode.
 739	⚠ The last recording was silent. If this happens on every call, this phone blocks recording without root.
+763	Forever
+764	For 24 hours
+765	For 7 days
+766	on {0} at {1}
+767	Number blocked: it unblocks itself {0}
+768	Unblocks itself {0}. Tap to unblock now
