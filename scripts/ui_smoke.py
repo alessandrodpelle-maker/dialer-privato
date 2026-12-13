@@ -275,6 +275,31 @@ def tap_key(d, wait=0.3):
     return True
 
 
+def dialpad_diag():
+    """Diagnosi del tastierino (Android 15): nodi con testo, tasto scelto e numero dopo ogni tocco."""
+    ns = nodes()
+    print("  nodi:", [(n.get("text"), n.get("content-desc"), n.get("class", "").split(".")[-1], n.get("bounds"))
+                      for n in ns if (n.get("text") or n.get("content-desc"))][:60])
+    for wait in (0.3, 1.5):
+        seen = []
+        for d in "3331":
+            keys = [n for n in nodes() if (n.get("text") or "") == d]
+            k = max(keys, key=lambda n: center(n)[1]) if keys else None
+            if k is not None:
+                x, y = center(k)
+                sh(f"input tap {x} {y}")
+                time.sleep(wait)
+            f = number_field()
+            seen.append((d, [x.get("bounds") for x in keys], k.get("bounds") if k is not None else None,
+                         f.get("text") if f is not None else None))
+        print(f"  attesa {wait}s:", seen)
+        cancella = next((c for c in nodes() if c.get("content-desc") == "Cancella"), None)
+        if cancella is not None:
+            cx, cy = center(cancella)
+            sh(f"input swipe {cx} {cy} {cx} {cy} 900")  # pressione lunga: cancella tutto
+            time.sleep(1)
+
+
 def number_field():
     """Il numero composto nel tastierino (campo con descrizione "Numero")."""
     return next((n for n in nodes() if (n.get("content-desc") or "") == "Numero"), None)
@@ -1396,6 +1421,7 @@ def main(apk, fallback=None):
     def dialpad():
         tap("Tastierino", desc=True)
         shot("03-tastierino")
+        dialpad_diag()
         for d in "3331":
             tap_key(d)
         # 0.10.2: il numero composto è un campo con il cursore, senza tastiera di sistema
