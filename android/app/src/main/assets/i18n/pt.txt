@@ -634,3 +634,5 @@
 735	Colar
 736	Não há nenhum número na área de transferência
 737	Número
+738	Em alguns telefones, por exemplo vários modelos Samsung, o fabricante bloqueia o microfone durante as chamadas: as gravações ficam mudas mesmo com o conector ativado. Nesses telefones só é possível gravar no modo root.
+739	⚠ A última gravação ficou muda. Se isso acontecer em todas as chamadas, este telefone bloqueia a gravação sem root.

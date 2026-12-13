@@ -634,3 +634,5 @@
 735	Incolla
 736	Negli appunti non c'è un numero
 737	Numero
+738	Su alcuni telefoni, per esempio diversi Samsung, il produttore blocca il microfono durante le chiamate: le registrazioni restano mute anche con il connettore attivo. Su questi telefoni si può registrare solo in modalità root.
+739	⚠ L'ultima registrazione è risultata muta. Se succede a ogni chiamata, questo telefono blocca la registrazione senza root.

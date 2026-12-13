@@ -634,3 +634,5 @@
 735	Pegar
 736	No hay ningún número en el portapapeles
 737	Número
+738	En algunos teléfonos, por ejemplo varios modelos Samsung, el fabricante bloquea el micrófono durante las llamadas: las grabaciones quedan mudas aunque el conector esté activado. En estos teléfonos solo se puede grabar en modo root.
+739	⚠ La última grabación quedó muda. Si ocurre en todas las llamadas, este teléfono bloquea la grabación sin root.

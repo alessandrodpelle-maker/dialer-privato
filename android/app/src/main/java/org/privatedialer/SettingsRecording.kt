@@ -22,6 +22,8 @@ internal fun SettingsActivity.recording() {
         else tr("Modalità stock: viene registrato il microfono. Per entrambe le voci installa il modulo Magisk o attiva il vivavoce.")
     )
     if (!full) {
+        // es. Samsung M31 (Android 12): Android silenzia tutte le sorgenti anche con il connettore attivo
+        note(tr("Su alcuni telefoni, per esempio diversi Samsung, il produttore blocca il microfono durante le chiamate: le registrazioni restano mute anche con il connettore attivo. Su questi telefoni si può registrare solo in modalità root."))
         val on = RecorderConnector.isEnabled(this)
         row(
             tr("Connettore di registrazione"),
@@ -31,7 +33,10 @@ internal fun SettingsActivity.recording() {
         ) { connectorHelp(on) }
     }
     if (RecordingService.lastPeak in 0 until RecordingService.SILENCE_PEAK) {
-        note(tr("⚠ L'ultima registrazione è risultata muta."))
+        note(
+            if (full) tr("⚠ L'ultima registrazione è risultata muta.")
+            else tr("⚠ L'ultima registrazione è risultata muta. Se succede a ogni chiamata, questo telefono blocca la registrazione senza root.")
+        )
     }
     if (prefs.lastDiag.isNotEmpty()) {
         row(tr("Diagnosi ultima registrazione"), prefs.lastDiag, R.drawable.ic_troubleshoot) {

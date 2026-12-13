@@ -634,3 +634,5 @@
 735	Einfügen
 736	In der Zwischenablage ist keine Nummer
 737	Nummer
+738	Auf manchen Telefonen, zum Beispiel bei mehreren Samsung-Modellen, sperrt der Hersteller das Mikrofon während Anrufen: Die Aufnahmen bleiben auch mit aktivem Connector stumm. Auf diesen Telefonen ist eine Aufnahme nur im Root-Modus möglich.
+739	⚠ Die letzte Aufnahme war stumm. Wenn das bei jedem Anruf passiert, sperrt dieses Telefon die Aufnahme ohne Root.
