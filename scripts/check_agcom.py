@@ -76,8 +76,11 @@ def main():
                 misses = 0
                 ref = f"{n}/{yy:02d}/CIR"
                 found.append(ref)
-                hits = sorted({m.group(0).lower() for m in KEYWORDS.finditer(text_of(pdf))})
-                print(f"{ref}: {url} {'-> DA CONTROLLARE: ' + ', '.join(hits) if hits else '(non riguarda i sovrapprezzo)'}")
+                text = text_of(pdf)
+                hits = sorted({m.group(0).lower() for m in KEYWORDS.finditer(text)})
+                if len(text.strip()) < 500:
+                    hits = ["testo non leggibile (PDF scansionato?)"]  # nel dubbio, da guardare a mano
+                print(f"{ref}: {url} [{len(text)} caratteri] {'-> DA CONTROLLARE: ' + ', '.join(hits) if hits else '(non riguarda i sovrapprezzo)'}")
                 if hits:
                     relevant.append((ref, url, hits))
             else:
