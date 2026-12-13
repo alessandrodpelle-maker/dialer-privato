@@ -99,7 +99,9 @@ altrimenti stock. In nessuna delle due l'app riproduce suoni.
 
 Limiti noti della modalità stock: alcuni produttori silenziano il microfono
 per le altre app durante la chiamata. Se la registrazione è vuota, prova
-un'altra "Sorgente microfono" nelle impostazioni.
+un'altra "Sorgente microfono" nelle impostazioni. Su alcuni telefoni, per
+esempio il Samsung Galaxy M31 con Android 12, il sistema silenzia tutte le
+sorgenti anche con il connettore attivo: lì si registra solo in modalità root.
 
 ## Registrazioni
 

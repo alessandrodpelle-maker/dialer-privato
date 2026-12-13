@@ -637,3 +637,5 @@
 760	Paesi esteri consentiti
 761	Nessuno: tocca per scegliere i paesi che possono chiamarti
 762	e altri {0}
+738	Su alcuni telefoni, per esempio diversi Samsung, il produttore blocca il microfono durante le chiamate: le registrazioni restano mute anche con il connettore attivo. Su questi telefoni si può registrare solo in modalità root.
+739	⚠ L'ultima registrazione è risultata muta. Se succede a ogni chiamata, questo telefono blocca la registrazione senza root.
