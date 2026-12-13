@@ -391,6 +391,18 @@ pub extern "system" fn Java_org_privatedialer_NativeCore_spamSuspects<'l>(
     out_str(&mut env, &out)
 }
 
+/// Numero italiano a sovrapprezzo (89x, 12xy): il dialer chiede conferma prima di chiamarlo.
+#[no_mangle]
+pub extern "system" fn Java_org_privatedialer_NativeCore_premiumRate<'l>(
+    mut env: JNIEnv<'l>,
+    _c: JClass<'l>,
+    number: JString<'l>,
+    home_cc: JString<'l>,
+) -> jboolean {
+    let (n, cc) = (jstr(&mut env, &number), jstr(&mut env, &home_cc));
+    if guard(false, || crate::premium::is_premium(&n, &cc)) { JNI_TRUE } else { JNI_FALSE }
+}
+
 /// Valida uno schema di blocco (per l'editor delle regole).
 #[no_mangle]
 pub extern "system" fn Java_org_privatedialer_NativeCore_matchesPattern<'l>(

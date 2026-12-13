@@ -1,10 +1,26 @@
-# Dialer Privato - lista di base: numerazioni italiane a sovrapprezzo
+# Dialer Privato - numerazioni italiane a sovrapprezzo
+# Fonte: Piano Nazionale di Numerazione AGCOM (allegato A alla delibera 8/15/CIR)
+# con le modifiche successive. Prezzi massimi IVA esclusa.
+# Delibere AGCOM CIR controllate fino a: 21/26/CIR
+#
+# Questo file è incluso nell'app a ogni versione: prima di chiamare uno di questi
+# numeri il dialer chiede conferma ("Avvisa prima dei numeri a pagamento").
+# Puoi anche importarlo per bloccare le chiamate in arrivo:
+# Impostazioni > Filtro spam > Aggiungi lista da file.
 # Formato: uno schema per riga, * = qualsiasi seguito, # = commento.
-# Importala dall'app: Impostazioni > Filtro spam > Aggiungi lista da file.
-+39892*   # servizi a sovrapprezzo
-+39893*
-+39894*
-+39895*
-+39899*
-+39166*   # vecchie numerazioni a pagamento
-+39144*
+# Numeri non geografici: senza lo 0 iniziale.
+
+# Sovrapprezzo voce (codici 89x, art. 20-21 PNN): scatto 0,30 EUR + max 1,50 EUR/min
++39892*   # servizi socio-informativi
++39893*   # servizi socio-informativi
++39894*   # televoto, raccolta fondi, servizi di massa
++39895*   # consulenza tecnico-professionale
++39899*   # intrattenimento, vendita prodotti
+
+# Informazioni abbonati (1240-1299, art. 23 PNN): scatto 0,30 EUR + max 1,20 EUR/min
++39124*
++39125*
++39126*
++39127*
++39128*
++39129*

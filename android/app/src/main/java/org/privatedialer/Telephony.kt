@@ -68,10 +68,26 @@ object Telephony {
             }.setNegativeButton(tr("Annulla"), null).show()
     }
 
-    /** Chiama rispettando l'account preferito (o chiedendo, se ce n'è più d'uno). */
+    /**
+     * Chiama rispettando l'account preferito (o chiedendo, se ce n'è più d'uno).
+     * Prima di un numero italiano a sovrapprezzo chiede conferma (si può spegnere nel Filtro spam).
+     */
     fun placeCall(activity: Activity, raw: String) {
         val number = NativeCore.normalize(raw)
         if (number.isEmpty()) return
+        val prefs = Prefs(activity)
+        val premium = prefs.premiumWarn && runCatching { NativeCore.premiumRate(number, prefs.countryCode) }.getOrDefault(false)
+        if (!premium) { placeCallNow(activity, number); return }
+        if (activity.isFinishing || activity.isDestroyed) return
+        AlertDialog.Builder(activity)
+            .setTitle(tr("Numero a pagamento"))
+            .setMessage(tr("{0} è un numero a sovrapprezzo: la chiamata può costare fino a 1,50 € al minuto più lo scatto alla risposta.\n\nSe l'hai trovato in un SMS, in una segreteria o in una chiamata persa che non aspettavi, potrebbe essere una truffa.", number))
+            .setPositiveButton(tr("Chiama lo stesso")) { _, _ -> placeCallNow(activity, number) }
+            .setNegativeButton(tr("Annulla"), null)
+            .show()
+    }
+
+    private fun placeCallNow(activity: Activity, number: String) {
         if (activity.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
             activity.requestPermissions(arrayOf(Manifest.permission.CALL_PHONE), 9)
             return

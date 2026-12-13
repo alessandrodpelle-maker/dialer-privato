@@ -124,7 +124,7 @@ internal fun MainActivity.buildDialpad(): LinearLayout {
             setDigits("")
             showDialpad(false)
         }
-    }
+    }.apply { contentDescription = tr("Chiama") }
     return vbox(header, grid).apply {
         addView(call, lp(dp(64), dp(64)).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, dp(8), 0, dp(20)) })
         val r = dpf(28f)

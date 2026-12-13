@@ -639,3 +639,9 @@
 762	und {0} weitere
 738	Auf manchen Telefonen, zum Beispiel bei mehreren Samsung-Modellen, sperrt der Hersteller das Mikrofon während Anrufen: Die Aufnahmen bleiben auch mit aktivem Connector stumm. Auf diesen Telefonen ist eine Aufnahme nur im Root-Modus möglich.
 739	⚠ Die letzte Aufnahme war stumm. Wenn das bei jedem Anruf passiert, sperrt dieses Telefon die Aufnahme ohne Root.
+900	Ausgehende Anrufe
+901	Vor kostenpflichtigen Nummern warnen
+902	Fragt vor dem Anruf einer italienischen Mehrwertnummer nach (892, 893, 894, 895, 899, 1240 bis 1299)
+903	Kostenpflichtige Nummer
+904	{0} ist eine Mehrwertnummer: Der Anruf kann bis zu 1,50 € pro Minute plus Verbindungsentgelt kosten.\n\nWenn du sie in einer SMS, auf der Mailbox oder in einem unerwarteten verpassten Anruf gefunden hast, könnte es Betrug sein.
+905	Trotzdem anrufen

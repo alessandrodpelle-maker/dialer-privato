@@ -49,6 +49,9 @@ dipendenze** oltre alla libreria standard Kotlin (niente AndroidX).
   silenziati o bloccati), esteri, prefissi personalizzati, elenco di schemi (`+39899*`,
   `?` = una cifra), eccezioni; rifiuta o silenzia. "Segnala come spam" dai Recenti e
   dicitura "Sospetto spam" nei Recenti e in chiamata. Nessun numero viene inviato a servizi esterni.
+- **Avviso numeri a sovrapprezzo**: prima di chiamare un numero italiano a pagamento (892, 893,
+  894, 895, 899, 1240-1299) l'app chiede conferma. L'elenco è `liste/italia-sovrapprezzo.txt`,
+  incluso nell'app a ogni versione; un controllo mensile su GitHub segnala le nuove delibere AGCOM.
 - **VoLTE e chiamate Wi-Fi**: in modalità stock apre le pagine di sistema; con il
   modulo Magisk (permessi `MODIFY_PHONE_STATE`/`READ_PRECISE_PHONE_STATE`) si
   attivano direttamente dall'app.

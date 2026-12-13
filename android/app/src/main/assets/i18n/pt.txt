@@ -639,3 +639,9 @@
 762	e mais {0}
 738	Em alguns telefones, por exemplo vários modelos Samsung, o fabricante bloqueia o microfone durante as chamadas: as gravações ficam mudas mesmo com o conector ativado. Nesses telefones só é possível gravar no modo root.
 739	⚠ A última gravação ficou muda. Se isso acontecer em todas as chamadas, este telefone bloqueia a gravação sem root.
+900	Chamadas efetuadas
+901	Avisar antes de números de valor acrescentado
+902	Pede confirmação antes de ligar para um número italiano de valor acrescentado (892, 893, 894, 895, 899, de 1240 a 1299)
+903	Número pago
+904	{0} é um número de valor acrescentado: a chamada pode custar até 1,50 € por minuto mais a taxa de estabelecimento.\n\nSe o encontrou num SMS, no correio de voz ou numa chamada perdida que não esperava, pode ser uma burla.
+905	Ligar mesmo assim

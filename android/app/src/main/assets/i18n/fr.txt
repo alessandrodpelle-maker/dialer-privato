@@ -639,3 +639,9 @@
 762	et {0} autres
 738	Sur certains téléphones, par exemple plusieurs modèles Samsung, le fabricant bloque le micro pendant les appels : les enregistrements restent muets même avec le connecteur activé. Sur ces téléphones, l'enregistrement n'est possible qu'en mode root.
 739	⚠ Le dernier enregistrement était muet. Si cela arrive à chaque appel, ce téléphone bloque l'enregistrement sans root.
+900	Appels sortants
+901	Avertir avant les numéros surtaxés
+902	Demande une confirmation avant d'appeler un numéro surtaxé italien (892, 893, 894, 895, 899, de 1240 à 1299)
+903	Numéro surtaxé
+904	{0} est un numéro surtaxé : l'appel peut coûter jusqu'à 1,50 € par minute plus des frais de connexion.\n\nSi vous l'avez trouvé dans un SMS, une messagerie vocale ou un appel manqué inattendu, il pourrait s'agir d'une arnaque.
+905	Appeler quand même
