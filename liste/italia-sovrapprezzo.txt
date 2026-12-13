@@ -1,7 +1,7 @@
 # Dialer Privato - numerazioni italiane a sovrapprezzo
 # Fonte: Piano Nazionale di Numerazione AGCOM (allegato A alla delibera 8/15/CIR)
 # con le modifiche successive. Prezzi massimi IVA esclusa.
-# Delibere AGCOM CIR controllate fino a: 21/26/CIR
+# Delibere AGCOM CIR controllate fino a: 69/26/CIR (verificato il 13/12/2026)
 #
 # Questo file è incluso nell'app a ogni versione: prima di chiamare uno di questi
 # numeri il dialer chiede conferma ("Avvisa prima dei numeri a pagamento").

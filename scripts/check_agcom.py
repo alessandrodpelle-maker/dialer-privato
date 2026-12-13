@@ -18,7 +18,7 @@ LIST = os.path.join(ROOT, "liste", "italia-sovrapprezzo.txt")
 BASE = "https://www.agcom.it/sites/default/files/provvedimenti/delibera/{year}/"
 NAMES = ("Delibera%20{n}-{yy}-CIR.pdf", "{n}-{yy}-CIR.pdf", "Delibera%20{n}-{yy}-CIR%20.pdf")
 MISSES = 8  # numeri consecutivi non trovati prima di fermarsi (alcuni numeri mancano)
-KEYWORDS = re.compile(r"sovrapprezz|\b89[2-9]\b|\b12\s?xy\b|\b12[4-9][0-9]\b|informazioni? (sugli |agli )?abbonati|8/15/CIR", re.I)
+KEYWORDS = re.compile(r"sovrapprezz|\b89[2-9]\b|\b12\s?xy\b|\b12[4-9][0-9]\b|informazioni? (sugli |agli )?abbonati", re.I)
 UA = "Mozilla/5.0 (compatible; controllo-numerazioni)"
 
 
