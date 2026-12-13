@@ -548,9 +548,6 @@
 557	Buscar por nombre, número, fecha o nota
 558	Sin resultados
 559	{0} de {1} grabaciones
-560	{0} grabaciones · {1} MB · mantén pulsado para nota o eliminar
-561	Añadir una nota
-562	Editar la nota
 563	Ej. presupuesto, cita, número de expediente
 564	Nota
 565	No molestar programado
@@ -639,3 +636,8 @@
 762	y {0} más
 738	En algunos teléfonos, por ejemplo varios modelos Samsung, el fabricante bloquea el micrófono durante las llamadas: las grabaciones quedan mudas aunque el conector esté activado. En estos teléfonos solo se puede grabar en modo root.
 739	⚠ La última grabación quedó muda. Si ocurre en todas las llamadas, este teléfono bloquea la grabación sin root.
+780	{0} grabaciones · {1} MB · mantén pulsado para nombre, nota o eliminar
+781	Añadir nombre o nota
+782	Editar nombre y nota
+783	Ej. Presupuesto caldera
+784	Nombre y nota

@@ -896,7 +896,7 @@ def settings_080():
 
 
 def recordings_080():
-    """0.8.0: ricerca e nota nelle registrazioni."""
+    """0.8.0: ricerca e nota nelle registrazioni (0.11.0: anche il nome, che diventa il titolo)."""
     sh(f"am start -W -n {PKG}/.MainActivity")
     time.sleep(2)
     tap("Altre opzioni", desc=True)
@@ -906,11 +906,11 @@ def recordings_080():
         x, y = rows[0]
         sh(f"input swipe {x} {y} {x} {y} 900")
         time.sleep(1.5)
-        if tap("Aggiungi una nota", exact=True, wait=1.5):
+        if tap("Aggiungi nome o nota", exact=True, wait=1.5):
             sh("input text preventivo")
             tap("Salva", wait=1.5, required=False) or tap("SALVA", wait=1.5, required=False)
         else:
-            failures.append("voce Aggiungi una nota assente")
+            failures.append("voce Aggiungi nome o nota assente")
     if tap("Cerca per nome, numero, data o nota", exact=True, wait=1):
         sh("input text preventivo")
         time.sleep(1.5)

@@ -548,9 +548,6 @@
 557	Search by name, number, date or note
 558	No results
 559	{0} of {1} recordings
-560	{0} recordings · {1} MB · long-press for note or delete
-561	Add a note
-562	Edit the note
 563	E.g. quote, appointment, case number
 564	Note
 565	Scheduled do not disturb
@@ -639,3 +636,8 @@
 762	and {0} more
 738	On some phones, for example several Samsung models, the manufacturer blocks the microphone during calls: recordings stay silent even with the connector on. On these phones you can only record in root mode.
 739	⚠ The last recording was silent. If this happens on every call, this phone blocks recording without root.
+780	{0} recordings · {1} MB · long-press for name, note or delete
+781	Add name or note
+782	Edit name and note
+783	E.g. Boiler quote
+784	Name and note
