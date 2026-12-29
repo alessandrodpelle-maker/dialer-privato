@@ -38,6 +38,10 @@ import android.widget.Toast
 // Schermata principale: tastierino.
 
 internal fun MainActivity.buildDialpad(): LinearLayout {
+    // telefono in orizzontale: in altezza non ci stanno numero, tasti e pulsante verde uno sotto l'altro
+    val screen = resources.configuration
+    val wide = screen.screenWidthDp > screen.screenHeightDp && screen.screenHeightDp < 520
+    val keyHeight = if (wide) ((screen.screenHeightDp - 80) / 4).coerceIn(40, 68) else 68
     // campo modificabile senza tastiera: cursore lampeggiante come in "Cerca contatti",
     // le cifre si inseriscono e si cancellano dove si trova il cursore
     digits = EditText(this).apply {
@@ -110,7 +114,7 @@ internal fun MainActivity.buildDialpad(): LinearLayout {
                 }
             }
             addView(key, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply {
-                width = 0; height = dp(68)
+                width = 0; height = dp(keyHeight)
             })
         }
     }
@@ -125,8 +129,20 @@ internal fun MainActivity.buildDialpad(): LinearLayout {
             showDialpad(false)
         }
     }.apply { contentDescription = tr("Chiama") }
-    return vbox(header, grid).apply {
+    val panel = if (wide) hbox().apply {
+        // numero e pulsante verde a sinistra, tasti a destra
+        val left = vbox(header).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(call, lp(dp(64), dp(64)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(16) })
+        }
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, dp(8), 0, dp(8))
+        addView(left, lp(0, WRAP, 1f))
+        addView(grid, lp(0, WRAP, 1f))
+    } else vbox(header, grid).apply {
         addView(call, lp(dp(64), dp(64)).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, dp(8), 0, dp(20)) })
+    }
+    return panel.apply {
         val r = dpf(28f)
         background = android.graphics.drawable.GradientDrawable().apply {
             setColor(pal.card)
@@ -207,7 +223,28 @@ internal fun MainActivity.setDigits(s: String) {
     digits.setSelection(digits.text.length)
 }
 
-internal fun MainActivity.showDialpad(show: Boolean) {
+private const val STATE_DIGITS = "tastierino.numero"
+private const val STATE_SEL_START = "tastierino.cursore.inizio"
+private const val STATE_SEL_END = "tastierino.cursore.fine"
+
+/** Prima che la schermata venga ricreata (rotazione, tema): numero composto e cursore, se il tastierino è aperto. */
+internal fun MainActivity.saveDialpad(out: Bundle) {
+    if (!dialpadReady || dialpad.visibility != View.VISIBLE) return
+    val (lo, hi) = cursor()
+    out.putString(STATE_DIGITS, digits.text.toString())
+    out.putInt(STATE_SEL_START, lo)
+    out.putInt(STATE_SEL_END, hi)
+}
+
+internal fun MainActivity.restoreDialpad(saved: Bundle) {
+    val number = saved.getString(STATE_DIGITS) ?: return
+    showDialpad(true, animate = false)
+    setDigits(number)
+    val len = digits.text.length
+    digits.setSelection(saved.getInt(STATE_SEL_START, len).coerceIn(0, len), saved.getInt(STATE_SEL_END, len).coerceIn(0, len))
+}
+
+internal fun MainActivity.showDialpad(show: Boolean, animate: Boolean = true) {
     if (show) ensureDialpad()
     if (dialpadReady) dialpad.visibility = if (show) View.VISIBLE else View.GONE
     dialFab.visibility = if (show) View.GONE else View.VISIBLE
@@ -216,7 +253,7 @@ internal fun MainActivity.showDialpad(show: Boolean) {
         hideKeyboard()
         search.setText("")
         digits.requestFocus()
-        val d = Anim.duration(200)
+        val d = if (animate) Anim.duration(200) else 0L
         if (d > 0) {
             dialpad.translationY = dpf(400f)
             dialpad.animate().translationY(0f).setDuration(d).start()

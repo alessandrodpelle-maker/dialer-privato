@@ -224,12 +224,19 @@ class MainActivity : BaseActivity() {
             show(snap)
         }
         selectTab(1)
-        handleIntent(intent)
+        // schermata ricreata (rotazione, tema): si riprende il tastierino com'era. L'intent è quello
+        // con cui l'app era stata aperta, già gestito: rileggerlo sostituirebbe il numero composto
+        if (savedInstanceState == null) handleIntent(intent) else restoreDialpad(savedInstanceState)
         CrashReporter.showIfAny(this)
         val built = android.os.SystemClock.uptimeMillis() - t0
         window.decorView.post {
             android.util.Log.i(TAG, "avvio: app ${App.appInitMs} ms, schermata $built ms, primo disegno ${android.os.SystemClock.uptimeMillis() - t0} ms")
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        saveDialpad(outState)
     }
 
     override fun onNewIntent(intent: Intent) {

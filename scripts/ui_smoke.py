@@ -1420,6 +1420,17 @@ def main(apk, fallback=None):
             if n is None or n.get("text") != "3331":
                 failures.append(f"tastierino: dopo Incolla atteso 3331, trovato {n.get('text') if n is not None else None}")
         shot("03-tastierino-incolla")
+        # ruotando il telefono il tastierino resta aperto con il numero composto, e si può chiamare
+        sh("settings put system accelerometer_rotation 0")
+        for rot, name in ((1, "orizzontale"), (0, "verticale")):
+            sh(f"settings put system user_rotation {rot}")
+            time.sleep(3)
+            shot(f"03-tastierino-{name}")
+            n = number_field()
+            if n is None or n.get("text") != "3331":
+                failures.append(f"tastierino {name} dopo la rotazione: atteso 3331, trovato {n.get('text') if n is not None else None}")
+            if not any(n.get("content-desc") == "Chiama" for n in nodes()):
+                failures.append(f"tastierino {name}: pulsante Chiama non visibile")
         tap("Cancella", desc=True)
         back()
     step("tastierino", dialpad)
