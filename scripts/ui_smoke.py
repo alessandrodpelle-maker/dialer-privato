@@ -1400,6 +1400,32 @@ def main(apk, fallback=None):
     step("schede", lambda: [(tap(t), shot(f"02-{t.lower()}")) for t in ("Preferiti", "Contatti", "Recenti")])
     step("ricerca", lambda: (tap("Cerca contatti"), sh("input text mario"), time.sleep(1), back(), back()))
 
+    def rotate_search():
+        # ruotando il telefono restano la scheda aperta e il testo cercato
+        tap("Contatti")
+        tap("Cerca contatti")
+        sh("input text zz")
+        time.sleep(1)
+
+        def searching():
+            return any("EditText" in (n.get("class") or "") and n.get("text") == "zz" for n in nodes())
+        sh("settings put system accelerometer_rotation 0")
+        for rot, name in ((1, "orizzontale"), (0, "verticale")):
+            sh(f"settings put system user_rotation {rot}")
+            time.sleep(3)
+            shot(f"02-ricerca-{name}")
+            if not searching():
+                failures.append(f"ricerca {name}: testo perso dopo la rotazione")
+        for _ in range(3):  # Indietro chiude la tastiera e poi svuota la ricerca
+            if not searching():
+                break
+            back()
+        # titolo e scheda: "Contatti" compare due volte solo se la scheda è quella aperta
+        if texts().count("Contatti") < 2:
+            failures.append("scheda Contatti persa dopo la rotazione")
+        tap("Recenti")
+    step("rotazione con ricerca", rotate_search)
+
     def dialpad():
         tap("Tastierino", desc=True)
         shot("03-tastierino")

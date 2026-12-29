@@ -224,9 +224,12 @@ class MainActivity : BaseActivity() {
             show(snap)
         }
         selectTab(1)
-        // schermata ricreata (rotazione, tema): si riprende il tastierino com'era. L'intent è quello
+        // schermata ricreata (rotazione, tema): si riprende tutto com'era. L'intent è quello
         // con cui l'app era stata aperta, già gestito: rileggerlo sostituirebbe il numero composto
-        if (savedInstanceState == null) handleIntent(intent) else restoreDialpad(savedInstanceState)
+        if (savedInstanceState == null) handleIntent(intent) else {
+            restoreLists(savedInstanceState)
+            restoreDialpad(savedInstanceState)
+        }
         CrashReporter.showIfAny(this)
         val built = android.os.SystemClock.uptimeMillis() - t0
         window.decorView.post {
@@ -236,7 +239,23 @@ class MainActivity : BaseActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putInt(STATE_TAB, currentTab)
+        outState.putInt(STATE_FILTER, recentFilter)
+        outState.putString(STATE_SEARCH, search.text.toString())
         saveDialpad(outState)
+    }
+
+    /** Scheda aperta, filtro dei Recenti e testo cercato, come prima che la schermata venisse ricreata. */
+    private fun restoreLists(saved: Bundle) {
+        selectTab(saved.getInt(STATE_TAB, 1).coerceIn(pages.indices))
+        recentFilter = saved.getInt(STATE_FILTER, 0).coerceIn(filterChips.indices)
+        applyRecentFilter()
+        val q = saved.getString(STATE_SEARCH).orEmpty()
+        if (q.isNotEmpty()) {
+            search.setText(q)
+            search.setSelection(search.text.length)
+            search.requestFocus()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -326,6 +345,9 @@ class MainActivity : BaseActivity() {
         emptyFav.visibility = if (snap.favorites.isEmpty()) View.VISIBLE else View.GONE
         allRecents = snap.recents
         applyRecentFilter()
+        // ricerca ripresa prima che la rubrica fosse caricata (app chiusa dal sistema): si ripete
+        val q = if (dialpadReady && dialpad.visibility == View.VISIBLE) digits.text else search.text
+        if (q.isNotEmpty()) onQuery(q.toString())
     }
 
     /** In background: si svuotano elenchi e rubrica in memoria (si ricaricano al ritorno). */
@@ -508,5 +530,8 @@ class MainActivity : BaseActivity() {
         internal const val TAG = "Dialer"
         internal const val REQ_ROLE = 1
         internal const val REQ_PERMS = 2
+        private const val STATE_TAB = "scheda"
+        private const val STATE_FILTER = "recenti.filtro"
+        private const val STATE_SEARCH = "ricerca"
     }
 }
