@@ -271,7 +271,8 @@ class RecordingService : Service() {
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, InCallActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
-        val n = Notification.Builder(this, App.CH_ONGOING)
+        // la stessa notifica della chiamata, con il comando per chiuderla
+        val n = CallManager.ongoing()?.let { CallNotification.build(this, it) } ?: Notification.Builder(this, App.CH_ONGOING)
             .setSmallIcon(android.R.drawable.sym_action_call)
             .setContentTitle(tr("Chiamata in corso"))
             .setContentIntent(open)
@@ -284,7 +285,7 @@ class RecordingService : Service() {
         ) else listOf(0)
         for (type in attempts) {
             try {
-                if (Build.VERSION.SDK_INT >= 30) startForeground(NOTIF_ID, n, type) else startForeground(NOTIF_ID, n)
+                if (Build.VERSION.SDK_INT >= 30) startForeground(CallNotification.ID, n, type) else startForeground(CallNotification.ID, n)
                 return true
             } catch (e: Exception) {
                 Log.w(TAG, "startForeground tipo $type rifiutato", e)
@@ -325,7 +326,6 @@ class RecordingService : Service() {
         /** Diagnosi dell'ultima registrazione (sorgente, silenziamento, picco). */
         @Volatile var lastDiag: String? = null
             private set
-        private const val NOTIF_ID = 20
         private const val EXTRA_NUMBER = "number"
         private const val EXTRA_INCOMING = "incoming"
 

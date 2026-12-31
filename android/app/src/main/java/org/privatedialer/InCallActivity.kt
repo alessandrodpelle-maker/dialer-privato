@@ -42,7 +42,13 @@ class InCallActivity : BaseActivity() {
     private lateinit var dtmfPad: LinearLayout
     private lateinit var dtmfDigits: TextView
     private lateinit var incoming: LinearLayout
-    private lateinit var endBtn: View
+    private lateinit var endRow: LinearLayout
+    private lateinit var endSides: List<View>
+    private lateinit var header: LinearLayout
+    private val landscape get() = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    /** Tastierino aperto: prende il posto dei pulsanti, così i tasti si vedono sempre tutti. */
+    private var padOpen = false
+    private var shownCall: Call? = null
     private lateinit var cardImg: ImageView
     private lateinit var cardScrim: View
     private lateinit var root: LinearLayout
@@ -116,32 +122,65 @@ class InCallActivity : BaseActivity() {
             visibility = View.GONE
         }
 
-        val top = vbox(spamBadge, status, name, number, timer, quality, recBadge).apply {
+        header = vbox(spamBadge, status, name, number, timer, quality, recBadge).apply {
             (spamBadge.layoutParams as LinearLayout.LayoutParams).apply { width = WRAP; gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(12) }
             (quality.layoutParams as LinearLayout.LayoutParams).apply { width = WRAP; gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6) }
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(24), dp(48), dp(24), dp(8))
         }
         controls = buildControls()
-        dtmfPad = buildDtmf().apply { visibility = View.GONE }
+        dtmfPad = buildDtmf()
         incoming = buildIncoming()
-        endBtn = fab(R.drawable.ic_call_end, 0xFFD93025.toInt(), 0xFFFFFFFF.toInt(), 72, 32) {
+        val endBtn = fab(R.drawable.ic_call_end, 0xFFD93025.toInt(), 0xFFFFFFFF.toInt(), 72, 32) {
             CallManager.primary()?.let(CallManager::hangup)
         }.apply { contentDescription = tr("Chiudi chiamata") }
 
-        val center = FrameLayout(this).apply {
-            addView(avatar, FrameLayout.LayoutParams(dp(128), dp(128), Gravity.CENTER))
-            addView(dtmfPad, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        // con il tastierino aperto, accanto al pulsante rosso: chiudi tastierino e vivavoce
+        endSides = listOf(
+            roundToggle("pad2", R.drawable.ic_dialpad, tr("Tastiera")) { toggleDtmf() },
+            roundToggle("speaker2", R.drawable.ic_volume_up, tr("Vivavoce")) { CallManager.setSpeaker(!CallManager.isSpeaker) },
+        )
+        endRow = hbox().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(endSides[0], lp(0, WRAP, 1f))
+            addView(FrameLayout(this@InCallActivity).apply {
+                addView(endBtn, FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER))
+            }, lp(0, WRAP, 1f))
+            addView(endSides[1], lp(0, WRAP, 1f))
         }
-        root = vbox().apply {
-            setBackgroundColor(bg)
-            addView(top)
-            addView(secondaryBar, lp(WRAP, WRAP).apply { gravity = Gravity.CENTER_HORIZONTAL })
-            addView(center, lp(MATCH, 0, 1f))
-            addView(controls, lp(MATCH, WRAP).apply { setMargins(dp(24), 0, dp(24), dp(16)) })
-            addView(incoming, lp(MATCH, WRAP).apply { setMargins(dp(24), 0, dp(24), dp(32)) })
-            addView(endBtn, lp(dp(72), dp(72)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(40) })
+
+        val center = FrameLayout(this)
+        val padParams = FrameLayout.LayoutParams(MATCH, MATCH, Gravity.CENTER)
+        if (landscape) {
+            // telefono in orizzontale: dati e pulsante rosso a sinistra, pulsanti o tastierino a destra
+            center.addView(controls, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.CENTER))
+            center.addView(incoming, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.CENTER))
+            center.addView(dtmfPad, padParams)
+            val left = vbox().apply {
+                addView(header, lp(MATCH, 0, 1f))
+                addView(secondaryBar, lp(WRAP, WRAP).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(8) })
+                addView(endRow, lp(MATCH, WRAP).apply { setMargins(dp(24), 0, dp(24), dp(12)) })
+            }
+            root = hbox().apply {
+                addView(left, lp(0, MATCH, 1f))
+                addView(center, lp(0, MATCH, 1f).apply { rightMargin = dp(24) })
+            }
+        } else {
+            center.addView(avatar, FrameLayout.LayoutParams(dp(128), dp(128), Gravity.CENTER))
+            center.addView(dtmfPad, padParams)
+            root = vbox().apply {
+                addView(header)
+                addView(secondaryBar, lp(WRAP, WRAP).apply { gravity = Gravity.CENTER_HORIZONTAL })
+                addView(center, lp(MATCH, 0, 1f))
+                addView(controls, lp(MATCH, WRAP).apply { setMargins(dp(24), 0, dp(24), dp(16)) })
+                addView(incoming, lp(MATCH, WRAP).apply { setMargins(dp(24), 0, dp(24), dp(32)) })
+                addView(endRow, lp(MATCH, WRAP).apply { setMargins(dp(24), 0, dp(24), 0) })
+            }
         }
+        root.setBackgroundColor(bg)
+        // schermata ricreata (rotazione): il tastierino resta aperto con le cifre già premute
+        padOpen = savedInstanceState?.getBoolean(STATE_PAD) == true
+        dtmfDigits.text = savedInstanceState?.getString(STATE_PAD_DIGITS).orEmpty()
+        layoutPad(padOpen)
         // Card del contatto: immagine a tutto schermo dietro i comandi, con velatura per leggere bene
         cardImg = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; visibility = View.GONE }
         cardScrim = View(this).apply {
@@ -162,6 +201,18 @@ class InCallActivity : BaseActivity() {
         handleAction(intent)
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_PAD, padOpen)
+        outState.putString(STATE_PAD_DIGITS, dtmfDigits.text.toString())
+    }
+
+    /** Indietro con il tastierino aperto chiude il tastierino, non la schermata di chiamata. */
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (padOpen) toggleDtmf() else @Suppress("DEPRECATION") super.onBackPressed()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleAction(intent)
@@ -171,7 +222,6 @@ class InCallActivity : BaseActivity() {
         val call = CallManager.primary() ?: return
         when (i?.action) {
             ACTION_ANSWER -> CallManager.answer(call)
-            ACTION_DECLINE -> CallManager.hangup(call)
         }
     }
 
@@ -201,7 +251,7 @@ class InCallActivity : BaseActivity() {
         cardImg.setImageBitmap(bmp)
         cardImg.visibility = if (bmp != null) View.VISIBLE else View.GONE
         cardScrim.visibility = cardImg.visibility
-        avatar.visibility = if (bmp != null) View.INVISIBLE else View.VISIBLE
+        updateAvatar()
         val color = card?.color ?: bg
         (cardImg.parent as View).setBackgroundColor(color)
         root.setBackgroundColor(if (bmp != null || card?.color != null) 0 else bg)
@@ -302,52 +352,73 @@ class InCallActivity : BaseActivity() {
         return vbox().apply {
             gravity = Gravity.CENTER_HORIZONTAL
             addView(msg, lp(WRAP, WRAP).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(16) })
-            addView(gesture, lp(MATCH, if (style == 2) WRAP else dp(if (style == 1) 240 else 340)))
+            addView(gesture, lp(MATCH, if (style == 2) WRAP else dp(if (style == 1 || landscape) 240 else 340)))
         }
     }
 
     private fun buildDtmf(): LinearLayout {
-        dtmfDigits = text("", 28f, fg, gravity = Gravity.CENTER).apply { maxLines = 1 }
-        val grid = GridLayout(this).apply {
-            columnCount = 3
-            "123456789*0#".forEach { c ->
-                val key = text(c.toString(), 28f, fg, gravity = Gravity.CENTER).apply {
-                    background = ripple(0x33FFFFFF, null, oval(0xFFFFFFFF.toInt()))
-                    setOnTouchListener { v, e ->
-                        val call = CallManager.calls.firstOrNull { it.st() == Call.STATE_ACTIVE }
-                        when (e.action) {
-                            MotionEvent.ACTION_DOWN -> {
-                                call?.playDtmfTone(c)
-                                dtmfDigits.append(c.toString())
-                                v.isPressed = true
-                                if (!Prefs(this@InCallActivity).longDtmf) ui.postDelayed({ call?.stopDtmfTone() }, 150)
-                            }
-                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                                if (Prefs(this@InCallActivity).longDtmf) call?.stopDtmfTone()
-                                v.isPressed = false
-                            }
-                        }
-                        true
+        dtmfDigits = text("", 28f, fg, gravity = Gravity.CENTER).apply {
+            setSingleLine()
+            ellipsize = android.text.TextUtils.TruncateAt.START // si vedono sempre le ultime cifre
+        }
+        fun key(c: Char) = text(c.toString(), 28f, fg, gravity = Gravity.CENTER).apply {
+            background = ripple(0x33FFFFFF, roundRect(0xFF2C2C30.toInt(), dpf(28f)))
+            setOnTouchListener { v, e ->
+                val call = CallManager.calls.firstOrNull { it.st() == Call.STATE_ACTIVE }
+                when (e.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        call?.playDtmfTone(c)
+                        dtmfDigits.text = dtmfDigits.text.toString() + c
+                        v.isPressed = true
+                        if (!Prefs(this@InCallActivity).longDtmf) ui.postDelayed({ call?.stopDtmfTone() }, 150)
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        if (Prefs(this@InCallActivity).longDtmf) call?.stopDtmfTone()
+                        v.isPressed = false
                     }
                 }
-                addView(key, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply {
-                    width = 0; height = dp(64)
-                })
+                true
             }
         }
-        return vbox(dtmfDigits, grid).apply {
-            setPadding(dp(32), 0, dp(32), 0)
-            setBackgroundColor(bg)
+        // altezza elastica: quattro righe sempre intere, anche su schermi piccoli o con lo zoom dello schermo
+        return object : LinearLayout(this) {
+            override fun onMeasure(w: Int, h: Int) =
+                super.onMeasure(w, MeasureSpec.makeMeasureSpec(minOf(MeasureSpec.getSize(h), dp(400)), MeasureSpec.EXACTLY))
+        }.apply {
+            orientation = LinearLayout.VERTICAL
+            addView(dtmfDigits, lp(MATCH, WRAP))
+            "123456789*0#".chunked(3).forEach { row ->
+                addView(hbox(*row.map { key(it) }.toTypedArray()).apply {
+                    for (i in 0 until childCount) {
+                        getChildAt(i).layoutParams = lp(0, MATCH, 1f).apply { setMargins(dp(5), dp(4), dp(5), dp(4)) }
+                    }
+                }, lp(MATCH, 0, 1f))
+            }
+            setPadding(dp(if (landscape) 8 else 28), 0, dp(if (landscape) 8 else 28), 0)
         }
     }
 
     // ---------- azioni ----------
 
     private fun toggleDtmf() {
-        val show = dtmfPad.visibility != View.VISIBLE
-        dtmfPad.visibility = if (show) View.VISIBLE else View.GONE
-        avatar.visibility = if (show) View.INVISIBLE else View.VISIBLE
+        padOpen = !padOpen
         refresh()
+    }
+
+    /** Con il tastierino aperto spariscono i pulsanti e i dati in alto si riducono: tutto lo spazio va ai tasti. */
+    private fun layoutPad(open: Boolean) {
+        dtmfPad.visibility = if (open) View.VISIBLE else View.GONE
+        endSides.forEach { it.visibility = if (open) View.VISIBLE else View.INVISIBLE }
+        val compact = open && !landscape
+        name.textSize = if (compact) 22f else 32f
+        name.maxLines = if (compact) 1 else 2
+        header.setPadding(dp(24), dp(if (compact || landscape) 12 else 48), dp(24), dp(if (compact) 0 else 8))
+        endRow.setPadding(0, 0, 0, dp(if (open || landscape) 8 else 28))
+        updateAvatar()
+    }
+
+    private fun updateAvatar() {
+        avatar.visibility = if (dtmfPad.visibility == View.VISIBLE || cardBitmap != null) View.INVISIBLE else View.VISIBLE
     }
 
     private fun toggleRecording() {
@@ -387,6 +458,13 @@ class InCallActivity : BaseActivity() {
         val st = call.st()
         val num = call.number()
         val key = num.ifEmpty { "privato" }
+        if (shownCall !== call) {
+            // un'altra chiamata: cronometro e tastierino ripartono da capo
+            if (shownCall != null) { activeSince = 0L; padOpen = false; dtmfDigits.text = "" }
+            shownCall = call
+        }
+        val pad = padOpen && st != Call.STATE_RINGING
+        layoutPad(pad)
         val contact = contactFor(num)
         val business = if (contact == null) businessFor(num) else null
         name.text = contact?.first ?: business ?: num.ifEmpty { tr("Numero privato") }
@@ -441,12 +519,20 @@ class InCallActivity : BaseActivity() {
         if (ringing && ringingShown !== call) { ringingShown = call; swipe?.reset() }
         if (!ringing) ringingShown = null
         incoming.visibility = if (ringing) View.VISIBLE else View.GONE
-        controls.visibility = if (ringing) View.GONE else View.VISIBLE
-        endBtn.visibility = if (ringing) View.GONE else View.VISIBLE
+        controls.visibility = if (ringing || pad) View.GONE else View.VISIBLE
+        endRow.visibility = if (ringing) View.GONE else View.VISIBLE
+        if (pad && !landscape) {
+            number.visibility = View.GONE
+            quality.visibility = View.GONE
+            status.visibility = View.GONE
+        } else status.visibility = View.VISIBLE
+        recBadge.visibility = if (recBadge.text.isEmpty()) View.GONE else View.VISIBLE
         val inCall = st == Call.STATE_ACTIVE || st == Call.STATE_HOLDING
         setToggle("mute", CallManager.isMuted, inCall)
-        setToggle("pad", dtmfPad.visibility == View.VISIBLE, st == Call.STATE_ACTIVE)
+        setToggle("pad", pad, st == Call.STATE_ACTIVE)
+        setToggle("pad2", pad)
         setToggle("speaker", CallManager.isSpeaker)
+        setToggle("speaker2", CallManager.isSpeaker)
         setToggle("add", false, inCall)
         setToggle("hold", st == Call.STATE_HOLDING, inCall && call.details.can(Call.Details.CAPABILITY_HOLD))
         setToggle("rec", RecordingService.running, st == Call.STATE_ACTIVE)
@@ -496,6 +582,7 @@ class InCallActivity : BaseActivity() {
         @Volatile var visible = false
             private set
         const val ACTION_ANSWER = "org.privatedialer.ANSWER"
-        const val ACTION_DECLINE = "org.privatedialer.DECLINE"
+        private const val STATE_PAD = "pad"
+        private const val STATE_PAD_DIGITS = "pad_digits"
     }
 }

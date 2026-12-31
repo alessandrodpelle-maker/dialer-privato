@@ -7,8 +7,9 @@ import android.telecom.VideoProfile
 
 /** Stato condiviso delle chiamate, alimentato da [DialerInCallService]. */
 object CallManager {
-    val calls = mutableListOf<Call>()
-    var service: DialerInCallService? = null
+    /** Letta anche dal thread dei comandi della notifica. */
+    val calls: MutableList<Call> = java.util.concurrent.CopyOnWriteArrayList()
+    @Volatile var service: DialerInCallService? = null
     var audioState: CallAudioState? = null
     private val listeners = linkedSetOf<() -> Unit>()
 
@@ -21,6 +22,14 @@ object CallManager {
         calls.firstOrNull { it.st() == Call.STATE_RINGING }
             ?: calls.firstOrNull { it.st() == Call.STATE_ACTIVE }
             ?: calls.firstOrNull { it.st() != Call.STATE_DISCONNECTED }
+
+    /** La chiamata in corso (non quella che squilla): quella attiva, poi quella in uscita, poi quella in attesa. */
+    fun ongoing(): Call? {
+        val open = calls.filter { it.st() !in listOf(Call.STATE_RINGING, Call.STATE_DISCONNECTED) }
+        return open.firstOrNull { it.st() == Call.STATE_ACTIVE }
+            ?: open.firstOrNull { it.st() != Call.STATE_HOLDING }
+            ?: open.firstOrNull()
+    }
 
     fun answer(call: Call) = call.answer(VideoProfile.STATE_AUDIO_ONLY)
 
