@@ -35,7 +35,7 @@ class DialerInCallService : InCallService() {
     private var commands: CallNotification.Commands? = null
     /** Cosa mostra ora la notifica della chiamata in corso; null = nessuna notifica. */
     private var ongoingShown: List<Any>? = null
-    private var ongoingName: Pair<String, String>? = null
+    private var ongoingCaller: CallNotification.Caller? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -58,10 +58,10 @@ class DialerInCallService : InCallService() {
         val call = CallManager.ongoing()
         if (call == null) { removeOngoing(); return }
         val num = call.number()
-        val who = ongoingName?.takeIf { it.first == num }?.second
-            ?: CallNotification.nameFor(this, call).also { ongoingName = num to it }
+        val who = ongoingCaller?.takeIf { it.number == num }
+            ?: CallNotification.callerFor(this, call).also { ongoingCaller = it }
         // i dettagli cambiano spesso durante la chiamata: si ripubblica solo se cambia ciò che si vede
-        val shown = listOf(System.identityHashCode(call), num, call.st(), call.details.connectTimeMillis)
+        val shown = listOf(System.identityHashCode(call), num, call.st(), call.details.connectTimeMillis, CallManager.isSpeaker, CallManager.isMuted)
         if (shown == ongoingShown) return
         ongoingShown = shown
         try {
@@ -78,7 +78,7 @@ class DialerInCallService : InCallService() {
     private fun removeOngoing() {
         if (ongoingShown == null) return
         ongoingShown = null
-        ongoingName = null
+        ongoingCaller = null
         runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         runCatching { getSystemService(NotificationManager::class.java)?.cancel(CallNotification.ID) }
     }
@@ -109,6 +109,7 @@ class DialerInCallService : InCallService() {
 
     override fun onCallAudioStateChanged(audioState: CallAudioState?) {
         CallManager.audioState = audioState
+        syncOngoing()
         CallManager.notifyChanged()
     }
 
@@ -147,7 +148,7 @@ class DialerInCallService : InCallService() {
     }
 
     private fun postIncoming(call: Call, fullScreen: Boolean) {
-        val who = CallNotification.nameFor(this, call)
+        val who = CallNotification.callerFor(this, call).name
         fun pi(action: String?, code: Int) = PendingIntent.getActivity(
             this, code,
             Intent(this, InCallActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

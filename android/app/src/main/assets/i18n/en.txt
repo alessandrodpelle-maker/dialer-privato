@@ -652,3 +652,6 @@
 903	Premium-rate number
 904	{0} is a premium-rate number: the call can cost up to €1.50 per minute plus a connection fee.\n\nIf you found it in a text message, a voicemail or a missed call you weren't expecting, it could be a scam.
 905	Call anyway
+906	Speaker off
+908	Mute
+907	Unmute

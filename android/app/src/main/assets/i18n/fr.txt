@@ -652,3 +652,6 @@
 903	Numéro surtaxé
 904	{0} est un numéro surtaxé : l'appel peut coûter jusqu'à 1,50 € par minute plus des frais de connexion.\n\nSi vous l'avez trouvé dans un SMS, une messagerie vocale ou un appel manqué inattendu, il pourrait s'agir d'une arnaque.
 905	Appeler quand même
+906	Couper le haut-parleur
+908	Couper le micro
+907	Réactiver le micro

@@ -652,3 +652,6 @@
 903	Numero a pagamento
 904	{0} è un numero a sovrapprezzo: la chiamata può costare fino a 1,50 € al minuto più lo scatto alla risposta.\n\nSe l'hai trovato in un SMS, in una segreteria o in una chiamata persa che non aspettavi, potrebbe essere una truffa.
 905	Chiama lo stesso
+906	Togli vivavoce
+907	Riattiva audio
+908	Silenzia

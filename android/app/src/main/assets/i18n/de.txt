@@ -652,3 +652,6 @@
 903	Kostenpflichtige Nummer
 904	{0} ist eine Mehrwertnummer: Der Anruf kann bis zu 1,50 € pro Minute plus Verbindungsentgelt kosten.\n\nWenn du sie in einer SMS, auf der Mailbox oder in einem unerwarteten verpassten Anruf gefunden hast, könnte es Betrug sein.
 905	Trotzdem anrufen
+906	Lautsprecher aus
+908	Stummschalten
+907	Stummschaltung aufheben

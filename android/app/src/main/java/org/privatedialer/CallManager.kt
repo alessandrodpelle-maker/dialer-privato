@@ -10,7 +10,7 @@ object CallManager {
     /** Letta anche dal thread dei comandi della notifica. */
     val calls: MutableList<Call> = java.util.concurrent.CopyOnWriteArrayList()
     @Volatile var service: DialerInCallService? = null
-    var audioState: CallAudioState? = null
+    @Volatile var audioState: CallAudioState? = null
     private val listeners = linkedSetOf<() -> Unit>()
 
     fun addListener(l: () -> Unit) { listeners += l }
