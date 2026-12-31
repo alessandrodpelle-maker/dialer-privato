@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
@@ -22,9 +23,64 @@ class DialerInCallService : InCallService() {
     private val callback = object : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) {
             onState(call)
+            syncOngoing()
             CallManager.notifyChanged()
         }
-        override fun onDetailsChanged(call: Call, details: Call.Details) = CallManager.notifyChanged()
+        override fun onDetailsChanged(call: Call, details: Call.Details) {
+            syncOngoing()
+            CallManager.notifyChanged()
+        }
+    }
+
+    private var commands: CallNotification.Commands? = null
+    /** Cosa mostra ora la notifica della chiamata in corso; null = nessuna notifica. */
+    private var ongoingShown: List<Any>? = null
+    private var ongoingName: Pair<String, String>? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        commands = CallNotification.Commands(this).also { it.register() }
+    }
+
+    override fun onDestroy() {
+        commands?.unregister()
+        commands = null
+        removeOngoing()
+        cancelIncoming()
+        super.onDestroy()
+    }
+
+    /**
+     * Notifica della chiamata in corso, sempre presente finché c'è una chiamata. Il servizio va in primo
+     * piano: così Android 14 non permette di scartarla e la toglie da solo se l'app si chiude.
+     */
+    private fun syncOngoing() {
+        val call = CallManager.ongoing()
+        if (call == null) { removeOngoing(); return }
+        val num = call.number()
+        val who = ongoingName?.takeIf { it.first == num }?.second
+            ?: CallNotification.nameFor(this, call).also { ongoingName = num to it }
+        // i dettagli cambiano spesso durante la chiamata: si ripubblica solo se cambia ciò che si vede
+        val shown = listOf(System.identityHashCode(call), num, call.st(), call.details.connectTimeMillis)
+        if (shown == ongoingShown) return
+        ongoingShown = shown
+        try {
+            startForeground(CallNotification.ID, CallNotification.build(this, call, who), ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL)
+        } catch (e: Exception) {
+            android.util.Log.w("InCall", "servizio in primo piano rifiutato: notifica normale", e)
+            runCatching {
+                getSystemService(NotificationManager::class.java)
+                    ?.notify(CallNotification.ID, CallNotification.build(this, call, who, callStyle = false))
+            }
+        }
+    }
+
+    private fun removeOngoing() {
+        if (ongoingShown == null) return
+        ongoingShown = null
+        ongoingName = null
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+        runCatching { getSystemService(NotificationManager::class.java)?.cancel(CallNotification.ID) }
     }
 
     override fun onCallAdded(call: Call) {
@@ -33,6 +89,7 @@ class DialerInCallService : InCallService() {
         call.registerCallback(callback)
         if (call.st() == Call.STATE_RINGING) showIncoming(call) else openUi()
         onState(call)
+        syncOngoing()
         CallManager.notifyChanged()
     }
 
@@ -43,6 +100,7 @@ class DialerInCallService : InCallService() {
             RecordingService.stop(this)
         }
         if (CallManager.calls.none { it.st() == Call.STATE_RINGING }) cancelIncoming()
+        syncOngoing()
         if (CallManager.calls.isEmpty()) CallManager.service = null
         CallManager.notifyChanged()
         // pulizia del registro anche se l'app non viene aperta per giorni (se attiva)
@@ -89,7 +147,7 @@ class DialerInCallService : InCallService() {
     }
 
     private fun postIncoming(call: Call, fullScreen: Boolean) {
-        val who = runCatching { Data.lookup(this, call.number())?.first }.getOrNull() ?: call.number().ifEmpty { tr("Numero privato") }
+        val who = CallNotification.nameFor(this, call)
         fun pi(action: String?, code: Int) = PendingIntent.getActivity(
             this, code,
             Intent(this, InCallActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -102,7 +160,7 @@ class DialerInCallService : InCallService() {
             .setCategory(Notification.CATEGORY_CALL)
             .setOngoing(true)
             .setContentIntent(pi(null, 0))
-            .addAction(Notification.Action.Builder(null, tr("Rifiuta"), pi(InCallActivity.ACTION_DECLINE, 1)).build())
+            .addAction(Notification.Action.Builder(null, tr("Rifiuta"), CallNotification.declineIntent(this)).build())
             .addAction(Notification.Action.Builder(null, tr("Rispondi"), pi(InCallActivity.ACTION_ANSWER, 2)).build())
         if (fullScreen) b.setFullScreenIntent(pi(null, 0), true)
         if (Prefs(this).discreetLock) {

@@ -412,6 +412,45 @@ def rotation_in_call():
     time.sleep(3)
 
 
+def in_call_keypad():
+    """0.11.3: tastierino in chiamata completo, Indietro chiude solo il tastierino, notifica con il comando per chiudere."""
+    num = "5557770000"
+    sh(f"am start -a android.intent.action.CALL -d tel:{num}")
+    time.sleep(6)
+    adb("emu", "gsm", "accept", num)
+    time.sleep(4)
+    tap("Tastiera", desc=True)
+    shot("06c-tastierino-in-chiamata")
+    heights = {}
+    for n in nodes():
+        t = n.get("text") or ""
+        if len(t) == 1 and t in "123456789*0#":
+            _, top, _, bottom = map(int, re.findall(r"\d+", n.get("bounds")))
+            heights[t] = max(heights.get(t, 0), bottom - top)
+    if len(heights) != 12 or min(heights.values()) < max(heights.values()) * 0.9:
+        failures.append(f"tastierino in chiamata incompleto: {heights}")
+    back()
+    if "Chiudi chiamata" not in [n.get("content-desc") or "" for n in nodes()]:
+        failures.append("Indietro con il tastierino aperto esce dalla chiamata")
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(1.5)
+    sh("cmd statusbar expand-notifications")
+    time.sleep(2)
+    shot("06d-notifica-chiamata")
+    # il testo del pulsante lo sceglie Android, nella lingua del telefono
+    if not tap_any("Riaggancia", "Hang up", "Hang Up", "Chiudi chiamata", wait=3):
+        failures.append("comando per chiudere assente nella notifica della chiamata")
+        print("  testi:", [t for t in texts() if t][:20])
+    elif telecom_calls():
+        failures.append("chiamata non chiusa dalla notifica")
+    sh("cmd statusbar collapse")
+    for c in telecom_calls()[:1]:
+        print("  chiamata rimasta:", c)
+        sh("input keyevent KEYCODE_ENDCALL")
+    adb("emu", "gsm", "cancel", num)
+    time.sleep(3)
+
+
 def incoming_after_language():
     """Diagnosi (non bloccante): chiamata in arrivo dopo il cambio lingua, con schermo e attività in primo piano."""
     sh("input keyevent KEYCODE_HOME")
@@ -1582,6 +1621,7 @@ def main(apk, fallback=None):
             print("  telecom:", left)
             failures.append("chiamata in uscita non chiusa dal pulsante rosso")
     step("chiamata in uscita", outgoing)
+    step("tastierino in chiamata e notifica", in_call_keypad)
 
     def rejected():
         adb("emu", "gsm", "call", "+398991234567")  # schema spam predefinito +39899*
