@@ -652,3 +652,6 @@
 903	Número pago
 904	{0} é um número de valor acrescentado: a chamada pode custar até 1,50 € por minuto mais a taxa de estabelecimento.\n\nSe o encontrou num SMS, no correio de voz ou numa chamada perdida que não esperava, pode ser uma burla.
 905	Ligar mesmo assim
+906	Desativar viva-voz
+908	Silenciar
+907	Reativar microfone

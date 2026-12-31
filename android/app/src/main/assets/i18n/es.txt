@@ -652,3 +652,6 @@
 903	Número de pago
 904	{0} es un número de tarificación especial: la llamada puede costar hasta 1,50 € por minuto más el establecimiento de llamada.\n\nSi lo has encontrado en un SMS, en el buzón de voz o en una llamada perdida que no esperabas, podría ser una estafa.
 905	Llamar de todos modos
+906	Quitar altavoz
+908	Silenciar
+907	Activar micrófono

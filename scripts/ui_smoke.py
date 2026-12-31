@@ -437,6 +437,11 @@ def in_call_keypad():
     sh("cmd statusbar expand-notifications")
     time.sleep(2)
     shot("06d-notifica-chiamata")
+    if "Vivavoce" not in texts():
+        failures.append("Vivavoce assente nella notifica della chiamata")
+    if not tap("Silenzia", exact=True, wait=2) or "Riattiva audio" not in texts():
+        failures.append("Silenzia non funziona dalla notifica della chiamata")
+        print("  testi:", [t for t in texts() if t][:20])
     # il testo del pulsante lo sceglie Android, nella lingua del telefono
     if not tap_any("Riaggancia", "Hang up", "Hang Up", "Chiudi chiamata", wait=3):
         failures.append("comando per chiudere assente nella notifica della chiamata")
