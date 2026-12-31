@@ -465,8 +465,10 @@ def in_call_keypad():
     if not acts:
         # formato del rapporto di sistema diverso dal previsto: lo si scrive; il tocco sul pulsante rosso prova comunque la notifica
         print("  pulsanti della notifica non leggibili:", sh(f"dumpsys notification --noredact | grep -A60 'pkg={PKG}' | head -80"))
-    elif "Vivavoce" not in acts or "Silenzia" not in acts:
+    # l'emulatore parte già in vivavoce: il pulsante dice allora "Togli vivavoce"
+    elif not {"Vivavoce", "Togli vivavoce"} & set(acts) or "Silenzia" not in acts:
         failures.append(f"pulsanti mancanti nella notifica della chiamata: {acts}")
+    print("  audio per Telecom:", sh("dumpsys telecom | grep -iE 'route: ?[A-Z]+|CallAudioState' | head -3").strip()[:300])
     tap("Disattiva audio", desc=True, wait=2)
     acts = call_actions()
     if acts and "Riattiva audio" not in acts:
