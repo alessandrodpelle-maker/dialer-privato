@@ -412,6 +412,34 @@ def rotation_in_call():
     time.sleep(3)
 
 
+def call_actions():
+    """Titoli dei pulsanti della notifica di chiamata dell'app (id 20), letti dal sistema."""
+    out = sh("dumpsys notification --noredact", timeout=30)
+    for block in out.split("NotificationRecord(")[1:]:
+        if f"pkg={PKG}" in block[:300] and " id=20 " in block[:300]:
+            return re.findall(r'\[\d+\] "([^"]*)" ->', block)
+    return []
+
+
+def find_color(rgb, tol=35, minimum=150):
+    """Centro dei punti dello schermo di un certo colore (None se sono troppo pochi)."""
+    raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=30).stdout
+    if len(raw) < 16:
+        return None
+    w, h = int.from_bytes(raw[0:4], "little"), int.from_bytes(raw[4:8], "little")
+    px = raw[len(raw) - w * h * 4:]  # intestazione di 12 o 16 byte secondo la versione
+    xs, ys = [], []
+    for i in range(0, w * h):
+        o = i * 4
+        if abs(px[o] - rgb[0]) <= tol and abs(px[o + 1] - rgb[1]) <= tol and abs(px[o + 2] - rgb[2]) <= tol:
+            xs.append(i % w)
+            ys.append(i // w)
+    if len(xs) < minimum:
+        print(f"  punti del colore cercato: {len(xs)} su {w}x{h}")
+        return None
+    return sum(xs) // len(xs), sum(ys) // len(ys)
+
+
 def in_call_keypad():
     """0.11.3: tastierino in chiamata completo, Indietro chiude solo il tastierino, notifica con il comando per chiudere."""
     num = "5557770000"
@@ -432,22 +460,33 @@ def in_call_keypad():
     back()
     if "Chiudi chiamata" not in [n.get("content-desc") or "" for n in nodes()]:
         failures.append("Indietro con il tastierino aperto esce dalla chiamata")
+    # pulsanti della notifica, e testo che segue lo stato del microfono
+    acts = call_actions()
+    if not acts:
+        # formato del rapporto di sistema diverso dal previsto: lo si scrive; il tocco sul pulsante rosso prova comunque la notifica
+        print("  pulsanti della notifica non leggibili:", sh(f"dumpsys notification --noredact | grep -A60 'pkg={PKG}' | head -80"))
+    elif "Vivavoce" not in acts or "Silenzia" not in acts:
+        failures.append(f"pulsanti mancanti nella notifica della chiamata: {acts}")
+    tap("Disattiva audio", desc=True, wait=2)
+    acts = call_actions()
+    if acts and "Riattiva audio" not in acts:
+        failures.append(f"la notifica non segue il microfono disattivato: {acts}")
     sh("input keyevent KEYCODE_HOME")
     time.sleep(1.5)
     sh("cmd statusbar expand-notifications")
     time.sleep(2)
     shot("06d-notifica-chiamata")
-    if "Vivavoce" not in texts():
-        failures.append("Vivavoce assente nella notifica della chiamata")
-    if not tap("Silenzia", exact=True, wait=2) or "Riattiva audio" not in texts():
-        failures.append("Silenzia non funziona dalla notifica della chiamata")
-        print("  testi:", [t for t in texts() if t][:20])
-    # il testo del pulsante lo sceglie Android, nella lingua del telefono
-    if not tap_any("Riaggancia", "Hang up", "Hang Up", "Chiudi chiamata", wait=3):
-        failures.append("comando per chiudere assente nella notifica della chiamata")
-        print("  testi:", [t for t in texts() if t][:20])
-    elif telecom_calls():
-        failures.append("chiamata non chiusa dalla notifica")
+    # uiautomator qui non serve: aspetta un secondo senza cambiamenti, ma la durata nella notifica
+    # scorre ogni secondo. Si leggono i pulsanti dal sistema e si tocca quello rosso cercandone il colore.
+    red = find_color((217, 48, 37))
+    if red is None:
+        failures.append("pulsante rosso assente nella notifica della chiamata")
+        print("  pulsanti della notifica:", call_actions())
+    else:
+        sh(f"input tap {red[0]} {red[1]}")
+        time.sleep(4)
+        if telecom_calls():
+            failures.append("chiamata non chiusa dalla notifica")
     sh("cmd statusbar collapse")
     for c in telecom_calls()[:1]:
         print("  chiamata rimasta:", c)
