@@ -41,6 +41,7 @@ class InCallActivity : BaseActivity() {
     private lateinit var controls: GridLayout
     private lateinit var dtmfPad: LinearLayout
     private lateinit var dtmfDigits: TextView
+    private lateinit var dtmfDelete: View
     private lateinit var incoming: LinearLayout
     private lateinit var endRow: LinearLayout
     private lateinit var endSides: List<View>
@@ -179,7 +180,7 @@ class InCallActivity : BaseActivity() {
         root.setBackgroundColor(bg)
         // schermata ricreata (rotazione): il tastierino resta aperto con le cifre già premute
         padOpen = savedInstanceState?.getBoolean(STATE_PAD) == true
-        dtmfDigits.text = savedInstanceState?.getString(STATE_PAD_DIGITS).orEmpty()
+        setPadDigits(savedInstanceState?.getString(STATE_PAD_DIGITS).orEmpty())
         layoutPad(padOpen)
         // Card del contatto: immagine a tutto schermo dietro i comandi, con velatura per leggere bene
         cardImg = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; visibility = View.GONE }
@@ -361,6 +362,20 @@ class InCallActivity : BaseActivity() {
             setSingleLine()
             ellipsize = android.text.TextUtils.TruncateAt.START // si vedono sempre le ultime cifre
         }
+        // solo le cifre sullo schermo: i toni già inviati al centralino non si possono ritirare
+        dtmfDelete = icon(R.drawable.ic_backspace, fg2).apply {
+            contentDescription = tr("Cancella")
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = ripple(0x33FFFFFF, null, oval(0xFFFFFFFF.toInt()))
+            setOnClickListener { setPadDigits(dtmfDigits.text.toString().dropLast(1)) }
+            setOnLongClickListener { setPadDigits(""); true }
+        }
+        val digitsRow = hbox(View(this), dtmfDigits, dtmfDelete).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            getChildAt(0).layoutParams = lp(dp(48), dp(48))
+            dtmfDigits.layoutParams = lp(0, WRAP, 1f)
+            dtmfDelete.layoutParams = lp(dp(48), dp(48))
+        }
         fun key(c: Char) = text(c.toString(), 28f, fg, gravity = Gravity.CENTER).apply {
             background = ripple(0x33FFFFFF, roundRect(0xFF2C2C30.toInt(), dpf(28f)))
             setOnTouchListener { v, e ->
@@ -368,7 +383,7 @@ class InCallActivity : BaseActivity() {
                 when (e.action) {
                     MotionEvent.ACTION_DOWN -> {
                         call?.playDtmfTone(c)
-                        dtmfDigits.text = dtmfDigits.text.toString() + c
+                        setPadDigits(dtmfDigits.text.toString() + c)
                         v.isPressed = true
                         if (!Prefs(this@InCallActivity).longDtmf) ui.postDelayed({ call?.stopDtmfTone() }, 150)
                     }
@@ -386,7 +401,7 @@ class InCallActivity : BaseActivity() {
                 super.onMeasure(w, MeasureSpec.makeMeasureSpec(minOf(MeasureSpec.getSize(h), dp(400)), MeasureSpec.EXACTLY))
         }.apply {
             orientation = LinearLayout.VERTICAL
-            addView(dtmfDigits, lp(MATCH, WRAP))
+            addView(digitsRow, lp(MATCH, WRAP))
             "123456789*0#".chunked(3).forEach { row ->
                 addView(hbox(*row.map { key(it) }.toTypedArray()).apply {
                     for (i in 0 until childCount) {
@@ -399,6 +414,12 @@ class InCallActivity : BaseActivity() {
     }
 
     // ---------- azioni ----------
+
+    /** Cifre premute nel tastierino; il tasto per cancellare compare solo se ce n'è almeno una. */
+    private fun setPadDigits(s: String) {
+        dtmfDigits.text = s
+        dtmfDelete.visibility = if (s.isEmpty()) View.INVISIBLE else View.VISIBLE
+    }
 
     private fun toggleDtmf() {
         padOpen = !padOpen
@@ -460,7 +481,7 @@ class InCallActivity : BaseActivity() {
         val key = num.ifEmpty { "privato" }
         if (shownCall !== call) {
             // un'altra chiamata: cronometro e tastierino ripartono da capo
-            if (shownCall != null) { activeSince = 0L; padOpen = false; dtmfDigits.text = "" }
+            if (shownCall != null) { activeSince = 0L; padOpen = false; setPadDigits("") }
             shownCall = call
         }
         val pad = padOpen && st != Call.STATE_RINGING
