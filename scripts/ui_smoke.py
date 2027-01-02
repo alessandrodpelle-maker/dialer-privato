@@ -497,6 +497,137 @@ def in_call_keypad():
     time.sleep(3)
 
 
+def fresh_nodes(tries=8):
+    """Come nodes(), ma mai una lettura vecchia: in chiamata il cronometro scorre e uiautomator a volte non
+    riesce a leggere lo schermo; si cancella il file prima e si riprova."""
+    for _ in range(tries):
+        sh("rm -f /sdcard/ui.xml")
+        ns = nodes()
+        if ns:
+            return ns
+        time.sleep(0.4)
+    return []
+
+
+def dtmf_sent():
+    """Toni che Telecom ha inviato finora (registro degli eventi delle chiamate)."""
+    return sh("dumpsys telecom", timeout=30).count("START_DTMF")
+
+
+def in_call_delete():
+    """0.11.4: tasto per cancellare le cifre nel tastierino, durante una chiamata vera dell'emulatore."""
+    num = "5558880000"
+    bad = []
+    sh("settings put system accelerometer_rotation 0")
+    sh("settings put system user_rotation 0")
+    sh(f"am start -a android.intent.action.CALL -d tel:{num}")
+    time.sleep(6)
+    adb("emu", "gsm", "accept", num)
+    time.sleep(4)
+    tap("Tastiera", desc=True)
+
+    pos = {}
+
+    def look():
+        """Cifre mostrate (il testo sopra i tasti; None se lo schermo non si legge) e presenza di Cancella."""
+        ns = fresh_nodes()
+        keys = [n for n in ns if (n.get("text") or "") in tuple("123456789*0#")]
+        pos.clear()
+        for n in keys:
+            # la cifra mostrata può essere uguale a un tasto: il tasto è quello più in basso
+            t = n.get("text")
+            if t not in pos or center(n)[1] > pos[t][1]:
+                pos[t] = center(n)
+        top = pos["1"][1] if "1" in pos else 10 ** 6
+        shown = [n.get("text") for n in ns if re.fullmatch(r"[0-9*#]+", n.get("text") or "")
+                 and center(n)[1] < top - 10 and n.get("text") != num]
+        delete = next((n for n in ns if (n.get("content-desc") or "") == "Cancella"), None)
+        if delete is not None:
+            pos["del"] = center(delete)
+        return (shown[0] if shown else "") if ns else None, delete is not None
+
+    def press(digits):
+        for c in digits:
+            sh(f"input tap {pos[c][0]} {pos[c][1]}")
+            time.sleep(0.25)
+
+    def delete(times=1, long=False):
+        x, y = pos["del"]
+        for _ in range(times):
+            sh(f"input swipe {x} {y} {x} {y} 900" if long else f"input tap {x} {y}")
+            time.sleep(0.3)
+
+    def expect(what, text):
+        got = look()
+        ok = got == (text, text != "")
+        print(f"  {'ok' if ok else 'NO'}: {what}: {got}")
+        if not ok:
+            bad.append(f"{what}: atteso {text!r}, visto {got}")
+        return ok
+
+    try:
+        expect("tastierino appena aperto, niente da cancellare", "")
+        before = dtmf_sent()
+        press("789")
+        expect("tre cifre", "789")
+        sent = dtmf_sent()
+        delete()
+        expect("un tocco toglie l'ultima", "78")
+        press("0#")
+        expect("si riprende a scrivere dopo una cancellazione", "780#")
+        delete(4)
+        expect("cancellate una a una, il tasto sparisce", "")
+        press("456")
+        expect("nuove cifre", "456")
+        mid = dtmf_sent()
+        delete(long=True)
+        expect("pressione lunga: tutte", "")
+        after = dtmf_sent()
+        print(f"  toni inviati: {before} all'inizio, {sent} dopo 3 cifre, {mid} dopo 8, {after} dopo la pressione lunga")
+        # il registro può contare ogni tono più volte: conta la proporzione (8 cifre contro 3)
+        if sent == before:
+            print("  toni non leggibili dal registro di sistema: controllo saltato")
+        elif after != mid or (mid - before) * 3 != (sent - before) * 8:
+            bad.append(f"toni inviati non corretti: {before}, {sent}, {mid}, {after}")
+        press("123")
+        expect("cifre prima della rotazione", "123")
+        sh("settings put system user_rotation 1")
+        time.sleep(3)
+        expect("in orizzontale restano", "123")
+        shot("06e-cancella-orizzontale")
+        delete()
+        expect("cancellazione in orizzontale", "12")
+        sh("settings put system user_rotation 0")
+        time.sleep(3)
+        expect("di nuovo in verticale", "12")
+        back()
+        tap("Tastiera", desc=True)
+        expect("tastierino chiuso e riaperto", "12")
+        delete(long=True)
+        look()
+        press("1234567890" * 3)
+        text, can = look()
+        print(f"  trenta cifre: {text}, Cancella {'visibile' if can else 'assente'}")
+        if not can:
+            bad.append("con trenta cifre il tasto Cancella non si vede")
+        shot("06f-cancella-trenta-cifre")
+        delete(28)
+        expect("trenta cifre meno ventotto", "12")
+        if not tap("Chiudi chiamata", desc=True, wait=3):
+            bad.append("pulsante rosso assente con il tastierino aperto")
+        if telecom_calls():
+            bad.append("chiamata non chiusa dal tastierino")
+    except Exception as e:  # noqa: BLE001
+        bad.append(f"prova interrotta: {e!r}")
+    finally:
+        sh("settings put system user_rotation 0")
+        failures.extend("cancella in chiamata: " + b for b in bad)
+        if telecom_calls():
+            tap("Chiudi chiamata", desc=True, wait=3, required=False)
+        adb("emu", "gsm", "cancel", num)
+        time.sleep(3)
+
+
 def incoming_after_language():
     """Diagnosi (non bloccante): chiamata in arrivo dopo il cambio lingua, con schermo e attività in primo piano."""
     sh("input keyevent KEYCODE_HOME")
@@ -1668,6 +1799,7 @@ def main(apk, fallback=None):
             failures.append("chiamata in uscita non chiusa dal pulsante rosso")
     step("chiamata in uscita", outgoing)
     step("tastierino in chiamata e notifica", in_call_keypad)
+    step("cancellare le cifre in chiamata", in_call_delete)
 
     def rejected():
         adb("emu", "gsm", "call", "+398991234567")  # schema spam predefinito +39899*
